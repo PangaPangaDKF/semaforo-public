@@ -35,9 +35,17 @@ export async function hydrateWatchedWallet(dir: string, lang: AppLang): Promise<
       .sort((a, b) => (b.usd ?? 0) - (a.usd ?? 0))
       .slice(0, 3)
       .map((f) => f.simbolo.toUpperCase())
+    // Its latest trade time, for the row's «Traded 3d ago». NOT written into `ultimos`: that slot holds the tx hash
+    // /api/alertas compares, and any other value there would fire a false «new trade» alert.
+    const tiempos = (Array.isArray(res.ultimas) ? res.ultimas : [])
+      .map((op) =>
+        typeof op.cuando === 'number' ? (op.cuando < 1e12 ? op.cuando * 1000 : op.cuando) : Date.parse(op.cuando),
+      )
+      .filter((ms) => Number.isFinite(ms))
     setWalletSnapshot(dir, {
       topSimbolos,
       totalUsd: typeof res.totalUsd === 'number' && Number.isFinite(res.totalUsd) ? res.totalUsd : null,
+      ultimaOperacionAt: tiempos.length > 0 ? Math.max(...tiempos) : null,
     })
   } catch {
     // The card falls back to «value unknown»; the next visit tries again.
@@ -91,6 +99,8 @@ export function isWorse(from: TrafficColor, to: TrafficColor): boolean {
 export async function rejudgeWatchedProjects(
   perfil: PresetProfileId | CustomProfileNumbers,
   lang: AppLang,
+  /** Colour of each token BEFORE the rules changed (a token page may have stored the new colour meanwhile). */
+  before?: Record<string, string>,
 ): Promise<RuleImpactChange[]> {
   const projects = $watchState.get().projects.slice(0, 20)
   const changes: RuleImpactChange[] = []
@@ -102,7 +112,7 @@ export async function rejudgeWatchedProjects(
       try {
         const res = await semaforoApi.proyecto({ lang, mint: proj.mint, perfil })
         const informe = res.informe
-        const from = normalizeTrafficColor(proj.lastColor)
+        const from = normalizeTrafficColor(before?.[proj.mint] ?? proj.lastColor)
         const to = normalizeTrafficColor(informe?.global)
         const salud = typeof informe?.salud === 'number' ? informe.salud : null
         syncCachedProjectVerdict(proj.mint, informe?.global ?? 'gris', informe?.resumen ?? null, salud)
@@ -146,6 +156,13 @@ export const $ruleImpact = atom<{ checking: boolean; changes: RuleImpactChange[]
 const REJUDGE_DEBOUNCE_MS = 1200
 
 /**
+ * Colours of the watchlist taken the moment the rules first change, kept until a re-judge finishes. Without it, an
+ * open token page (which re-judges in ~300 ms) overwrote its colour before this 1.2 s re-judge compared, so that
+ * token never warned (Gemini review 2026-12-12).
+ */
+let colorsBeforeChange: Record<string, string> | null = null
+
+/**
  * Mounted ONCE at the app root: whenever the rules change (from My rules OR from a token page's profile switch),
  * every watched token is re-judged and a worse colour warns like an alert. `onChanges` sends the notifications
  * (kept outside this module so it does not import the alerts task).
@@ -163,18 +180,23 @@ export function useRulesRejudge(lang: AppLang, onChanges: (changes: RuleImpactCh
     // Opening the app is not a rules change: nothing to re-judge until the key moves.
     if (perfilKey === firstKey.current) return
     firstKey.current = perfilKey
-    if ($watchState.get().projects.length === 0) return
+    const projects = $watchState.get().projects
+    if (projects.length === 0) return
+    colorsBeforeChange ??= Object.fromEntries(projects.map((p) => [p.mint, p.lastColor]))
     let active = true
     const timer = setTimeout(() => {
       $ruleImpact.set({ changes: $ruleImpact.get().changes, checking: true })
-      void rejudgeWatchedProjects(JSON.parse(perfilKey), lang)
+      void rejudgeWatchedProjects(JSON.parse(perfilKey), lang, colorsBeforeChange ?? undefined)
         .then(async (changes) => {
           if (!active) return
+          colorsBeforeChange = null
           $ruleImpact.set({ changes, checking: false })
           await onChangesRef.current(changes)
         })
         .catch(() => {
-          if (active) $ruleImpact.set({ changes: $ruleImpact.get().changes, checking: false })
+          if (!active) return
+          colorsBeforeChange = null
+          $ruleImpact.set({ changes: $ruleImpact.get().changes, checking: false })
         })
     }, REJUDGE_DEBOUNCE_MS)
     return () => {

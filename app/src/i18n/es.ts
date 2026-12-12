@@ -367,32 +367,32 @@ export const es: Translations = {
     skip: 'Saltar recorrido',
     back: 'Atrás',
     next: 'Siguiente',
-    done: '¡Vamos!',
+    done: 'Entendido',
     showAll: 'Ver todo',
     steps: {
       search: {
-        title: 'Busca cualquier token de Solana',
-        body: 'Escribe un nombre, un símbolo o pega una dirección. Lo reviso con TUS reglas y le doy un color: verde, amarillo o rojo.',
+        title: 'Empieza con cualquier token de Solana',
+        body: 'Busca por nombre, símbolo o dirección, o toca un token en tendencia. Ahora te abro uno de ejemplo: Jupiter.',
       },
-      trending: {
-        title: '¿No sabes por dónde empezar?',
-        body: 'Estos son los tokens que la gente está mirando ahora. Toca uno para ver su semáforo y por qué.',
+      verdict: {
+        title: 'Lee el semáforo',
+        body: 'Coingecko pone los datos; TUS reglas deciden el color. Seis revisiones, una nota. Sin datos queda gris o amarillo, nunca verde.',
       },
-      watch: {
-        title: 'Vigila tokens y billeteras',
-        body: 'Sigue hasta 20 tokens y 5 billeteras. Si uno se pone rojo con tus reglas, te aviso y puedes vender desde ahí.',
+      profile: {
+        title: 'Cambia de reglas con un toque',
+        body: 'Prueba Prudente, Normal o Arriesgado aquí. El veredicto cambia al instante y ves cómo unas reglas más estrictas cambian el color.',
       },
-      rules: {
-        title: 'Tus reglas, tus colores',
-        body: 'Elige Prudente, Normal o Arriesgado, o mueve tú los números. Todos los veredictos de la app se recalculan al instante.',
+      follow: {
+        title: 'Vigila el token o sus grandes billeteras',
+        body: 'Vigilar sigue sus cambios de color. Seguir billetera observa al creador o a un gran dueño. Solo lectura: sin conectar billetera ni pagar.',
       },
-      carteras: {
-        title: 'Mira dentro de cualquier billetera',
-        body: 'Pega o escanea una billetera para ver qué tiene y sus últimas operaciones. Sigue a los grandes dueños desde la página del token.',
+      alert: {
+        title: 'Aquí viven tus alertas',
+        body: 'Todo lo que vigilas está en esta pestaña. Toca «Revisar avisos ahora» para ver si un token se puso amarillo o rojo con tus reglas.',
       },
-      settings: {
-        title: 'Ajustes y este recorrido',
-        body: 'Aquí están el idioma, la red y tu billetera. Puedes repetir este recorrido cuando quieras. ¡Buena caza!',
+      sell: {
+        title: 'Vende solo cuando firmas',
+        body: 'Desde una alerta puedes pedir aquí una cotización a Jupiter. Semáforo nunca guarda tus llaves: firma tu billetera. En devnet es solo una simulación.',
       },
     },
   },
@@ -411,6 +411,8 @@ export const es: Translations = {
     walletNoValue: 'Valor desconocido',
     walletShortNew: 'Operó',
     walletShortQuiet: 'Sin operar',
+    walletTradedToday: 'Operó hoy',
+    walletTradedDaysAgo: 'Operó hace {n} d',
     sellBtn: 'Vender',
   },
   gecko: {

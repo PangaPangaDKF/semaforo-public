@@ -363,65 +363,67 @@ export const en = {
     skip: 'Skip tour',
     back: 'Back',
     next: 'Next',
-    done: "Let's go!",
+    done: 'Got it',
     showAll: 'Show all',
     steps: {
       search: {
-        title: 'Search any Solana token',
-        body: 'Type a name, a symbol or paste a mint address. I check it against YOUR rules and give it a colour: green, yellow or red.',
+        title: 'Start with any Solana token',
+        body: 'Search by name, ticker or mint address, or tap a trending token below. I will open one for you now: Jupiter.',
       },
-      trending: {
-        title: 'Not sure where to start?',
-        body: 'These are the tokens people are looking at right now. Tap one to see its traffic light and why.',
+      verdict: {
+        title: 'Read the traffic light',
+        body: 'Coingecko gives the data; YOUR rules decide the colour. Six checks, one score. Missing data stays grey or yellow, never green.',
       },
-      watch: {
-        title: 'Watch tokens and wallets',
-        body: 'Keep an eye on up to 20 tokens and 5 wallets. If one turns red under your rules, I warn you and you can sell from there.',
+      profile: {
+        title: 'Switch rules in one tap',
+        body: 'Try Cautious, Normal or Risky here. The verdict updates right away, so you see how strict rules change the colour.',
       },
-      rules: {
-        title: 'Your rules, your colours',
-        body: 'Pick Cautious, Normal or Risky, or move the numbers yourself. Every verdict in the app is re-judged with them instantly.',
+      follow: {
+        title: 'Watch the token or its big wallets',
+        body: 'Watch tracks colour changes. Follow wallet keeps an eye on the creator or a top holder. Read-only: no wallet connection, no fees.',
       },
-      carteras: {
-        title: 'Look inside any wallet',
-        body: 'Paste or scan a wallet to see what it holds and its last trades. Follow the big holders of a token from its page.',
+      alert: {
+        title: 'Your alerts live here',
+        body: 'Everything you watch is on this tab. Tap «Check alerts now» to see if a token turned yellow or red under your rules.',
       },
-      settings: {
-        title: 'Settings and this tour',
-        body: 'Language, network and your wallet live here. You can replay this tour any time. Happy hunting!',
+      sell: {
+        title: 'Sell only when you sign',
+        body: 'From an alert you can ask Jupiter for a quote here. Semáforo never holds your keys: your wallet always signs. On devnet it is only a simulation.',
       },
     },
   },
   sync: {
     judgedWith: 'Judged with',
-    recalculating: 'Re-judging with your rules…',
-    changedTitle: 'Your rules changed this verdict',
+    recalculating: 'Updating the verdict with your rules…',
+    changedTitle: 'Your rules changed this colour',
     previewTitle: 'Live preview',
     previewExample: 'example',
-    previewHint: 'Pick a profile or move a number: this token is re-judged right away.',
+    previewHint: 'Change a profile or a number to see how this token’s colour reacts.',
     impactChecking: 'Re-checking your watchlist with these rules…',
     impactTitle: 'With these rules',
-    impactNone: 'Your watched tokens keep their colour.',
-    ruleChangeNotifBody: 'Your new rules turned it {color}. Tap to review it or sell.',
+    impactNone: 'None of your watched tokens changed colour.',
+    ruleChangeNotifBody: 'Under your new rules this token is now {color}. Tap to see why.',
     walletLoading: 'Loading…',
-    walletNoValue: 'Value unknown',
+    walletNoValue: 'Value unavailable',
     walletShortNew: 'New trade',
-    walletShortQuiet: 'No trades',
+    walletShortQuiet: 'No recent trades',
+    walletTradedToday: 'Traded today',
+    walletTradedDaysAgo: 'Traded {n}d ago',
     sellBtn: 'Sell',
   },
   gecko: {
     creatorTitle: 'Why the creator matters',
     creator:
-      'This wallet launched the token. If it still holds a big slice and starts selling, the price can drop fast: that is how most rug pulls start. Follow it and I tell you when it trades.',
+      'This address launched the token. If it still holds a big share and starts selling, the price can fall fast: many rug pulls start this way. Follow it to get a notice when it trades.',
     holdersTitle: 'Who really owns this token',
     holders:
       'These 5 wallets hold the most. When a few wallets own most of the supply, one of them selling can move the price on its own. Some are pools or exchanges, not people: tap the label to see which.',
-    followTitle: 'Following a wallet is free',
+    followTitle: 'Following is read-only',
     follow:
-      'It asks for no signature and moves no money. I only watch it and warn you when it buys or sells, so you can see a whale leaving before the chart shows it.',
+      'No wallet connection, no signatures, no fees. Semáforo only watches its public trades and tells you when this address moves.',
     walletTitle: 'Reading a wallet',
     wallet:
-      'This is what the wallet holds today and its latest trades. A wallet that buys early and sells into every pump is one to keep an eye on.',
+      'These are its Solana tokens today and its latest trades. A wallet that buys early and sells right after every price jump is one to keep an eye on.',
   },
   history: {
     title: 'Token history',
@@ -436,17 +438,17 @@ export const en = {
     no: 'No',
     unknown: 'Unknown',
     geckoTip:
-      'A token that fell more than 95% and has almost no money in its pools rarely comes back. If its creator sold and nobody trades it, treat it as a rug pull, even if the price looks cheap.',
+      'A steep fall from the peak with almost no money left in its pools makes it hard to get out. Check every signal, even if the price looks cheap.',
     socialsTitle: 'Official links (as Coingecko lists them)',
     noSocials: 'No links registered on Coingecko. A project with no public channels is harder to trust.',
-    openTitle: 'Open an outside link?',
+    openTitle: 'Leave Semáforo?',
     openBody:
-      'This link comes from Coingecko; Semáforo does not check it. Never connect your wallet or type your secret phrase on a site you reach from here.',
+      'This link comes from Coingecko and Semáforo does not check it. Never share your secret phrase or sign requests you do not understand.',
     openBodyRug:
       'Careful: this token shows rug-pull signs. Scammers often keep their social accounts alive. Never connect your wallet or type your secret phrase there.',
     openBtn: 'Open',
     cancelBtn: 'Cancel',
-    rugGecko: 'Read this before you buy or keep it.',
+    rugGecko: 'Review these signals before you touch this token.',
   },
   errors: {
     entrada: 'Invalid input sent to server. Check the address or rule numbers.',

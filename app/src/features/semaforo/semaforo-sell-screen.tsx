@@ -17,6 +17,7 @@ import { hasTooManyDecimals, shortAddress, toRawTokenAmount } from '@/features/s
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { useAuroraVariante } from '@/features/shell/data-access/use-aurora-variante'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
+import { TourTarget } from '@/features/tour/tour-target'
 import { useI18n } from '@/i18n'
 
 const PLACEHOLDER_DEVNET_DIRECCION = '11111111111111111111111111111111'
@@ -146,12 +147,12 @@ export function SemaforoSellScreen({ mint, symbol }: { mint: string; symbol?: st
     <ShellUiPage>
       <BrandHairline />
 
-      <View className="gap-2 rounded-2xl border border-firma bg-firma-suave p-4">
+      <TourTarget className="gap-2 rounded-2xl border border-firma bg-firma-suave p-4" id="sell-quote-area">
         <View className="flex-row items-center gap-2">
           <AppIcon color={tintColor} name="hand-left-outline" size={20} />
           <Text className="flex-1 font-cuerpo-semi text-sm leading-5 text-tinta">{t.sell.neverAloneBanner}</Text>
         </View>
-      </View>
+      </TourTarget>
 
       <View className="gap-4 rounded-2xl border border-linea bg-tarjeta p-4">
         <View className="flex-row items-center justify-between gap-2">

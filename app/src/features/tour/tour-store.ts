@@ -10,24 +10,35 @@ export interface TourRect {
   height: number
 }
 
-export type TourStepId = 'search' | 'trending' | 'watch' | 'rules' | 'carteras' | 'settings'
+export type TourStepId = 'search' | 'verdict' | 'profile' | 'follow' | 'alert' | 'sell'
 
-/** Steps in order: the target is a <TourTarget id> on screen (the four tabs are always visible). */
-export const TOUR_STEPS: readonly { id: TourStepId; target: string; mood: GeckoMood }[] = [
-  { id: 'search', mood: 'happy', target: 'search' },
-  { id: 'trending', mood: 'think', target: 'trending' },
-  { id: 'watch', mood: 'alert', target: 'tab-watch' },
-  { id: 'rules', mood: 'think', target: 'tab-rules' },
-  { id: 'carteras', mood: 'happy', target: 'tab-carteras' },
-  { id: 'settings', mood: 'wink', target: 'tab-settings' },
+/** A real, stable token for the demo steps (Jupiter); the tour only looks, it never buys, follows or signs. */
+export const TOUR_DEMO_MINT = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN'
+
+/**
+ * The natural path (owner 2026-12-12, Gemini review): search a token -> read its verdict -> switch profile ->
+ * watch it / follow its wallets -> check alerts -> sell. `route` is the screen the step lives on: the overlay
+ * opens it and waits for the <TourTarget id> to appear (the token page loads its data first).
+ */
+export const TOUR_STEPS: readonly { id: TourStepId; target: string; mood: GeckoMood; route: string }[] = [
+  { id: 'search', mood: 'happy', route: '/', target: 'search' },
+  { id: 'verdict', mood: 'think', route: `/proyecto/${TOUR_DEMO_MINT}`, target: 'project-health' },
+  { id: 'profile', mood: 'think', route: `/proyecto/${TOUR_DEMO_MINT}`, target: 'project-profile' },
+  { id: 'follow', mood: 'happy', route: `/proyecto/${TOUR_DEMO_MINT}`, target: 'project-follow' },
+  { id: 'alert', mood: 'alert', route: '/watch', target: 'watch-check-now' },
+  { id: 'sell', mood: 'wink', route: `/vender/${TOUR_DEMO_MINT}?symbol=JUP`, target: 'sell-quote-area' },
 ]
 
 export const $tour = atom<{ active: boolean; index: number }>({ active: false, index: 0 })
 
 const targets = new Map<string, () => Promise<TourRect | null>>()
 
+/** Bumps each time a target appears, so the overlay measures again as soon as a new screen has drawn it. */
+export const $targetsVersion = atom(0)
+
 export function registerTourTarget(id: string, measure: () => Promise<TourRect | null>): () => void {
   targets.set(id, measure)
+  $targetsVersion.set($targetsVersion.get() + 1)
   return () => {
     if (targets.get(id) === measure) targets.delete(id)
   }

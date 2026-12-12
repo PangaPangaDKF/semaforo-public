@@ -1,4 +1,5 @@
 import { useStore } from '@nanostores/react'
+import { usePathname, useRouter, type Href } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { Modal, Pressable, Text, useWindowDimensions, View } from 'react-native'
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated'
@@ -7,6 +8,7 @@ import { useCSSVariable } from 'uniwind'
 
 import { GeckoMascot } from '@/features/tour/gecko-mascot'
 import {
+  $targetsVersion,
   $tour,
   measureTourTarget,
   nextTourStep,
@@ -21,6 +23,8 @@ const PAD = 6
 const RADIUS = 14
 const TYPE_MS = 16
 const CARD_GAP = 14
+/** How long a step waits for its target (the token page loads Coingecko data first); then the card shows centred. */
+const WAIT_TARGET_MS = 2500
 
 /** Dark layer with a rounded hole: one path, even-odd fill (no mask, works the same on Android and iOS). */
 function holePath(w: number, h: number, r: TourRect | null): string {
@@ -58,20 +62,57 @@ export function TourOverlay() {
   const measured = tour.active && measure?.key === measureKey
   const rect = measured ? (measure?.rect ?? null) : null
 
+  const router = useRouter()
+  const pathname = usePathname()
+  const targetsVersion = useStore($targetsVersion)
+  const stepPath = step.route.split('?')[0]
+  const navigatedFor = useRef<number | null>(null)
+  const movedRef = useRef(false)
+
+  // One clean stack per step: back to the tabs, then open the step's screen (no duplicated screens on Back/Next).
+  function goTo(route: string) {
+    if (router.canDismiss()) router.dismissAll()
+    router.navigate(route as Href)
+  }
+
   useEffect(() => {
-    if (!tour.active) return
+    if (!tour.active) {
+      navigatedFor.current = null
+      return
+    }
+    if (pathname !== stepPath && navigatedFor.current !== tour.index) {
+      navigatedFor.current = tour.index
+      movedRef.current = true
+      goTo(step.route)
+    }
     let alive = true
-    // Small wait so a tab switch or a keyboard closing has settled before measuring.
+    // Small wait so a screen change, a tab switch or a keyboard closing has settled before measuring.
     const timer = setTimeout(() => {
+      if (pathname !== stepPath) return
       void measureTourTarget(step.target).then((r) => {
-        if (alive) setMeasure({ key: measureKey, rect: r })
+        if (alive && r) setMeasure({ key: measureKey, rect: r })
       })
     }, 140)
+    // Never block the user: if the target does not appear in time, the card shows centred.
+    const giveUp = setTimeout(() => {
+      if (alive) setMeasure((m) => (m?.key === measureKey ? m : { key: measureKey, rect: null }))
+    }, WAIT_TARGET_MS)
     return () => {
       alive = false
       clearTimeout(timer)
+      clearTimeout(giveUp)
     }
-  }, [tour.active, step.target, measureKey])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tour.active, tour.index, step.target, measureKey, targetsVersion, pathname, stepPath])
+
+  // Finishing or skipping after the tour opened other screens: back to Search, never left on the demo sell screen.
+  useEffect(() => {
+    if (!tour.active && movedRef.current) {
+      movedRef.current = false
+      goTo('/')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tour.active])
 
   // Typewriter: the text appears letter by letter; a tap (or Next) shows it all at once.
   const full = copy.body

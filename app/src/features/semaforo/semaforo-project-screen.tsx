@@ -25,6 +25,7 @@ import { ProfileSwitcher } from '@/features/semaforo/ui/profile-switcher'
 import { RugWarningBanner, TokenHistoryCard } from '@/features/semaforo/ui/token-history'
 import { followWallet } from '@/features/semaforo/data-access/watch-sync'
 import { ProjectSkeleton } from '@/features/semaforo/ui/skeleton'
+import { TourTarget } from '@/features/tour/tour-target'
 import { TokenAvatar } from '@/features/semaforo/ui/token-avatar'
 import { VerdictBadge, verdictTone, type VerdictTone } from '@/features/semaforo/ui/verdict-badge'
 import {
@@ -133,8 +134,16 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
   const isRejudging = projectQuery.isPlaceholderData && projectQuery.isFetching
 
   // What the last profile change did to THIS token: «Normal 68 Watch → Cautious 39 Exit».
-  const lastJudged = useRef<{ perfil: string; global: string; salud: number | null; profileId: string } | null>(null)
-  const [profileDelta, setProfileDelta] = useState<{
+  const lastJudged = useRef<{
+    mint: string
+    perfil: string
+    global: string
+    salud: number | null
+    profileId: string
+  } | null>(null)
+  // Tied to its token: the screen can be reused for another mint, and the line must never compare two tokens.
+  const [profileDeltaState, setProfileDelta] = useState<{
+    mint: string
     fromProfile: string
     fromColor: string
     fromSalud: number | null
@@ -143,17 +152,19 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
     if (!data || projectQuery.isPlaceholderData) return
     const key = JSON.stringify(perfil)
     const prev = lastJudged.current
-    if (prev && prev.perfil !== key) {
-      setProfileDelta({ fromColor: prev.global, fromProfile: prev.profileId, fromSalud: prev.salud })
+    if (prev && prev.mint === data.mint && prev.perfil !== key) {
+      setProfileDelta({ fromColor: prev.global, fromProfile: prev.profileId, fromSalud: prev.salud, mint: data.mint })
     }
     lastJudged.current = {
       global: data.informe?.global ?? 'gris',
+      mint: data.mint,
       perfil: key,
       profileId: rules.selectedProfile,
       salud,
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, projectQuery.isPlaceholderData])
+  const profileDelta = profileDeltaState?.mint === mint.trim() ? profileDeltaState : null
 
   useEffect(() => {
     if (data && isWatched) {
@@ -216,10 +227,15 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
     data?.simbolo ? `?symbol=${encodeURIComponent(data.simbolo)}` : ''
   }` as Href
 
-  const sellAction =
-    isMainnet && data ? (
+  // Devnet too (Gemini review 2026-12-12): the sell screen asks Jupiter for a quote and only SIMULATES there.
+  const sellAction = data ? (
+    <View className="gap-1">
       <SignatureButton icon="swap-horizontal-outline" label={t.project.sellBtn} onPress={() => router.push(sellHref)} />
-    ) : null
+      {isMainnet ? null : (
+        <Text className="text-center font-texto text-xs text-tinta-suave">{t.sell.devnetSimBadge}</Text>
+      )}
+    </View>
+  ) : null
 
   return (
     <ShellUiPage>
@@ -243,11 +259,7 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
               <HealthBar color={globalColor} value={previousHealth} />
             </View>
           ) : null}
-          {isMainnet ? (
-            sellAction
-          ) : (
-            <Text className="font-texto text-xs text-tinta-suave">{t.project.sellMainnetOnly}</Text>
-          )}
+          {sellAction}
         </View>
       ) : null}
 
@@ -293,7 +305,7 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
             </View>
           </View>
 
-          <View className="gap-2 rounded-2xl bg-tarjeta p-4">
+          <TourTarget className="gap-2 rounded-2xl bg-tarjeta p-4" id="project-health">
             <View className="flex-row items-center gap-2">
               <Heart color={verdictColor} size={22} weight="fill" />
               <Text className="flex-1 font-texto-semi text-sm text-tinta">{t.project.healthTitle}</Text>
@@ -321,7 +333,9 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
                 </View>
               ) : null}
             </View>
-            <ProfileSwitcher />
+            <TourTarget id="project-profile">
+              <ProfileSwitcher />
+            </TourTarget>
             {isRejudging ? (
               <Text className="font-texto text-[11px] text-tinta-media">{t.sync.recalculating}</Text>
             ) : profileDelta ? (
@@ -341,7 +355,7 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
             {segundaOpinion?.bajoTuMinimo ? (
               <Text className="font-texto text-[11px] text-veredicto-ojo">{t.project.belowYourMinimum}</Text>
             ) : null}
-          </View>
+          </TourTarget>
 
           <View className="gap-1 rounded-2xl bg-tarjeta px-3 py-2">
             {(data.informe?.areas ?? []).map((area, idx) => {
@@ -493,22 +507,19 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
 
           <SemaforoProjectWallets carteras={data.carteras} mint={mint.trim()} />
 
-          <View className="gap-3">
+          <TourTarget className="gap-3" id="project-follow">
             <DataButton
               icon={isWatched ? 'eye' : 'eye-outline'}
               label={isWatched ? t.project.watchingBtn : t.project.watchBtn}
               onPress={handleToggleWatchProject}
             />
             {fromAlert ? null : sellAction}
-            {!isMainnet && !fromAlert ? (
-              <Text className="text-center font-texto text-xs text-tinta-suave">{t.project.sellMainnetOnly}</Text>
-            ) : null}
             <NeutralButton
               icon="person-add-outline"
               label={t.project.followWalletBtn}
               onPress={() => setFollowOpen((v) => !v)}
             />
-          </View>
+          </TourTarget>
 
           {watchFeedback ? <Text className="font-texto text-xs text-veredicto-ojo">{watchFeedback}</Text> : null}
 

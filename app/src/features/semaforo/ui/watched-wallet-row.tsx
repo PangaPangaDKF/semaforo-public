@@ -30,6 +30,14 @@ export function WatchedWalletRow({
   const router = useRouter()
   const loading = useWalletLoading(wallet.dir)
   const sawTrade = estadoCarteraVigilada(entrada) === 'vio_operacion'
+  // Recency from the wallet's own snapshot (relative to when it was read, no clock in render); else the alert state.
+  let tradeChip = sawTrade ? t.sync.walletShortNew : t.sync.walletShortQuiet
+  if (wallet.snapshotAt && typeof wallet.ultimaOperacionAt === 'number') {
+    const days = Math.max(0, Math.floor((wallet.snapshotAt - wallet.ultimaOperacionAt) / 86_400_000))
+    tradeChip = days === 0 ? t.sync.walletTradedToday : t.sync.walletTradedDaysAgo.replace('{n}', String(days))
+  } else if (wallet.snapshotAt && wallet.ultimaOperacionAt === null) {
+    tradeChip = t.sync.walletShortQuiet
+  }
   const hasValue = typeof wallet.totalUsd === 'number'
   const coins = (wallet.topSimbolos ?? []).join(' · ')
 
@@ -62,7 +70,7 @@ export function WatchedWalletRow({
         <View className="shrink-0 flex-row items-center gap-1 rounded-full bg-tarjeta-alta px-1.5 py-0.5">
           <Eye color={mutedColor} size={10} />
           <Text className="font-texto-semi text-[10px] text-tinta-media" numberOfLines={1}>
-            {sawTrade ? t.sync.walletShortNew : t.sync.walletShortQuiet}
+            {tradeChip}
           </Text>
         </View>
       </Pressable>

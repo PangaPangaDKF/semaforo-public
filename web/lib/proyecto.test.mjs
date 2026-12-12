@@ -307,3 +307,12 @@ test('v6 memecoin through the full report: BONK-like categories are a memecoin, 
   const jup = await informeCompleto({ cliente: clienteFalso({ coin: { categories: ['Exchange-based Tokens'], market_data: {} } }), mint: MINT, ahora: Date.parse('2026-12-07T12:00:00Z') });
   assert.equal(jup.informe.memecoin.es, false);
 });
+
+test('the alert colour is the token page colour (a stale token is red in both, not green in alerts)', async () => {
+  const ahora = Date.parse('2026-12-07T12:00:00Z');
+  const trades = [{ kind: 'buy', from_token_address: OTRO, to_token_address: MINT, volume_in_usd: '5', block_timestamp: '2026-11-01T00:00:00Z', tx_hash: 'H0' }];
+  const pagina = await informeCompleto({ cliente: clienteFalso({ trades }), mint: MINT, ahora });
+  const alerta = await estadoDeProyecto({ cliente: clienteFalso({ trades }), mint: MINT, ahora });
+  assert.equal(pagina.informe.global, 'rojo');
+  assert.equal(alerta.global, pagina.informe.global);
+});

@@ -4,7 +4,6 @@ import { Input } from 'heroui-native/input'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 
-import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { runSemaforoAlertsCheck } from '@/features/semaforo/data-access/alerts-task'
 import { getWatchedItemColor, useSemaforoWatch } from '@/features/semaforo/data-access/semaforo-store'
 import { describeAppError } from '@/features/semaforo/ui/api-error-banner'
@@ -22,6 +21,7 @@ import { formatUpdatedAgo } from '@/features/semaforo/util/formatters'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { useAuroraVariante } from '@/features/shell/data-access/use-aurora-variante'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
+import { TourTarget } from '@/features/tour/tour-target'
 import { useI18n } from '@/i18n'
 
 export function SemaforoWatchScreen() {
@@ -31,8 +31,6 @@ export function SemaforoWatchScreen() {
   const router = useRouter()
   const { removeWatchedProject, removeWatchedWallet, watch } = useSemaforoWatch()
   useWatchedWalletsHydration(lang)
-  const { cluster } = useAppCluster()
-  const isMainnet = cluster.id === 'solana:mainnet'
 
   const [walletDir, setWalletDir] = useState('')
   const [walletName, setWalletName] = useState('')
@@ -80,7 +78,7 @@ export function SemaforoWatchScreen() {
     <ShellUiPage>
       <BrandHeader subtitle={t.watch.subtitle} title={t.watch.title} />
 
-      <View className="gap-3 rounded-2xl border border-linea bg-tarjeta p-4">
+      <TourTarget className="gap-3 rounded-2xl border border-linea bg-tarjeta p-4" id="watch-check-now">
         <View className="flex-row items-center justify-between gap-2">
           <View className="rounded-full bg-dato-suave px-2 py-1">
             <Text className="font-cuerpo-semi text-xs text-dato">{t.watch.freeBadge}</Text>
@@ -94,7 +92,7 @@ export function SemaforoWatchScreen() {
         </View>
         <Text className="font-cuerpo text-xs text-tinta-suave">{t.watch.planHint}</Text>
         {checkFeedback ? <Text className="font-cuerpo text-xs text-dato">{checkFeedback}</Text> : null}
-      </View>
+      </TourTarget>
 
       <View className="gap-2">
         <Text className="font-cuerpo-semi text-xs text-tinta-suave">
@@ -139,7 +137,8 @@ export function SemaforoWatchScreen() {
                     </View>
                   </View>
                 </Pressable>
-                {isMainnet && ['rojo', 'red', 'amarillo', 'yellow'].includes(proj.lastColor) ? (
+                {/* Devnet too: the sell screen only simulates there. */}
+                {['rojo', 'red', 'amarillo', 'yellow'].includes(proj.lastColor) ? (
                   <Pressable
                     accessibilityRole="button"
                     className="min-h-9 justify-center rounded-lg border border-firma bg-firma-suave px-2.5"

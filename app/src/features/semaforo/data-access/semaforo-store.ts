@@ -45,6 +45,8 @@ export interface WatchedWalletItem {
   totalUsd?: number | null
   topSimbolos?: string[]
   snapshotAt?: number | null
+  /* Time of its latest trade in that snapshot (ms), null = none seen; shown as «Traded 3d ago». */
+  ultimaOperacionAt?: number | null
 }
 
 export interface SemaforoWatchState {
@@ -305,14 +307,23 @@ export function removeWatchedWallet(dir: string) {
   })
 }
 
-export function setWalletSnapshot(dir: string, snapshot: { totalUsd: number | null; topSimbolos: string[] }) {
+export function setWalletSnapshot(
+  dir: string,
+  snapshot: { totalUsd: number | null; topSimbolos: string[]; ultimaOperacionAt: number | null },
+) {
   const current = $watchState.get()
   if (!current.wallets.some((w) => w.dir === dir)) return
   saveWatchState({
     ...current,
     wallets: current.wallets.map((w) =>
       w.dir === dir
-        ? { ...w, snapshotAt: Date.now(), topSimbolos: snapshot.topSimbolos, totalUsd: snapshot.totalUsd }
+        ? {
+            ...w,
+            snapshotAt: Date.now(),
+            topSimbolos: snapshot.topSimbolos,
+            totalUsd: snapshot.totalUsd,
+            ultimaOperacionAt: snapshot.ultimaOperacionAt,
+          }
         : w,
     ),
   })

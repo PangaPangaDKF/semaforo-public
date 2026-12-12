@@ -64,13 +64,13 @@ export async function buscarProyectos({ q, cliente }) {
 }
 
 /** The project color for alerts: 3 shared calls (info, pools, trades) + the dev wallet trades when there is a creator. */
+/**
+ * The colour /api/alertas compares. It IS the token page's verdict (same calls, same inputs: vitals, top holders,
+ * coin data), so a token the page shows red never reads green in an alert (Gemini review 2026-12-12, PROVEN: a token
+ * with no trades for 5 weeks was red on the page and green here). The shared cache keeps the extra calls cheap.
+ */
 export async function estadoDeProyecto({ cliente, mint, perfil = PERFILES.normal, lang = 'en', ahora = Date.now() }) {
-  const fallos = {};
-  const info = await conFallo(fallos, 'info', () => cliente.infoMint(mint));
-  const pools = await conFallo(fallos, 'pools', () => cliente.poolsMint(mint));
-  const trades = await conFallo(fallos, 'trades', () => cliente.tradesToken(mint));
-  const tradesDev = info?.developer_address ? await conFallo(fallos, 'tradesDev', () => cliente.tradesCartera(info.developer_address)) : null;
-  return informeProyecto({ mint, info, pools, trades, tradesDev, perfil, lang, ahora, fallos });
+  return (await informeCompleto({ cliente, mint, perfil, lang, ahora })).informe;
 }
 
 /** The full screen: ficha + semaforo + story. Required fields are null when CoinGecko does not know the mint. */

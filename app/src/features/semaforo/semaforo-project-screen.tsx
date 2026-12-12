@@ -1,0 +1,556 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import * as Linking from 'expo-linking'
+import { useRouter, type Href } from 'expo-router'
+import { Input } from 'heroui-native/input'
+import { Info, Heart, TrendUp } from 'phosphor-react-native'
+import { useEffect, useRef, useState } from 'react'
+import { Pressable, Text, View } from 'react-native'
+import { useCSSVariable } from 'uniwind'
+
+import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
+import { semaforoApi } from '@/features/semaforo/data-access/api'
+import { useSemaforoRules, useSemaforoWatch } from '@/features/semaforo/data-access/semaforo-store'
+import { SemaforoProjectWallets } from '@/features/semaforo/semaforo-project-wallets'
+import { AppIcon } from '@/features/semaforo/ui/app-icon'
+import { DataButton, NeutralButton, SignatureButton } from '@/features/semaforo/ui/app-buttons'
+import { AreaIcon } from '@/features/semaforo/ui/area-icon'
+import { BrandHairline } from '@/features/semaforo/ui/brand-header'
+import { ProviderErrorState } from '@/features/semaforo/ui/error-state'
+import { HealthBar } from '@/features/semaforo/ui/health-bar'
+import { staggerDelay } from '@/features/semaforo/ui/motion'
+import { QrScannerModal } from '@/features/semaforo/ui/qr-scanner-modal'
+import { QueMideSheet } from '@/features/semaforo/ui/que-mide-sheet'
+import { SemaforoFooter } from '@/features/semaforo/ui/semaforo-footer'
+import { ProfileSwitcher } from '@/features/semaforo/ui/profile-switcher'
+import { followWallet } from '@/features/semaforo/data-access/watch-sync'
+import { ProjectSkeleton } from '@/features/semaforo/ui/skeleton'
+import { TokenAvatar } from '@/features/semaforo/ui/token-avatar'
+import { VerdictBadge, verdictTone, type VerdictTone } from '@/features/semaforo/ui/verdict-badge'
+import {
+  formatCreatorSales,
+  formatPct,
+  formatStoryLine,
+  formatUpdatedAgo,
+  formatUsd,
+  normalizeTrafficColor,
+  shortAddress,
+} from '@/features/semaforo/util/formatters'
+import { resolveApiPerfil } from '@/features/semaforo/util/rules'
+import { prepararQueMide, prepararSegundaOpinion, type QueMidePreparado } from '@/features/semaforo/util/semaforo-v5'
+import { prepararMemecoin, prepararPorQueFalta } from '@/features/semaforo/util/semaforo-v6'
+import { useTheme } from '@/features/shell/data-access/use-theme'
+import { useAuroraVariante } from '@/features/shell/data-access/use-aurora-variante'
+import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
+import { useI18n } from '@/i18n'
+
+const COINGECKO_API_URL = 'https://www.coingecko.com/en/api'
+
+/** The Coingecko endpoint behind each area (the mockup's «¿de dónde sale?» line). */
+const AREA_SOURCE: Record<string, { endpoint: string; code: string }> = {
+  actividad: { code: 'gt_score', endpoint: 'trades' },
+  creador: { code: 'developer', endpoint: 'token info' },
+  duenos: { code: 'supply', endpoint: 'top_holders' },
+  mercado: { code: 'reserve_in_usd', endpoint: 'pools' },
+  reglas: { code: 'mint / freeze authority', endpoint: 'token info' },
+  vida: { code: 'holders_chart', endpoint: 'market_chart' },
+}
+
+/** Dot colour of a memecoin danger: the same verdict colours used everywhere else. */
+const DANGER_DOT: Record<VerdictTone, string> = {
+  ok: 'bg-veredicto-ok-relleno',
+  ojo: 'bg-veredicto-ojo-relleno',
+  salir: 'bg-veredicto-salir-relleno',
+  gris: 'bg-veredicto-gris-relleno',
+}
+
+function SourceLine({ areaId }: { areaId: string }) {
+  const { t } = useI18n()
+  const source = AREA_SOURCE[areaId]
+  if (!source) return null
+
+  return (
+    <Pressable
+      accessibilityRole="link"
+      className="min-h-11 flex-row flex-wrap items-center gap-1"
+      onPress={() => {
+        void Linking.openURL(COINGECKO_API_URL).catch(() => {})
+      }}
+    >
+      <Text className="font-texto text-[10.5px] text-tinta-suave">{t.project.whereFrom}</Text>
+      <Text className="font-texto-semi text-[10.5px] text-dato underline">{source.endpoint}</Text>
+      <Text className="font-mono text-[10px] text-tinta-suave">{source.code}</Text>
+    </Pressable>
+  )
+}
+
+export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?: boolean; mint: string }) {
+  useAuroraVariante(2)
+  const { lang, t } = useI18n()
+  const { mutedColor, tintColor } = useTheme()
+  const [okColor, ojoColor, salirColor, grisColor] = useCSSVariable([
+    '--color-veredicto-ok',
+    '--color-veredicto-ojo',
+    '--color-veredicto-salir',
+    '--color-veredicto-gris-icono',
+  ]) as (string | undefined)[]
+  const { cluster } = useAppCluster()
+  const router = useRouter()
+  const { rules } = useSemaforoRules()
+  const { removeWatchedProject, syncCachedProjectVerdict, upsertWatchedProject, watch } = useSemaforoWatch()
+
+  const [expandedAreas, setExpandedAreas] = useState<Record<string, boolean>>({})
+  const [followOpen, setFollowOpen] = useState(false)
+  const [walletDir, setWalletDir] = useState('')
+  const [walletLabel, setWalletLabel] = useState('')
+  const [watchFeedback, setWatchFeedback] = useState<string | null>(null)
+  const [qrOpen, setQrOpen] = useState(false)
+  const [queMide, setQueMide] = useState<QueMidePreparado | null>(null)
+
+  const perfil = resolveApiPerfil(rules.selectedProfile, rules.customNumbers)
+  const profileLabel = t.profiles[rules.selectedProfile]
+  const isMainnet = cluster.id === 'solana:mainnet'
+
+  const projectQuery = useQuery({
+    enabled: mint.trim().length > 0,
+    // Switching profile keeps the last verdict on screen while the new one loads (no skeleton flash).
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      semaforoApi.proyecto({
+        lang,
+        mint: mint.trim(),
+        perfil,
+      }),
+    queryKey: ['semaforo-proyecto', mint.trim(), JSON.stringify(perfil), lang],
+  })
+
+  const data = projectQuery.data
+  const isWatched = watch.projects.some((p) => p.mint === mint.trim())
+  const salud = typeof data?.informe?.salud === 'number' ? data.informe.salud : null
+  const segundaOpinion = prepararSegundaOpinion(data?.informe?.segundaOpinion)
+  const memecoin = prepararMemecoin(data?.informe?.memecoin)
+  const previousHealth = watch.projects.find((p) => p.mint === mint.trim())?.salud ?? null
+  const isRejudging = projectQuery.isPlaceholderData && projectQuery.isFetching
+
+  // What the last profile change did to THIS token: «Normal 68 Watch → Cautious 39 Exit».
+  const lastJudged = useRef<{ perfil: string; global: string; salud: number | null; profileId: string } | null>(null)
+  const [profileDelta, setProfileDelta] = useState<{
+    fromProfile: string
+    fromColor: string
+    fromSalud: number | null
+  } | null>(null)
+  useEffect(() => {
+    if (!data || projectQuery.isPlaceholderData) return
+    const key = JSON.stringify(perfil)
+    const prev = lastJudged.current
+    if (prev && prev.perfil !== key) {
+      setProfileDelta({ fromColor: prev.global, fromProfile: prev.profileId, fromSalud: prev.salud })
+    }
+    lastJudged.current = {
+      global: data.informe?.global ?? 'gris',
+      perfil: key,
+      profileId: rules.selectedProfile,
+      salud,
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, projectQuery.isPlaceholderData])
+
+  useEffect(() => {
+    if (data && isWatched) {
+      syncCachedProjectVerdict(data.mint, data.informe?.global ?? 'gris', data.informe?.resumen ?? null, salud)
+    }
+  }, [data, isWatched, salud, syncCachedProjectVerdict])
+
+  function toggleArea(id: string) {
+    setExpandedAreas((curr) => ({ ...curr, [id]: !curr[id] }))
+  }
+
+  function handleToggleWatchProject() {
+    setWatchFeedback(null)
+    if (isWatched) {
+      removeWatchedProject(mint.trim())
+      return
+    }
+    const res = upsertWatchedProject({
+      imagen: data?.imagen ?? null,
+      lastColor: data?.informe?.global ?? 'gris',
+      mint: mint.trim(),
+      nombre: data?.nombre ?? shortAddress(mint, 4),
+      resumen: data?.informe?.resumen ?? null,
+      salud,
+      simbolo: data?.simbolo ?? 'SPL',
+    })
+    if (!res.ok) {
+      if (res.reason === 'limit_max_projects') setWatchFeedback(t.watch.limitMaxProjects)
+      else setWatchFeedback(t.watch.invalidAddress)
+    }
+  }
+
+  function handleSaveFollowedWallet() {
+    setWatchFeedback(null)
+    const res = followWallet(
+      {
+        dir: walletDir,
+        nombre: walletLabel,
+        projectMint: mint.trim(),
+      },
+      lang,
+    )
+    if (!res.ok) {
+      if (res.reason === 'invalid_address') setWatchFeedback(t.watch.invalidAddress)
+      else if (res.reason === 'limit_max_wallets') setWatchFeedback(t.watch.limitMaxWallets)
+      return
+    }
+    setWalletDir('')
+    setWalletLabel('')
+    setFollowOpen(false)
+  }
+
+  const globalColor = normalizeTrafficColor(data?.informe?.global)
+  const globalTone = verdictTone(data?.informe?.global)
+  const verdictColor =
+    globalTone === 'ok' ? okColor : globalTone === 'ojo' ? ojoColor : globalTone === 'salir' ? salirColor : grisColor
+  const creatorSales = formatCreatorSales(data?.creador?.ventas)
+  const storyLine = formatStoryLine(data?.historia)
+  const sellHref = `/vender/${encodeURIComponent(mint.trim())}${
+    data?.simbolo ? `?symbol=${encodeURIComponent(data.simbolo)}` : ''
+  }` as Href
+
+  const sellAction =
+    isMainnet && data ? (
+      <SignatureButton icon="swap-horizontal-outline" label={t.project.sellBtn} onPress={() => router.push(sellHref)} />
+    ) : null
+
+  return (
+    <ShellUiPage>
+      <BrandHairline />
+
+      {fromAlert ? (
+        <View className="gap-3 rounded-2xl border border-veredicto-salir bg-veredicto-salir-suave p-4">
+          <View className="flex-row items-center gap-2">
+            <VerdictBadge color="red" size="sm" />
+            <Text className="flex-1 font-texto-fuerte text-sm text-veredicto-salir">{t.project.alertBannerTitle}</Text>
+          </View>
+          <Text className="font-texto text-sm text-tinta">{t.project.alertBannerBody}</Text>
+          {previousHealth !== null && salud !== null && previousHealth !== salud ? (
+            <View className="gap-1">
+              <View className="flex-row items-center gap-2">
+                <Text className="font-texto text-[11px] text-tinta-suave">{t.project.healthBefore}</Text>
+                <Text className="font-texto-semi text-[11px] text-tinta-media tabular-nums">
+                  {Math.round(previousHealth)} → {Math.round(salud)}
+                </Text>
+              </View>
+              <HealthBar color={globalColor} value={previousHealth} />
+            </View>
+          ) : null}
+          {isMainnet ? (
+            sellAction
+          ) : (
+            <Text className="font-texto text-xs text-tinta-suave">{t.project.sellMainnetOnly}</Text>
+          )}
+        </View>
+      ) : null}
+
+      {projectQuery.isLoading ? <ProjectSkeleton /> : null}
+
+      {projectQuery.isError ? <ProviderErrorState onRetry={() => void projectQuery.refetch()} /> : null}
+
+      {data ? (
+        <>
+          <View className="flex-row items-center gap-3">
+            <TokenAvatar image={data.imagen} size={52} symbol={data.simbolo || data.nombre} />
+            <View className="flex-1 gap-0.5">
+              <View className="flex-row flex-wrap items-baseline gap-1.5">
+                <Text className="font-titulo text-lg text-tinta" numberOfLines={1}>
+                  {data.nombre}
+                </Text>
+                <Text className="font-texto text-sm text-tinta-suave">{data.simbolo}</Text>
+              </View>
+              <Text className="font-mono text-[11px] text-tinta-suave">{shortAddress(data.mint, 6)}</Text>
+              <View className="flex-row flex-wrap items-center gap-2">
+                <Text className="font-titulo text-2xl text-tinta tabular-nums">{formatUsd(data.precioUsd)}</Text>
+                {data.cambio24h !== null && data.cambio24h !== undefined ? (
+                  <View className="flex-row items-center gap-0.5">
+                    <TrendUp color={data.cambio24h >= 0 ? tintColor : mutedColor} size={14} weight="bold" />
+                    <Text
+                      className={
+                        data.cambio24h >= 0
+                          ? 'font-texto-semi text-xs text-veredicto-ok tabular-nums'
+                          : 'font-texto-semi text-xs text-tinta-media tabular-nums'
+                      }
+                    >
+                      {formatPct(data.cambio24h, { signed: true })} · {t.project.price24h}
+                    </Text>
+                  </View>
+                ) : (
+                  <Text className="font-texto text-xs text-tinta-suave">
+                    {t.project.price24h}: {t.common.noData}
+                  </Text>
+                )}
+              </View>
+            </View>
+          </View>
+
+          <View className="gap-2 rounded-2xl bg-tarjeta p-4">
+            <View className="flex-row items-center gap-2">
+              <Heart color={verdictColor} size={22} weight="fill" />
+              <Text className="flex-1 font-texto-semi text-sm text-tinta">{t.project.healthTitle}</Text>
+              <Text className="font-titulo text-[26px] leading-none text-tinta tabular-nums">
+                {salud !== null ? Math.round(salud) : '--'}
+                <Text className="font-texto text-[13px] text-tinta-suave">/100</Text>
+              </Text>
+            </View>
+            <HealthBar accessibilityLabel={t.project.healthTitle} color={globalColor} size="lg" value={salud} />
+            <View className="flex-row flex-wrap items-center gap-2">
+              <VerdictBadge color={globalColor} size="sm" />
+              {memecoin?.es === true ? (
+                <View className="rounded-full bg-tarjeta-alta px-2 py-0.5">
+                  <Text className="font-texto-semi text-[10px] text-tinta-media">{t.project.memecoinChip}</Text>
+                </View>
+              ) : null}
+              {segundaOpinion ? (
+                <View className="flex-row items-center gap-1 rounded-full bg-tarjeta-alta px-2 py-0.5">
+                  <Text className="font-texto-semi text-[10px] text-tinta-media">{segundaOpinion.chip}</Text>
+                  {segundaOpinion.banda ? (
+                    <Text className="font-texto text-[10px] text-tinta-suave">
+                      · {t.project.gtBands[segundaOpinion.banda]}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : null}
+            </View>
+            <ProfileSwitcher />
+            {isRejudging ? (
+              <Text className="font-texto text-[11px] text-tinta-media">{t.sync.recalculating}</Text>
+            ) : profileDelta ? (
+              <View className="flex-row flex-wrap items-center gap-1.5 rounded-xl bg-tarjeta-alta px-2.5 py-1.5">
+                <Text className="font-texto text-[11px] text-tinta-media">
+                  {t.profiles[profileDelta.fromProfile as keyof typeof t.profiles] ?? profileDelta.fromProfile}{' '}
+                  {profileDelta.fromSalud !== null ? Math.round(profileDelta.fromSalud) : '--'}
+                </Text>
+                <VerdictBadge color={profileDelta.fromColor} size="sm" />
+                <Text className="font-texto text-[11px] text-tinta-suave">→</Text>
+                <Text className="font-texto-semi text-[11px] text-tinta">
+                  {profileLabel} {salud !== null ? Math.round(salud) : '--'}
+                </Text>
+                <VerdictBadge color={globalColor} size="sm" />
+              </View>
+            ) : null}
+            {segundaOpinion?.bajoTuMinimo ? (
+              <Text className="font-texto text-[11px] text-veredicto-ojo">{t.project.belowYourMinimum}</Text>
+            ) : null}
+          </View>
+
+          <View className="gap-1 rounded-2xl bg-tarjeta px-3 py-2">
+            {(data.informe?.areas ?? []).map((area, idx) => {
+              const areaColor = normalizeTrafficColor(area.color)
+              const reasons = Array.isArray(area.razones) ? area.razones : []
+              const firstLine = reasons[0] ?? t.project.noReasons
+              const hasPointsField = area.puntos !== undefined
+              const points = typeof area.puntos === 'number' ? area.puntos : null
+              const isExpanded = Boolean(expandedAreas[area.id || String(idx)])
+              const detail = area.detalle && area.detalle.trim().length > 0 ? area.detalle : firstLine
+              const queMideArea = prepararQueMide(area.queMide)
+              const porQueFalta = prepararPorQueFalta(area.porQueFalta)
+
+              return (
+                <Pressable
+                  accessibilityRole="button"
+                  className="min-h-11 gap-1.5 py-2.5 pl-11"
+                  key={area.id || String(idx)}
+                  onPress={() => toggleArea(area.id || String(idx))}
+                >
+                  <View className="absolute top-2 left-0">
+                    <AreaIcon areaId={area.id} tone={verdictTone(area.color)} />
+                  </View>
+                  <View className="flex-row items-center gap-2">
+                    <Text className="flex-1 font-texto-fuerte text-[13.5px] text-tinta">{area.titulo}</Text>
+                    <VerdictBadge color={areaColor} points={points} size="sm" />
+                  </View>
+                  {hasPointsField ? (
+                    <HealthBar
+                      accessibilityLabel={`${area.titulo}: ${points ?? t.common.noData}`}
+                      color={area.color}
+                      delay={staggerDelay(idx + 1)}
+                      value={points}
+                    />
+                  ) : null}
+                  {porQueFalta ? (
+                    <View className="gap-0.5">
+                      <Text className="font-texto text-xs leading-5 text-tinta-media">
+                        {t.project.porQueFalta}: {porQueFalta.texto}
+                      </Text>
+                      {porQueFalta.significa ? (
+                        <Text className="font-texto text-xs leading-5 text-tinta-media">
+                          {t.project.queSignifica}: {porQueFalta.significa}
+                        </Text>
+                      ) : null}
+                    </View>
+                  ) : null}
+                  <Text
+                    className="font-texto text-[11.5px] leading-4 text-tinta-media"
+                    numberOfLines={isExpanded ? undefined : 2}
+                  >
+                    {detail}
+                  </Text>
+                  <SourceLine areaId={area.id} />
+                  {queMideArea ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      className="min-h-9 flex-row items-center gap-1 self-start"
+                      onPress={() => setQueMide(queMideArea)}
+                    >
+                      <Info color={mutedColor} size={13} />
+                      <Text className="font-texto-semi text-[11px] text-dato underline">
+                        {t.project.whatDoesItMeasure}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  {isExpanded ? (
+                    <View className="gap-1">
+                      {(reasons.length > 0 ? reasons : [t.project.noReasons]).map((reason, rIdx) => (
+                        <Text className="font-texto text-xs leading-5 text-tinta-media" key={rIdx}>
+                          • {reason}
+                        </Text>
+                      ))}
+                    </View>
+                  ) : null}
+                </Pressable>
+              )
+            })}
+          </View>
+
+          {memecoin?.es === true ? (
+            <View className="gap-2 rounded-2xl bg-tarjeta p-4">
+              <Text className="font-texto-semi text-xs text-tinta-suave">{t.project.memecoinTitle}</Text>
+              {memecoin.texto ? (
+                <Text className="font-texto text-sm leading-5 text-tinta-media">{memecoin.texto}</Text>
+              ) : null}
+              {memecoin.peligros.map((peligro, idx) => (
+                <View className="flex-row items-start gap-2" key={`${peligro.id}-${idx}`}>
+                  <View className={`mt-1.5 h-2.5 w-2.5 rounded-full ${DANGER_DOT[verdictTone(peligro.color)]}`} />
+                  <Text className="flex-1 font-texto text-xs leading-5 text-tinta-media">{peligro.texto}</Text>
+                </View>
+              ))}
+              {memecoin.noVe ? (
+                <View className="gap-1 rounded-xl bg-tarjeta-alta p-2.5">
+                  <Text className="font-texto-semi text-xs text-tinta-suave">{t.project.queMideNoVe}</Text>
+                  <Text className="font-texto text-xs leading-4 text-tinta-media">{memecoin.noVe}</Text>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+
+          <View className="gap-2 rounded-2xl bg-tarjeta p-4">
+            <Text className="font-texto-semi text-xs text-tinta-suave">{t.project.creatorTitle}</Text>
+            {data.creador?.direccion ? (
+              <View className="gap-2">
+                <View className="flex-row items-center gap-2">
+                  <Text className="font-mono text-sm text-tinta">{shortAddress(data.creador.direccion, 5)}</Text>
+                  <Text className="font-texto text-xs text-tinta-suave">
+                    · {t.project.creatorHeld} {formatPct(data.creador.pct)}
+                  </Text>
+                </View>
+                <Text className="font-texto text-xs text-tinta-media">
+                  {creatorSales.status === 'sold'
+                    ? `${creatorSales.count ? `${creatorSales.count}× ` : ''}${t.project.creatorSoldCount}`
+                    : creatorSales.status === 'none'
+                      ? t.project.creatorNoSales
+                      : t.project.creatorSalesUnknown}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  className="min-h-11 flex-row items-center gap-1.5 self-start"
+                  onPress={() => {
+                    setWalletDir(data.creador?.direccion ?? '')
+                    setWalletLabel(`${t.project.creatorWalletName} ${data.simbolo || data.nombre}`)
+                    setFollowOpen(true)
+                  }}
+                >
+                  <Text className="font-texto-semi text-sm text-dato">{t.project.followCreatorQuick}</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <View className="flex-row items-center gap-2">
+                <VerdictBadge color="grey" size="sm" />
+                <Text className="flex-1 font-texto text-xs text-tinta-suave">{t.project.creatorUnknown}</Text>
+              </View>
+            )}
+          </View>
+
+          {storyLine ? (
+            <View className="gap-1.5 rounded-2xl bg-tarjeta p-4">
+              <Text className="font-texto-semi text-xs text-tinta-suave">{t.project.storyTitle}</Text>
+              <Text className="font-texto text-sm leading-5 text-tinta-media">{storyLine}</Text>
+            </View>
+          ) : null}
+
+          {data.actualizado ? (
+            <Text className="font-texto text-[11px] text-tinta-suave">{formatUpdatedAgo(data.actualizado, lang)}</Text>
+          ) : null}
+
+          <SemaforoProjectWallets carteras={data.carteras} mint={mint.trim()} />
+
+          <View className="gap-3">
+            <DataButton
+              icon={isWatched ? 'eye' : 'eye-outline'}
+              label={isWatched ? t.project.watchingBtn : t.project.watchBtn}
+              onPress={handleToggleWatchProject}
+            />
+            {fromAlert ? null : sellAction}
+            {!isMainnet && !fromAlert ? (
+              <Text className="text-center font-texto text-xs text-tinta-suave">{t.project.sellMainnetOnly}</Text>
+            ) : null}
+            <NeutralButton
+              icon="person-add-outline"
+              label={t.project.followWalletBtn}
+              onPress={() => setFollowOpen((v) => !v)}
+            />
+          </View>
+
+          {watchFeedback ? <Text className="font-texto text-xs text-veredicto-ojo">{watchFeedback}</Text> : null}
+
+          {followOpen ? (
+            <View className="gap-3 rounded-2xl bg-tarjeta p-4">
+              <Text className="font-texto-semi text-sm text-tinta">{t.watch.addWalletTitle}</Text>
+              <View className="flex-row items-center gap-2">
+                <View className="flex-1">
+                  <Input
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    onChangeText={setWalletDir}
+                    placeholder={t.watch.walletAddressPlaceholder}
+                    value={walletDir}
+                  />
+                </View>
+                <Pressable
+                  accessibilityLabel={t.search.scanQr}
+                  accessibilityRole="button"
+                  className="h-12 items-center justify-center rounded-xl border border-dato-borde bg-dato-suave px-3"
+                  onPress={() => setQrOpen(true)}
+                >
+                  <AppIcon color={tintColor} name="qr-code-outline" size={20} />
+                </Pressable>
+              </View>
+              <Input onChangeText={setWalletLabel} placeholder={t.watch.walletNamePlaceholder} value={walletLabel} />
+              <DataButton icon="add-outline" label={t.watch.addWalletBtn} onPress={handleSaveFollowedWallet} />
+            </View>
+          ) : null}
+
+          <SemaforoFooter
+            atribucion={data.atribucion}
+            atribucionOnchain={data.atribucionOnchain}
+            aviso={data.informe?.aviso}
+          />
+        </>
+      ) : null}
+      <QrScannerModal
+        onClose={() => setQrOpen(false)}
+        onScanned={(parsed) => {
+          setWalletDir(parsed.address ?? parsed.query)
+        }}
+        visible={qrOpen}
+      />
+      <QueMideSheet data={queMide} onClose={() => setQueMide(null)} />
+    </ShellUiPage>
+  )
+}

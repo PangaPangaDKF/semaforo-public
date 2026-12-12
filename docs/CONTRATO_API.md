@@ -1,0 +1,169 @@
+# Semáforo — API contract between the Android app and the server (director decision, 2026-12-07)
+
+**v2 (owner, 2026-12-07): everything is FREE, no Pro, no payments, no subscription; the app opens on MAINNET; a wallet is
+needed ONLY to sign (save rules on Solana, sell).** Search, the verdict, rules, watching and alerts work with no wallet.
+
+Both workers build against THIS file. Change it only through the director.
+
+## Principles (decided)
+1. **The CoinGecko key lives only on the server** (`web/`, env `COINGECKO_PRO_KEY`). The APK only knows the server URL
+   (`EXPO_PUBLIC_API_URL`). Never a key in `EXPO_PUBLIC_*`: that variable is bundled inside the APK.
+2. **Stateless server, no database.** Rules and watchlists live on the phone (AsyncStorage), optionally anchored on
+   Solana by a Memo transaction the user signs (on the app's cluster; mainnet by default). The server only caches CoinGecko data and computes (v7: it verifies no signatures; the wallet signs on the phone).
+3. **One semáforo implementation** (`web/core/semaforo.mjs`, tested). The phone sends ITS rules; the server answers
+   the verdict of the user's agent. Same code for the screen and for the alerts.
+4. **Shared cache per project** (key = plan + URL): info 1 h, pools/trades 10 min, history 24 h, dev wallet 10 min,
+   personal wallets 30 min. The cache is in the memory of each server process (v7 correction): one CoinGecko call serves
+   every user that the same warm instance answers; on Vercel each instance has its own cache and a cold start is empty.
+5. Every response with data carries `atribucion: "Powered by Coingecko API"` (v7: the exact string the code sends; brand spelling; the app links it to
+   `https://www.coingecko.com/en/api`). The verdict, colours and labels are computed by Semáforo, NOT by Coingecko:
+   `informe.aviso` says so in en/es. Missing data is grey or yellow, never green.
+8. Every upstream call (Coingecko, Jupiter, RPC) has a timeout (8 s) and answers `proveedor` (502) instead of hanging
+   (PROVEN 2026-12-07: `/api/buscar` hung > 20 s on Vercel without a key).
+6. The agent never sells alone: the server only prepares an UNSIGNED transaction; the user signs it with MWA.
+7. Languages: `lang` = `en` (default) or `es`. All human text (reasons, summary, story) comes in that language.
+
+## Auth (Sign-In With Solana) — REMOVED in v7 (no route required it and the app never called it)
+History only: v2 kept these two routes optional and unused. v7 deletes `/api/auth/nonce`, `/api/auth/verificar`,
+`web/lib/sesion.mjs`, `web/lib/siws.mjs`, the env names `SESION_SECRETO` / `SIWS_DOMINIO` and the `sin_sesion` error.
+What v2 described:
+- `POST /api/auth/nonce` → `{ nonce, emitido, dominio, declaracion }`. The nonce is `base64url(ts.rand).hmac` signed with
+  `SESION_SECRETO`, valid 10 min; no storage.
+- The app calls MWA `signIn({ domain, statement, nonce, issuedAt })` (or `signMessage` of the same SIWS text if the
+  wallet lacks signIn).
+- `POST /api/auth/verificar` body `{ direccion, mensaje (base64 of the exact signed bytes), firma (base64) }` → verify
+  ed25519 against `direccion`, check the nonce HMAC and age, domain → `{ token, direccion, pro: null }`.
+- `token` = `base64url(json{dir, proHasta, exp}).hmac` (HMAC-SHA256 with `SESION_SECRETO`), 30 days. Sent as
+  `Authorization: Bearer <token>`.
+
+## Pro — REMOVED in v2 (owner: «quita todo lo que tenga que ver con dinero o suscripción, coloca todo gratis»)
+`/api/pro/*`, `TESORERIA`, the USDC/SOL payment and the `solo_pro` error are deleted from server and app.
+
+## Data
+| Method + path | Auth | Body / query | Answer |
+|---|---|---|---|
+| `GET /api/salud` | — | — | `{ ok, plan, version }` (never the key) |
+| `GET /api/buscar?q=&lang=` | — | name, ticker or mint | `{ resultados: [{ id, nombre, simbolo, mint, imagen, rank }], atribucion }` (Solana tokens only; a pasted mint resolves directly) |
+| `POST /api/proyecto` | — | `{ mint, perfil: "prudente"\|"normal"\|"arriesgado"\|{...numbers}, lang }` | `{ mint, nombre, simbolo, imagen, precioUsd, cambio24h, creador: { direccion, pct, ventas }, informe: { global, accion, resumen, areas: [{ id, titulo, color, razones[] }], perfil, aviso }, historia, actualizado, atribucion }` |
+| `GET /api/cartera/:dir?lang=` | — (free) | — | `{ direccion, totalUsd, filas: [{ simbolo, mint, cantidad, usd }], ultimas: [{ tipo: "compra"\|"venta", simbolo, usd, cuando }], atribucion }` |
+| `POST /api/alertas` | — (free for everyone: up to 20 projects + 5 wallets per call; rate limit by IP) | `{ vigilancias: [{ clave, tipo: "proyecto", mint } \| { clave, tipo: "cartera", dir, nombre }], perfil, lang, ultimos: { [clave]: estado } }` | `{ cambios: [{ clave, titulo, texto, color, mint? }], estados: { [clave]: estado } }` (project: estado = color; wallet: estado = last trade tx hash) |
+| `POST /api/vender/cotizar` | — | `{ mint, cantidad (raw units, string), direccion, cluster }` | mainnet: `{ cotizacion: { salidaUsdc, impactoPct, ruta }, tx (base64 UNSIGNED, from Jupiter /swap) }`; devnet: `{ cotizacion, simulacion: true, texto }` (real mainnet quote, no tx) |
+
+**v3 — health bars (owner chose concept 3 of docs/conceptos/, 2026-12-07: «la barra de vida con la descripción debajo
+con %»).** `POST /api/proyecto` adds, without removing anything:
+- `informe.areas[].puntos`: 0–100 or `null` (grey = no data). Band-consistent with `color` for every profile:
+  verde 70–100, amarillo 40–69, rojo 0–39 (tested invariant). Areas with one numeric metric map it piecewise-linearly
+  against the user's thresholds (e.g. «quién lo tiene»: top-10 % from 0 → 100 down to `top10Amarillo` → 70, to
+  `top10Rojo` → 40, to 100 % → 0; «mercado»: liquidity on a log scale around `liquidezRoja`/`liquidezAmarilla`); areas
+  with no single metric use verde 85 · amarillo 55 · rojo 20.
+- `informe.areas[].detalle`: ONE line with the real numbers behind the bar, in `lang` (e.g. «10 billeteras tienen el
+  65 % · 825.008 dueños»). For «quién lo tiene» it adds «puede incluir reservas de liquidez o exchanges; Coingecko no
+  las marca» (PROVEN 2026-12-07: `top_holders` has no LP flag, `label` is mostly null).
+- `informe.salud`: 0–100 or `null` = the mean of the non-null `puntos`, capped at (lowest `puntos` + 30) so one red area
+  can never hide behind the others, AND clamped to the band of `informe.global` (amarillo → ≤ 69, rojo → ≤ 39) so
+  the bar's colour always matches the verdict (mockup v2 found JUP at 78 «verde» with verdict «Vigilar»); `null` when
+  every area is grey. Labelled «calculado por Semáforo» in the app.
+- Tokens NOT listed on Coingecko (`/coins/solana/contract/{mint}` → 404, PROVEN for a fresh pump.fun mint): name,
+  symbol, image and price come from `/onchain/networks/solana/tokens/{mint}` (PROVEN: name, symbol, image_url,
+  price_usd, launchpad_details), never left empty.
+
+**v4 — project wallets (owner, 2026-12-07: «agrégalo»).** `POST /api/proyecto` adds `carteras`:
+`{ creador: { direccion, pct, ventas } | null, mayores: [{ direccion, pct, valorUsd, etiqueta }] (top 5 from
+`/onchain/networks/solana/tokens/{mint}/top_holders?holders=5`, PROVEN 2026-12-07: fields rank, address, label (mostly
+null), amount, percentage, value), nota }` where `nota` (en/es) says the list may include liquidity pools or exchanges
+and Coingecko does not mark them. Cached 1 h per mint (shared). Each row is followable from the app (existing
+watched-wallet flow, limit 5) and opens `/cartera/:dir`. No wallet, free.
+
+**v5 — what other apps taught us (audit D, 2026-12-07; zero extra Coingecko calls except the cached trending list).**
+Everything is ADDITIVE and OPTIONAL for the app: an app built for v5 hides each new block when the field is absent
+(the live server may still be v4).
+- `informe.segundaOpinion`: `{ fuente: "GT Score (GeckoTerminal)", puntos: 0–100 | null, banda: "alta" | "media" |
+  "baja" | null (70–100 / 50–69 / 0–49, GeckoTerminal's own bands), detalles: { pool, transaction, creation, info,
+  holders } (each a number or null, from `gt_score_details` of the token-info call we already make), bajoTuMinimo:
+  boolean }`. The GT Score is NOT our score and no longer colours «actividad». Below the user's `gtMin` it caps
+  `informe.global` at amarillo and adds one line to `informe.resumen`. Default `gtMin`: prudente 70 · normal 50 ·
+  arriesgado 30.
+- `informe.areas[].queMide`: `{ texto, fuentes: [endpoint names], noVe }` in `lang`: one sentence on what the bar
+  measures, the Coingecko endpoints that feed it, and one honest line on what it cannot see (e.g. «no vemos snipers,
+  bundlers ni bloqueo de liquidez; el GT Score sí los incluye»). It feeds the app's «¿Qué mide?» sheet.
+- «mercado»: the pools call adds `include_gt_community_data=true`. When `community_sus_report > 0` on the main pool, the
+  area gets an amarillo reason «N reportes de pool sospechoso en GeckoTerminal».
+- «actividad»: one informative reason with the unique buyers and sellers in 24 h of the main pool
+  (`transactions.h24.buyers/sellers`). It does not change the colour.
+- `carteras.mayores[].vendiendo`: `true | false | null` from `include_pnl_details=true` on the SAME top_holders call
+  (`total_sell_count > 0`). `null` when Coingecko sends no data. PROVEN 2026-12-07: null for all top 5 of JUP and BONK,
+  present for small tokens. Never shown as «no vende» when null.
+- `atribucion` STAYS a string (older APKs render it as text; an object would crash them): its value becomes the verbatim
+  guide phrase «Powered by Coingecko API» on every route. New sibling string `atribucionOnchain`: «On-chain data provided
+  by GeckoTerminal» on routes that use onchain data. The app never shows «Data: Coingecko API».
+- `GET /api/tendencias?lang=` (new; cached 10 min, shared) → `{ resultados: [{ nombre, simbolo, mint, imagen,
+  cambio24h }] (max 8, from `/onchain/networks/solana/trending_pools`, base token of each pool, deduplicated by mint),
+  atribucion }`. It feeds the home screen so it is never empty.
+
+**v6 — explain what is missing, who each wallet is, memecoins (owner 2026-12-08; zero extra Coingecko calls: the
+top_holders call asks for 10 instead of 5).** Owner: «cuando busque un token muestre la información que falta y explique
+y defina esa falta de información o qué exactamente significa esa wallet … modo degen que muestra que es una memecoin y
+los peligros comunes». Everything is ADDITIVE and OPTIONAL: the app hides each block when the field is absent. Nothing
+here changes a colour or `informe.global`: v6 explains, it does not judge more.
+- `informe.areas[].porQueFalta` (only when the area is `gris`, or one of its inputs is missing): `{ causa: "sin-dato" |
+  "no-se-pudo-preguntar", texto, significa }` in `lang`. `sin-dato` = Coingecko answered without that field (e.g. «CoinGecko
+  no identifica al creador de este token»); `no-se-pudo-preguntar` = the call failed (429/5xx/timeout): «No pude preguntarle
+  a CoinGecko ahora; vuelve a intentar». `significa` says what it means for the user, always «desconocido, nunca seguro»
+  (e.g. «No sabemos si el creador vende: tómalo como un punto a mirar»). Never «CoinGecko no conoce este token» for a 429.
+- `carteras.mayores[]` gains `tipo: "lp" | "creador" | "etiquetada" | "desconocida"` and `queEs` (text in `lang`):
+  - `lp` when `label` is «LP» (case-insensitive; PROVEN 2026-12-08: 1–3 of the top 10 of trending memecoins): «Reserva de
+    liquidez (LP): el dinero del mercado del token, no una persona.»
+  - `creador` when the address equals `developer_address`: «El creador del token.»
+  - `etiquetada` for any other non-empty label: «Etiqueta de CoinGecko: <label>.»
+  - `desconocida` otherwise (PROVEN: JUP's top 3 have no label): «Sin etiqueta: puede ser una persona, una bóveda, una
+    tesorería o un exchange.» Never invent an exchange or project name.
+- «duenos» area: one informative reason when at least one LP wallet is in the top 10: «Sin contar la reserva de liquidez,
+  las 10 mayores tienen N%» (sum of the non-LP percentages of the top 10 from the same call). It does not change the colour.
+- `GET /api/cartera/:dir` gains `queEs: { tipo: "sin-operaciones" | "con-operaciones" | null, texto }`: `sin-operaciones`
+  when Coingecko lists no trades for the wallet but it holds value (PROVEN 2026-12-08: JUP's top 3 hold value with 0
+  trades): «No tiene compras ni ventas registradas: suele ser una bóveda, tesorería, exchange o reserva (sin confirmar).»
+  `null` when the trades call failed.
+- `informe.memecoin`: `{ es: true | false | null, senales: [ "categoria-meme" | "pump-fun" | "launchpad" ], texto,
+  peligros: [{ id, color: "verde" | "amarillo" | "rojo" | "gris", texto }], noVe }`.
+  - Signals (all from calls we already make): a Coingecko category matching /meme/i in `/coins/{id}` (PROVEN: BONK has
+    «Meme», «Solana Meme») or in the token-info `categories` / `gt_category_ids`; «pump-fun» in `gt_category_ids`
+    (PROVEN on trending tokens); `launchpad_details` present (PROVEN: 5 of 6 trending tokens). `es: null` when neither the
+    coin nor the token info was available; `false` when they were and no signal matched.
+  - `peligros` only when `es` is true, each from data the report already has, `gris` with «sin dato» when missing:
+    `autoridades` (mint/freeze active → rojo), `creador` (sold → rojo; holds more than the profile's devMaxPct → amarillo),
+    `concentracion` (top 10 without LP over the profile's top10Amarillo → amarillo, over top10Rojo → rojo), `liquidez`
+    (under liquidezAmarilla → amarillo, under liquidezRoja → rojo), `edad` (market younger than 7 days → amarillo),
+    `launchpad` (not graduated → amarillo), `reportes` (community_sus_report > 0 → amarillo), `gtScore` (under 50 →
+    amarillo). Texts in `lang`, one plain sentence each.
+  - `noVe`: «No vemos snipers, bundlers ni si la liquidez está bloqueada; el GT Score sí los incluye.» (the API has no
+    such fields, PROVEN-RUN 2026-12-07). The memecoin block never changes `informe.global`.
+
+**v7 — server cleanup (director, 2026-12-11; nothing new for the app to render).**
+- The Sign-In With Solana routes `/api/auth/nonce` and `/api/auth/verificar` are deleted (no route needed a session, the
+  app never called them, `verificar` answered `pro: null`). The `sin_sesion` (401) error code is gone from server and app.
+  Env names `SESION_SECRETO` and `SIWS_DOMINIO` are no longer read.
+- `GET /api/salud` → `version` is this contract's version (`"v7"`), from ONE constant (`web/lib/contrato.mjs`
+  `CONTRATO_VERSION`); a test keeps it equal to the newest «vN» section of this file. Bump both together.
+- CoinGecko 429: one CoinGecko call, retry included, lasts at most 10 s (`PRESUPUESTO_REINTENTO_MS` in
+  `web/core/precios.mjs`): first attempt (≤ 8 s), a 2 s pause, and one retry ONLY if at least 1 s is left, capped at
+  what is left. Before v7 it could wait 8 s + 20 s + 8 s, over the app's 20 s timeout. The app's provider-error text
+  says «hasta 10 segundos por consulta» (a test keeps the number equal to the constant).
+
+Profile numbers (custom profile; same keys as the server's `PERFILES`): `top10Rojo, top10Amarillo, liquidezRoja,
+liquidezAmarilla, edadMinDias, devMaxPct, gtMin, ventaMaxPct` (each validated: a number within a sane range, else 400).
+
+## Errors
+`{ error: "<code>", mensaje }` with codes `entrada` (400), `limite` (429, Coingecko or ours), `proveedor` (502). (v7: `sin_sesion`
+401 is gone with the auth routes.) Never echo upstream bodies (they may carry the URL with the key).
+
+## App-side (no server)
+- **Save my rules on Solana:** a Memo transaction `semaforo-reglas:v1:<sha256 of the rules JSON>` the user signs, on the
+  app's cluster (mainnet by default: the network fee, ~0.000005 SOL, is shown before signing). Settings keeps a
+  «Devnet (test)» switch for judges without SOL: «Get test SOL» copies the address and opens `https://faucet.solana.com`
+  (the devnet RPC faucet is CLOSED, PROVEN 2026-12-07: `requestAirdrop` → 410). Never call `requestAirdrop`.
+- **Sell:** mainnet only (real Jupiter quote + unsigned tx the user signs); on devnet it shows the quote as a simulation.
+- **Server URL:** `EXPO_PUBLIC_API_URL` defaults to `https://semaforo-solana.vercel.app` (deployed 2026-12-07).
+- **Alerts:** `expo-background-task` (minimum 15 min) calls `/api/alertas` with the stored `ultimos`, then shows local
+  notifications with `expo-notifications`. No Firebase, no server-side push in v1. The notification opens the project with
+  the «Sell» button.
+- **Seeker bonus:** detect the Seeker Genesis Token / `.skr` name when connected; show a badge. Not required.

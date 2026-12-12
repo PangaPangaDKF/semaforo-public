@@ -1,0 +1,13 @@
+html {
+  background: #f8f9f5;
+  color-scheme: light;
+}
+
+html[data-tema='oscuro'] {
+  background: #0d1217;
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+}

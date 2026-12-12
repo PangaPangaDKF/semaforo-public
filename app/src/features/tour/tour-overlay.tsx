@@ -1,0 +1,224 @@
+import { useStore } from '@nanostores/react'
+import { useEffect, useRef, useState } from 'react'
+import { Modal, Pressable, Text, useWindowDimensions, View } from 'react-native'
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated'
+import Svg, { Path, Rect } from 'react-native-svg'
+import { useCSSVariable } from 'uniwind'
+
+import { GeckoMascot } from '@/features/tour/gecko-mascot'
+import {
+  $tour,
+  measureTourTarget,
+  nextTourStep,
+  prevTourStep,
+  stopTour,
+  TOUR_STEPS,
+  type TourRect,
+} from '@/features/tour/tour-store'
+import { useI18n } from '@/i18n'
+
+const PAD = 6
+const RADIUS = 14
+const TYPE_MS = 16
+const CARD_GAP = 14
+
+/** Dark layer with a rounded hole: one path, even-odd fill (no mask, works the same on Android and iOS). */
+function holePath(w: number, h: number, r: TourRect | null): string {
+  const outer = `M0 0H${w}V${h}H0Z`
+  if (!r) return outer
+  const x = Math.max(0, r.x - PAD)
+  const y = Math.max(0, r.y - PAD)
+  const rw = Math.min(w - x, r.width + PAD * 2)
+  const rh = r.height + PAD * 2
+  const k = Math.min(RADIUS, rw / 2, rh / 2)
+  return (
+    `${outer} M${x + k} ${y}H${x + rw - k}A${k} ${k} 0 0 1 ${x + rw} ${y + k}V${y + rh - k}` +
+    `A${k} ${k} 0 0 1 ${x + rw - k} ${y + rh}H${x + k}A${k} ${k} 0 0 1 ${x} ${y + rh - k}V${y + k}` +
+    `A${k} ${k} 0 0 1 ${x + k} ${y}Z`
+  )
+}
+
+/**
+ * The gecko guided tour (owner 2026-12-12, reference: only.meme's coach marks): it dims the app, lights the
+ * piece it talks about, and speaks in a typed bubble. Touches outside the bubble do nothing (no accidental
+ * close); Android Back goes one step back. Finishing or skipping marks it as seen; Settings replays it.
+ */
+export function TourOverlay() {
+  const tour = useStore($tour)
+  const { t } = useI18n()
+  const { height: H, width: W } = useWindowDimensions()
+  const [accent] = useCSSVariable(['--color-dato-fuerte']) as (string | undefined)[]
+  const [measure, setMeasure] = useState<{ key: string; rect: TourRect | null } | null>(null)
+
+  const step = TOUR_STEPS[tour.index]
+  const copy = t.tour.steps[step.id]
+  const isFirst = tour.index === 0
+  const isLast = tour.index === TOUR_STEPS.length - 1
+  const measureKey = `${tour.index}:${W}x${H}`
+  const measured = tour.active && measure?.key === measureKey
+  const rect = measured ? (measure?.rect ?? null) : null
+
+  useEffect(() => {
+    if (!tour.active) return
+    let alive = true
+    // Small wait so a tab switch or a keyboard closing has settled before measuring.
+    const timer = setTimeout(() => {
+      void measureTourTarget(step.target).then((r) => {
+        if (alive) setMeasure({ key: measureKey, rect: r })
+      })
+    }, 140)
+    return () => {
+      alive = false
+      clearTimeout(timer)
+    }
+  }, [tour.active, step.target, measureKey])
+
+  // Typewriter: the text appears letter by letter; a tap (or Next) shows it all at once.
+  const full = copy.body
+  const typedKey = `${tour.index}:${full}`
+  const [typed, setTyped] = useState<{ key: string; shown: number }>({ key: '', shown: 0 })
+  const shown = typed.key === typedKey ? typed.shown : 0
+  const typing = shown < full.length
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  useEffect(() => {
+    if (!measured) return
+    timerRef.current = setInterval(() => {
+      setTyped((prev) => {
+        const next = Math.min((prev.key === typedKey ? prev.shown : 0) + 2, full.length)
+        if (next >= full.length && timerRef.current) clearInterval(timerRef.current)
+        return { key: typedKey, shown: next }
+      })
+    }, TYPE_MS)
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current)
+    }
+  }, [measured, typedKey, full.length])
+
+  function finishTyping() {
+    if (timerRef.current) clearInterval(timerRef.current)
+    setTyped({ key: typedKey, shown: full.length })
+  }
+
+  function onPrimary() {
+    if (typing) {
+      finishTyping()
+      return
+    }
+    nextTourStep()
+  }
+
+  if (!tour.active) return null
+
+  const below = !rect || rect.y + rect.height / 2 < H / 2
+  const cardPos = !rect
+    ? { top: H * 0.3 }
+    : below
+      ? { top: Math.min(rect.y + rect.height + PAD + CARD_GAP, H - 260) }
+      : { bottom: Math.max(H - rect.y + PAD + CARD_GAP, 24) }
+
+  return (
+    <Modal
+      animationType="fade"
+      navigationBarTranslucent
+      onRequestClose={() => (isFirst ? undefined : prevTourStep())}
+      statusBarTranslucent
+      transparent
+      visible
+    >
+      <View style={{ flex: 1 }}>
+        <Svg height={H} pointerEvents="none" style={{ left: 0, position: 'absolute', top: 0 }} width={W}>
+          <Path d={holePath(W, H, rect)} fill="rgba(5, 12, 9, 0.76)" fillRule="evenodd" />
+          {measured && rect ? (
+            <Rect
+              fill="none"
+              height={rect.height + PAD * 2}
+              rx={RADIUS}
+              stroke={accent ?? '#4bcc00'}
+              strokeOpacity={0.9}
+              strokeWidth={2}
+              width={Math.min(W - Math.max(0, rect.x - PAD), rect.width + PAD * 2)}
+              x={Math.max(0, rect.x - PAD)}
+              y={Math.max(0, rect.y - PAD)}
+            />
+          ) : null}
+        </Svg>
+
+        {measured ? (
+          <Animated.View
+            entering={below ? FadeInDown.duration(220) : FadeIn.duration(220)}
+            key={tour.index}
+            style={[{ left: 14, position: 'absolute', right: 14 }, cardPos]}
+          >
+            <Pressable
+              accessibilityRole="summary"
+              className="flex-row items-start gap-3 rounded-3xl border border-dato-borde bg-tarjeta-solida p-3.5"
+              onPress={typing ? finishTyping : undefined}
+              style={{ elevation: 8, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16 }}
+            >
+              <GeckoMascot mood={step.mood} size={62} />
+              <View className="min-w-0 flex-1 gap-1">
+                <View className="flex-row items-center justify-between gap-2">
+                  <Text className="font-texto-fuerte text-[10.5px] text-tinta-suave" numberOfLines={1}>
+                    {t.tour.stepOf.replace('{n}', String(tour.index + 1)).replace('{total}', String(TOUR_STEPS.length))}
+                  </Text>
+                  <View className="flex-row items-center gap-1">
+                    {TOUR_STEPS.map((s, i) => (
+                      <View
+                        className={
+                          i === tour.index
+                            ? 'h-1.5 w-4 rounded-full bg-dato-fuerte'
+                            : 'h-1.5 w-1.5 rounded-full bg-linea'
+                        }
+                        key={s.id}
+                      />
+                    ))}
+                  </View>
+                </View>
+                <Text className="font-texto-semi text-[10.5px] text-dato">{t.tour.guideName}</Text>
+                <Text className="font-titulo text-[17px] leading-6 text-tinta">{copy.title}</Text>
+                {/* The full text sits invisible underneath so the bubble keeps its size while typing. */}
+                <View>
+                  <Text className="font-texto text-[13.5px] leading-5 opacity-0">{full}</Text>
+                  <Text className="absolute top-0 left-0 font-texto text-[13.5px] leading-5 text-tinta-media">
+                    {full.slice(0, shown)}
+                  </Text>
+                </View>
+                <View className="mt-1.5 flex-row items-center justify-between gap-2">
+                  <Pressable
+                    accessibilityRole="button"
+                    className="min-h-10 justify-center"
+                    hitSlop={6}
+                    onPress={stopTour}
+                  >
+                    <Text className="font-texto-semi text-xs text-tinta-suave">{t.tour.skip}</Text>
+                  </Pressable>
+                  <View className="flex-row items-center gap-2">
+                    {!isFirst ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        className="min-h-10 justify-center rounded-xl border border-linea-fuerte px-3"
+                        onPress={prevTourStep}
+                      >
+                        <Text className="font-texto-semi text-[13px] text-tinta">{t.tour.back}</Text>
+                      </Pressable>
+                    ) : null}
+                    <Pressable
+                      accessibilityRole="button"
+                      className="min-h-10 justify-center rounded-xl bg-dato-fuerte px-3.5"
+                      onPress={onPrimary}
+                    >
+                      <Text className="font-texto-fuerte text-[13px] text-dato-tinta">
+                        {typing ? t.tour.showAll : isLast ? t.tour.done : t.tour.next}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              </View>
+            </Pressable>
+          </Animated.View>
+        ) : null}
+      </View>
+    </Modal>
+  )
+}

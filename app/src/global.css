@@ -1,0 +1,397 @@
+@import 'tailwindcss';
+@import 'uniwind';
+
+@import 'heroui-native/styles';
+@source '../node_modules/heroui-native/lib';
+
+/*
+ * SEMÁFORO · UN SOLO ARCHIVO DE TEMA (docs/MARCA.md §10, maqueta v4)
+ * Marca: Coingecko (dato) × Solana (firma) + veredicto del semáforo.
+ * Cada color tiene UN significado:
+ *   dato      = viene de Coingecko / acción que NO firma (buscar, vigilar, avisar)
+ *   firma     = tu billetera firma esto (guardar reglas en Solana, vender)
+ *   veredicto = el resultado de TUS reglas (siempre ícono + palabra + color)
+ *   aurora    = el fondo de cada pantalla (cuadrícula + 3 brillos)
+ * Nombres de §10 y su alias en la app: fondo = lienzo · texto = tinta ·
+ * texto2 = tinta-media · mut = tinta-suave · tarjeta2 = tarjeta-alta ·
+ * veredicto.vigilar = veredicto-ojo · veredicto.sinDatos = veredicto-gris.
+ * Claro es el tema por defecto; el oscuro declara EXACTAMENTE las mismas claves.
+ * Relleno (barra, tinte, brillo) es decorativo; tinta es texto y pasa AA.
+ */
+
+@theme static {
+  /* Tipografía (docs/MARCA.md §8.2): Space Grotesk = títulos, números grandes y la palabra del
+     veredicto; Manrope = todo lo demás (cifras tabulares en precios y %); JetBrains Mono = literales
+     en cadena (direcciones, mint, firmas). */
+  --font-titulo: 'SpaceGrotesk_700Bold';
+  --font-titulo-semi: 'SpaceGrotesk_600SemiBold';
+  --font-texto: 'Manrope_400Regular';
+  --font-texto-media: 'Manrope_500Medium';
+  --font-texto-semi: 'Manrope_600SemiBold';
+  --font-texto-fuerte: 'Manrope_700Bold';
+  --font-mono: 'JetBrainsMono_500Medium';
+
+  /* Alias heredados: mismo significado, mismos archivos. */
+  --font-sans: 'Manrope_400Regular';
+  --font-cuerpo: 'Manrope_400Regular';
+  --font-cuerpo-media: 'Manrope_500Medium';
+  --font-cuerpo-semi: 'Manrope_600SemiBold';
+  --font-cuerpo-fuerte: 'Manrope_700Bold';
+
+  /* Base (tema claro, el de por defecto). El oscuro se sobreescribe en @layer theme. */
+  --color-lienzo: #f8f9f5;
+  --color-fondo: #f8f9f5;
+  --color-tarjeta: rgba(255, 255, 255, 0.86);
+  --color-tarjeta-solida: #ffffff;
+  --color-tarjeta-alta: #eef1f4;
+  --color-tarjeta2: #eef1f4;
+  --color-linea: #e2e8f0;
+  --color-linea-fuerte: #7a8699;
+  --color-divisor: #e9edf2;
+  --color-tinta: #0d1217;
+  --color-texto: #0d1217;
+  --color-tinta-media: #334155;
+  --color-texto-2: #334155;
+  --color-tinta-suave: #56657a;
+  --color-mut: #56657a;
+
+  /* Marca · dato (Coingecko, no firma) */
+  --color-dato: #19412d;
+  --color-dato-fuerte: #4bcc00;
+  --color-dato-suave: rgba(75, 204, 0, 0.16);
+  --color-dato-borde: #4bcc00;
+  --color-dato-tinta: #0d1217;
+  --color-dato-acento: #6ee7b7;
+
+  /* Marca · firma (tu billetera) */
+  --color-firma: #8a3bf0;
+  --color-firma-alta: #9945ff;
+  --color-firma-texto: #8a3bf0;
+  --color-firma-suave: rgba(153, 69, 255, 0.12);
+  --color-firma-tinta: #ffffff;
+  --color-firma-relleno-1: #7c3aed;
+  --color-firma-relleno-2: #9945ff;
+  --color-firma-relleno-3: #8752f3;
+
+  /* Marca · veredicto (tus reglas): tinta = texto · relleno = barra · suave = fondo de ficha ·
+     tinta de ficha = palabra sobre el tinte · marca = ícono de forma · circulo = ícono de área */
+  --color-veredicto-ok: #15803d;
+  --color-veredicto-ok-relleno: #22c55e;
+  --color-veredicto-ok-suave: rgba(34, 197, 94, 0.16);
+  --color-veredicto-ok-tinta: #166534;
+  --color-veredicto-ok-marca: #16923f;
+  --color-veredicto-ok-circulo: rgba(34, 197, 94, 0.18);
+  --color-veredicto-ojo: #a16207;
+  --color-veredicto-ojo-relleno: #facc15;
+  --color-veredicto-ojo-suave: rgba(250, 204, 21, 0.3);
+  --color-veredicto-ojo-tinta: #854d0e;
+  --color-veredicto-ojo-marca: #c25e05;
+  --color-veredicto-ojo-circulo: rgba(250, 204, 21, 0.34);
+  --color-veredicto-salir: #b91c1c;
+  --color-veredicto-salir-relleno: #ef4444;
+  --color-veredicto-salir-suave: rgba(239, 68, 68, 0.13);
+  --color-veredicto-salir-tinta: #b91c1c;
+  --color-veredicto-salir-marca: #dc2626;
+  --color-veredicto-salir-circulo: rgba(239, 68, 68, 0.15);
+  --color-veredicto-salir-barra: #ef4444;
+  --color-veredicto-gris: #5e6b7d;
+  --color-veredicto-gris-relleno: #94a3b8;
+  --color-veredicto-gris-suave: rgba(100, 116, 139, 0.13);
+  --color-veredicto-gris-tinta: #4b5768;
+  --color-veredicto-gris-marca: #64748b;
+  --color-veredicto-gris-circulo: rgba(100, 116, 139, 0.15);
+  --color-veredicto-gris-icono: #64748b;
+  --color-veredicto-tinta: #0d1217;
+
+  /* Aurora (§10.1): cuadrícula de 22 px + brillos. Las alfas viven aquí, no en las pantallas. */
+  --color-aurora-rejilla: rgba(25, 65, 45, 0.08);
+  --color-aurora-verde: rgba(75, 204, 0, 0.4);
+  --color-aurora-verde-fin: rgba(110, 231, 183, 0.14);
+  --color-aurora-morado: rgba(153, 69, 255, 0.3);
+  --color-aurora-morado-fin: rgba(20, 241, 149, 0.12);
+  --color-aurora-cian: rgba(20, 241, 149, 0.14);
+  --color-aurora-banda-verde: rgba(75, 204, 0, 0.18);
+  --color-aurora-banda-cian: rgba(67, 180, 202, 0.12);
+  --color-aurora-esquina-verde: rgba(75, 204, 0, 0.22);
+  --color-aurora-esquina-cian: rgba(67, 180, 202, 0.14);
+  --color-barra-vidrio: rgba(255, 255, 255, 0.72);
+
+  /* Degradados de marca (fijos: no cambian con el tema). */
+  --color-fusion-1: #4bcc00;
+  --color-fusion-2: #14f195;
+  --color-fusion-3: #43b4ca;
+  --color-fusion-4: #9945ff;
+  --color-solana-1: #9945ff;
+  --color-solana-2: #8752f3;
+  --color-solana-3: #5497d5;
+  --color-solana-4: #43b4ca;
+  --color-solana-5: #28e0b9;
+  --color-solana-6: #19fb9b;
+
+  /* Disco del sello de red: siempre oscuro, en ambos temas (regla de marca Solana). */
+  --color-sello-fondo: #0d1217;
+
+  /* Pestañas: acento cian de «Carteras». */
+  --color-cian: #0e7490;
+  --color-cian-suave: rgba(67, 180, 202, 0.16);
+}
+
+@layer theme {
+  :root {
+    @variant light {
+      /* Marca · neutros (papel y vidrio) */
+      --color-lienzo: #f8f9f5;
+      --color-fondo: #f8f9f5;
+      --color-tarjeta: rgba(255, 255, 255, 0.86);
+      --color-tarjeta-solida: #ffffff;
+      --color-tarjeta-alta: #eef1f4;
+      --color-tarjeta2: #eef1f4;
+      --color-linea: #e2e8f0;
+      --color-linea-fuerte: #7a8699;
+      --color-divisor: #e9edf2;
+      --color-tinta: #0d1217;
+      --color-texto: #0d1217;
+      --color-tinta-media: #334155;
+      --color-texto-2: #334155;
+      --color-tinta-suave: #56657a;
+      --color-mut: #56657a;
+
+      /* Marca · dato (Coingecko, no firma) */
+      --color-dato: #19412d;
+      --color-dato-fuerte: #4bcc00;
+      --color-dato-suave: rgba(75, 204, 0, 0.16);
+      --color-dato-borde: #4bcc00;
+      --color-dato-tinta: #0d1217;
+      --color-dato-acento: #6ee7b7;
+
+      /* Marca · firma (tu billetera) */
+      --color-firma: #8a3bf0;
+      --color-firma-alta: #9945ff;
+      --color-firma-texto: #8a3bf0;
+      --color-firma-suave: rgba(153, 69, 255, 0.12);
+      --color-firma-tinta: #ffffff;
+      --color-firma-relleno-1: #7c3aed;
+      --color-firma-relleno-2: #9945ff;
+      --color-firma-relleno-3: #8752f3;
+
+      /* Marca · veredicto (tus reglas) */
+      --color-veredicto-ok: #15803d;
+      --color-veredicto-ok-relleno: #22c55e;
+      --color-veredicto-ok-suave: rgba(34, 197, 94, 0.16);
+      --color-veredicto-ok-tinta: #166534;
+      --color-veredicto-ok-marca: #16923f;
+      --color-veredicto-ok-circulo: rgba(34, 197, 94, 0.18);
+      --color-veredicto-ojo: #a16207;
+      --color-veredicto-ojo-relleno: #facc15;
+      --color-veredicto-ojo-suave: rgba(250, 204, 21, 0.3);
+      --color-veredicto-ojo-tinta: #854d0e;
+      --color-veredicto-ojo-marca: #c25e05;
+      --color-veredicto-ojo-circulo: rgba(250, 204, 21, 0.34);
+      --color-veredicto-salir: #b91c1c;
+      --color-veredicto-salir-relleno: #ef4444;
+      --color-veredicto-salir-suave: rgba(239, 68, 68, 0.13);
+      --color-veredicto-salir-tinta: #b91c1c;
+      --color-veredicto-salir-marca: #dc2626;
+      --color-veredicto-salir-circulo: rgba(239, 68, 68, 0.15);
+      --color-veredicto-salir-barra: #ef4444;
+      --color-veredicto-gris: #5e6b7d;
+      --color-veredicto-gris-relleno: #94a3b8;
+      --color-veredicto-gris-suave: rgba(100, 116, 139, 0.13);
+      --color-veredicto-gris-tinta: #4b5768;
+      --color-veredicto-gris-marca: #64748b;
+      --color-veredicto-gris-circulo: rgba(100, 116, 139, 0.15);
+      --color-veredicto-gris-icono: #64748b;
+      --color-veredicto-tinta: #0d1217;
+
+      /* Aurora (§10.1) */
+      --color-aurora-rejilla: rgba(25, 65, 45, 0.08);
+      --color-aurora-verde: rgba(75, 204, 0, 0.4);
+      --color-aurora-verde-fin: rgba(110, 231, 183, 0.14);
+      --color-aurora-morado: rgba(153, 69, 255, 0.3);
+      --color-aurora-morado-fin: rgba(20, 241, 149, 0.12);
+      --color-aurora-cian: rgba(20, 241, 149, 0.14);
+      --color-aurora-banda-verde: rgba(75, 204, 0, 0.18);
+      --color-aurora-banda-cian: rgba(67, 180, 202, 0.12);
+      --color-aurora-esquina-verde: rgba(75, 204, 0, 0.22);
+      --color-aurora-esquina-cian: rgba(67, 180, 202, 0.14);
+      --color-barra-vidrio: rgba(255, 255, 255, 0.72);
+
+      /* Degradados de marca (fijos) */
+      --color-fusion-1: #4bcc00;
+      --color-fusion-2: #14f195;
+      --color-fusion-3: #43b4ca;
+      --color-fusion-4: #9945ff;
+      --color-solana-1: #9945ff;
+      --color-solana-2: #8752f3;
+      --color-solana-3: #5497d5;
+      --color-solana-4: #43b4ca;
+      --color-solana-5: #28e0b9;
+      --color-solana-6: #19fb9b;
+      --color-sello-fondo: #0d1217;
+
+      /* heroui-native: la misma paleta, para sus componentes */
+      --background: #f8f9f5;
+      --foreground: #0d1217;
+      --surface: #ffffff;
+      --surface-foreground: #0d1217;
+      --surface-secondary: #eef1f4;
+      --surface-secondary-foreground: #0d1217;
+      --surface-tertiary: #e2e8f0;
+      --surface-tertiary-foreground: #0d1217;
+      --overlay: #ffffff;
+      --overlay-foreground: #0d1217;
+      --backdrop: #0d121766;
+      --muted: #56657a;
+      --default: #eef1f4;
+      --default-foreground: #0d1217;
+      --accent: #9945ff;
+      --accent-foreground: #ffffff;
+      --field-background: rgba(255, 255, 255, 0.86);
+      --field-foreground: #0d1217;
+      --field-placeholder: #56657a;
+      --field-border: #7a8699;
+      --success: #15803d;
+      --success-foreground: #ffffff;
+      --warning: #a16207;
+      --warning-foreground: #ffffff;
+      --danger: #b91c1c;
+      --danger-foreground: #ffffff;
+      --border: #e2e8f0;
+      --separator: #e9edf2;
+      --focus: #9945ff;
+      --link: #19412d;
+
+      /* Pestañas: acento cian de «Carteras». */
+      --color-cian: #0e7490;
+      --color-cian-suave: rgba(67, 180, 202, 0.16);
+    }
+
+    @variant dark {
+      /* Marca · neutros (Moon Night / Star Dust) */
+      --color-lienzo: #0d1217;
+      --color-fondo: #0d1217;
+      --color-tarjeta: rgba(27, 35, 45, 0.82);
+      --color-tarjeta-solida: #1b232d;
+      --color-tarjeta-alta: #212d3b;
+      --color-tarjeta2: #212d3b;
+      --color-linea: #384a61;
+      --color-linea-fuerte: #5d7ca2;
+      --color-divisor: #26313f;
+      --color-tinta: #dfe5ec;
+      --color-texto: #dfe5ec;
+      --color-tinta-media: #becbda;
+      --color-texto-2: #becbda;
+      --color-tinta-suave: #8ea3be;
+      --color-mut: #8ea3be;
+
+      /* Marca · dato (Coingecko, no firma) */
+      --color-dato: #4bcc00;
+      --color-dato-fuerte: #4bcc00;
+      --color-dato-suave: rgba(75, 204, 0, 0.16);
+      --color-dato-borde: #4bcc00;
+      --color-dato-tinta: #0d1217;
+      --color-dato-acento: #6ee7b7;
+
+      /* Marca · firma (tu billetera) */
+      --color-firma: #b794ff;
+      --color-firma-alta: #9945ff;
+      --color-firma-texto: #b794ff;
+      --color-firma-suave: rgba(153, 69, 255, 0.16);
+      --color-firma-tinta: #ffffff;
+      --color-firma-relleno-1: #7c3aed;
+      --color-firma-relleno-2: #9945ff;
+      --color-firma-relleno-3: #8752f3;
+
+      /* Marca · veredicto (tus reglas) */
+      --color-veredicto-ok: #4ade80;
+      --color-veredicto-ok-relleno: #22c55e;
+      --color-veredicto-ok-suave: rgba(34, 197, 94, 0.18);
+      --color-veredicto-ok-tinta: #4ade80;
+      --color-veredicto-ok-marca: #4ade80;
+      --color-veredicto-ok-circulo: rgba(34, 197, 94, 0.2);
+      --color-veredicto-ojo: #facc15;
+      --color-veredicto-ojo-relleno: #facc15;
+      --color-veredicto-ojo-suave: rgba(250, 204, 21, 0.16);
+      --color-veredicto-ojo-tinta: #facc15;
+      --color-veredicto-ojo-marca: #facc15;
+      --color-veredicto-ojo-circulo: rgba(250, 204, 21, 0.18);
+      --color-veredicto-salir: #f87171;
+      --color-veredicto-salir-relleno: #ef4444;
+      --color-veredicto-salir-suave: rgba(239, 68, 68, 0.18);
+      --color-veredicto-salir-tinta: #f87171;
+      --color-veredicto-salir-marca: #f87171;
+      --color-veredicto-salir-circulo: rgba(239, 68, 68, 0.2);
+      --color-veredicto-salir-barra: #ef4444;
+      --color-veredicto-gris: #8ea3be;
+      --color-veredicto-gris-relleno: #7d96b5;
+      --color-veredicto-gris-suave: rgba(125, 150, 181, 0.16);
+      --color-veredicto-gris-tinta: #8ea3be;
+      --color-veredicto-gris-marca: #8ea3be;
+      --color-veredicto-gris-circulo: rgba(125, 150, 181, 0.18);
+      --color-veredicto-gris-icono: #8ea3be;
+      --color-veredicto-tinta: #0d1217;
+
+      /* Aurora (§10.1) */
+      --color-aurora-rejilla: rgba(255, 255, 255, 0.045);
+      --color-aurora-verde: rgba(94, 234, 40, 0.32);
+      --color-aurora-verde-fin: rgba(110, 231, 183, 0.08);
+      --color-aurora-morado: rgba(168, 85, 247, 0.3);
+      --color-aurora-morado-fin: rgba(20, 241, 149, 0.08);
+      --color-aurora-cian: rgba(20, 241, 149, 0.1);
+      --color-aurora-banda-verde: rgba(94, 234, 40, 0.17);
+      --color-aurora-banda-cian: rgba(67, 180, 202, 0.13);
+      --color-aurora-esquina-verde: rgba(94, 234, 40, 0.24);
+      --color-aurora-esquina-cian: rgba(67, 180, 202, 0.2);
+      --color-barra-vidrio: rgba(27, 35, 45, 0.7);
+
+      /* Degradados de marca (fijos) */
+      --color-fusion-1: #4bcc00;
+      --color-fusion-2: #14f195;
+      --color-fusion-3: #43b4ca;
+      --color-fusion-4: #9945ff;
+      --color-solana-1: #9945ff;
+      --color-solana-2: #8752f3;
+      --color-solana-3: #5497d5;
+      --color-solana-4: #43b4ca;
+      --color-solana-5: #28e0b9;
+      --color-solana-6: #19fb9b;
+      --color-sello-fondo: #0d1217;
+
+      /* heroui-native: la misma paleta, para sus componentes */
+      --background: #0d1217;
+      --foreground: #dfe5ec;
+      --surface: #1b232d;
+      --surface-foreground: #dfe5ec;
+      --surface-secondary: #212d3b;
+      --surface-secondary-foreground: #dfe5ec;
+      --surface-tertiary: #2a3748;
+      --surface-tertiary-foreground: #dfe5ec;
+      --overlay: #1b232d;
+      --overlay-foreground: #dfe5ec;
+      --backdrop: #00000099;
+      --muted: #8ea3be;
+      --default: #212d3b;
+      --default-foreground: #dfe5ec;
+      --accent: #9945ff;
+      --accent-foreground: #ffffff;
+      --field-background: rgba(27, 35, 45, 0.82);
+      --field-foreground: #dfe5ec;
+      --field-placeholder: #8ea3be;
+      --field-border: #5d7ca2;
+      --success: #22c55e;
+      --success-foreground: #0d1217;
+      --warning: #eab308;
+      --warning-foreground: #0d1217;
+      --danger: #ef4444;
+      --danger-foreground: #0d1217;
+      --border: #384a61;
+      --separator: #26313f;
+      --focus: #9945ff;
+      --link: #4bcc00;
+
+      /* Pestañas: acento cian de «Carteras». */
+      --color-cian: #43b4ca;
+      --color-cian-suave: rgba(67, 180, 202, 0.22);
+    }
+  }
+}

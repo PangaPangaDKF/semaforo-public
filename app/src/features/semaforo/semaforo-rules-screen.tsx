@@ -1,0 +1,466 @@
+import { AppIcon } from '@/features/semaforo/ui/app-icon'
+import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import { Input } from 'heroui-native/input'
+import { cn } from 'heroui-native/utils'
+import { Check } from 'phosphor-react-native'
+import { useEffect, useState } from 'react'
+import { Modal, Pressable, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native'
+
+import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
+import { requestAlertsPermissionAndRegisterTask } from '@/features/semaforo/data-access/alerts-task'
+import { useSemaforoRules, useSemaforoWatch } from '@/features/semaforo/data-access/semaforo-store'
+import { saveRulesOnSolana } from '@/features/semaforo/data-access/solana-actions'
+import { describeAppError } from '@/features/semaforo/ui/api-error-banner'
+import { DataButton, SignatureButton } from '@/features/semaforo/ui/app-buttons'
+import { BrandHeader } from '@/features/semaforo/ui/brand-header'
+import { ConfirmSignSheet } from '@/features/semaforo/ui/confirm-sign-sheet'
+import { RulesImpactPanel } from '@/features/semaforo/ui/rules-impact-panel'
+import { buildRulesMemo } from '@/features/semaforo/util/memo'
+import {
+  PROFILE_FIELD_LIMITS,
+  PROFILE_PRESETS,
+  getEffectiveProfileNumbers,
+  validateProfileNumbers,
+  type ProfileNumberKey,
+  type RuleProfileId,
+} from '@/features/semaforo/util/rules'
+import { useTheme } from '@/features/shell/data-access/use-theme'
+import { useAuroraVariante } from '@/features/shell/data-access/use-aurora-variante'
+import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
+import { useI18n } from '@/i18n'
+
+const PROFILE_TABS: readonly RuleProfileId[] = ['prudente', 'normal', 'arriesgado', 'mio']
+
+const ORDERED_RULE_FIELDS: readonly ProfileNumberKey[] = [
+  'devMaxPct',
+  'top10Amarillo',
+  'top10Rojo',
+  'liquidezAmarilla',
+  'liquidezRoja',
+  'edadMinDias',
+  'gtMin',
+  'ventaMaxPct',
+]
+
+export function SemaforoRulesScreen() {
+  useAuroraVariante(5)
+  const { t } = useI18n()
+  const { tintColor } = useTheme()
+  const wallet = useMobileWallet()
+  const { client, cluster } = useAppCluster()
+  const { rules, updateRulesState } = useSemaforoRules()
+  const { watch } = useSemaforoWatch()
+
+  const effectiveNumbers = getEffectiveProfileNumbers(rules.selectedProfile, rules.customNumbers)
+  const [drafts, setDrafts] = useState<Record<ProfileNumberKey, string>>(
+    () =>
+      Object.fromEntries(ORDERED_RULE_FIELDS.map((k) => [k, String(effectiveNumbers[k])])) as Record<
+        ProfileNumberKey,
+        string
+      >,
+  )
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<ProfileNumberKey, string>>>({})
+  const [memoPreview, setMemoPreview] = useState<string>('')
+  const [isSavingChain, setIsSavingChain] = useState(false)
+  const [chainFeedback, setChainFeedback] = useState<string | null>(null)
+  const [explainModalOpen, setExplainModalOpen] = useState(false)
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false)
+  const [notifFeedback, setNotifFeedback] = useState<string | null>(null)
+
+  // The profile can also change from a token page (ProfileSwitcher): keep these fields in step with the store.
+  // React's «adjust state when a value changes» pattern (during render, no effect).
+  const effectiveKey = JSON.stringify(effectiveNumbers)
+  const [syncedKey, setSyncedKey] = useState(effectiveKey)
+  if (syncedKey !== effectiveKey) {
+    setSyncedKey(effectiveKey)
+    const draftsMatch = ORDERED_RULE_FIELDS.every((k) => Number(drafts[k]) === effectiveNumbers[k])
+    if (!draftsMatch && Object.keys(fieldErrors).length === 0) {
+      setDrafts(
+        Object.fromEntries(ORDERED_RULE_FIELDS.map((k) => [k, String(effectiveNumbers[k])])) as Record<
+          ProfileNumberKey,
+          string
+        >,
+      )
+    }
+  }
+
+  useEffect(() => {
+    let active = true
+    void buildRulesMemo({
+      alertRed: rules.alertRed,
+      alertYellow: rules.alertYellow,
+      customNumbers: rules.customNumbers,
+      selectedProfile: rules.selectedProfile,
+    }).then((res) => {
+      if (active) setMemoPreview(res.memo)
+    })
+    return () => {
+      active = false
+    }
+  }, [rules.alertRed, rules.alertYellow, rules.customNumbers, rules.selectedProfile])
+
+  function handleSelectProfile(profile: RuleProfileId) {
+    if (profile === 'prudente' || profile === 'normal' || profile === 'arriesgado') {
+      const preset = { ...PROFILE_PRESETS[profile] }
+      setDrafts(
+        Object.fromEntries(ORDERED_RULE_FIELDS.map((k) => [k, String(preset[k])])) as Record<ProfileNumberKey, string>,
+      )
+      setFieldErrors({})
+      updateRulesState({
+        customNumbers: preset,
+        selectedProfile: profile,
+      })
+    } else {
+      const nums = getEffectiveProfileNumbers('mio', rules.customNumbers)
+      setDrafts(
+        Object.fromEntries(ORDERED_RULE_FIELDS.map((k) => [k, String(nums[k])])) as Record<ProfileNumberKey, string>,
+      )
+      setFieldErrors({})
+      updateRulesState({ selectedProfile: 'mio' })
+    }
+  }
+
+  function handleChangeNumber(key: ProfileNumberKey, rawText: string) {
+    const nextDrafts = { ...drafts, [key]: rawText }
+    setDrafts(nextDrafts)
+
+    const validation = validateProfileNumbers(nextDrafts)
+    if (!validation.ok) {
+      setFieldErrors(validation.errors)
+      return
+    }
+    setFieldErrors({})
+    updateRulesState({
+      customNumbers: validation.value,
+      selectedProfile: 'mio',
+    })
+  }
+
+  async function handleConfirmEnableAlerts() {
+    setExplainModalOpen(false)
+    setNotifFeedback(null)
+    const granted = await requestAlertsPermissionAndRegisterTask()
+    if (!granted) {
+      setNotifFeedback(t.rules.notifDenied)
+    }
+  }
+
+  async function handleSaveOnSolana() {
+    const validation = validateProfileNumbers(drafts)
+    if (!validation.ok) {
+      setFieldErrors(validation.errors)
+      setConfirmSaveOpen(false)
+      return
+    }
+
+    setIsSavingChain(true)
+    setChainFeedback(null)
+    try {
+      await saveRulesOnSolana({
+        client,
+        rules,
+        wallet,
+      })
+    } catch (err) {
+      setChainFeedback(describeAppError(err, t.errors))
+    } finally {
+      setIsSavingChain(false)
+      setConfirmSaveOpen(false)
+    }
+  }
+
+  return (
+    <ShellUiPage>
+      <BrandHeader subtitle={t.rules.subtitle} title={t.rules.title} />
+
+      <View className="gap-3 rounded-2xl border border-linea bg-tarjeta p-4">
+        <Text className="font-cuerpo-semi text-xs text-tinta-suave">{t.rules.profileLabel}</Text>
+        <View className="flex-row flex-wrap gap-2">
+          {PROFILE_TABS.map((profileId) => {
+            const selected = rules.selectedProfile === profileId
+            return (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                className={cn(
+                  'min-h-11 flex-row items-center justify-center gap-1 rounded-full border px-4',
+                  selected ? 'border-dato-borde bg-dato-suave' : 'border-linea bg-transparent',
+                )}
+                key={profileId}
+                onPress={() => handleSelectProfile(profileId)}
+              >
+                {selected ? <Check color={tintColor} size={15} weight="bold" /> : null}
+                <Text className={cn('font-texto-semi text-sm', selected ? 'text-dato' : 'text-tinta-media')}>
+                  {t.profiles[profileId]}
+                </Text>
+              </Pressable>
+            )
+          })}
+        </View>
+      </View>
+
+      <RulesImpactPanel />
+
+      <View className="gap-4 rounded-2xl border border-linea bg-tarjeta p-4">
+        <View className="flex-row items-center justify-between border-b border-linea pb-3">
+          <Text className="font-cuerpo text-sm text-tinta-media">{t.rules.fixedCreatorSell}</Text>
+          <Text className="font-cuerpo-semi text-sm text-tinta">{t.rules.fixedYes}</Text>
+        </View>
+
+        {ORDERED_RULE_FIELDS.map((fieldKey) => {
+          const errCode = fieldErrors[fieldKey] as keyof typeof t.rules.validation | undefined
+          const limits = PROFILE_FIELD_LIMITS[fieldKey]
+          const numericValue = Number(drafts[fieldKey])
+          const sliderValue = Number.isFinite(numericValue)
+            ? Math.max(limits.min, Math.min(limits.max, numericValue))
+            : limits.min
+          const isRedRule = fieldKey === 'top10Rojo' || fieldKey === 'liquidezRoja' || fieldKey === 'devMaxPct'
+          // Only explanations that add something beyond the label are shown (the rest repeated it).
+          const explain = fieldKey === 'devMaxPct' ? t.rules.explain.devMaxPct : null
+          return (
+            <View className="gap-1" key={fieldKey}>
+              <View className="flex-row items-center gap-2">
+                <Text className="flex-1 font-texto text-[12.5px] text-tinta-media">{t.rules.fields[fieldKey]}</Text>
+                <View className="w-24">
+                  <Input
+                    keyboardType="numeric"
+                    onChangeText={(val) => handleChangeNumber(fieldKey, val)}
+                    value={drafts[fieldKey]}
+                  />
+                </View>
+              </View>
+              <RuleSlider
+                max={limits.max}
+                min={limits.min}
+                onChange={(next) => handleChangeNumber(fieldKey, String(next))}
+                value={sliderValue}
+              />
+              {explain ? (
+                <View className="flex-row items-start gap-1">
+                  <Text
+                    className={cn(
+                      'font-texto-fuerte text-[11px]',
+                      isRedRule ? 'text-veredicto-salir' : 'text-veredicto-ojo',
+                    )}
+                  >
+                    {isRedRule ? '✕' : '!'}
+                  </Text>
+                  <Text className="flex-1 font-texto text-[11px] leading-4 text-tinta-suave">{explain}</Text>
+                </View>
+              ) : null}
+              {errCode ? (
+                <Text className="font-texto text-xs text-veredicto-salir">
+                  {t.rules.validation[errCode] ?? t.rules.validation.invalid_number}
+                </Text>
+              ) : null}
+            </View>
+          )
+        })}
+      </View>
+
+      <View className="gap-3 rounded-2xl border border-linea bg-tarjeta p-4">
+        <Text className="font-cuerpo-semi text-sm text-tinta">{t.rules.alertTurnLabel}</Text>
+        <View className="flex-row flex-wrap gap-2">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: rules.alertRed && rules.alertYellow }}
+            className={cn(
+              'min-h-11 justify-center rounded-full border px-4',
+              rules.alertRed && rules.alertYellow ? 'border-dato-borde bg-dato-suave' : 'border-linea',
+            )}
+            onPress={() => updateRulesState({ alertRed: true, alertYellow: true })}
+          >
+            <Text
+              className={cn(
+                'font-cuerpo-semi text-sm',
+                rules.alertRed && rules.alertYellow ? 'text-dato' : 'text-tinta-media',
+              )}
+            >
+              {t.rules.alertRedAndYellow}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: rules.alertRed && !rules.alertYellow }}
+            className={cn(
+              'min-h-11 justify-center rounded-full border px-4',
+              rules.alertRed && !rules.alertYellow ? 'border-dato-borde bg-dato-suave' : 'border-linea',
+            )}
+            onPress={() => updateRulesState({ alertRed: true, alertYellow: false })}
+          >
+            <Text
+              className={cn(
+                'font-cuerpo-semi text-sm',
+                rules.alertRed && !rules.alertYellow ? 'text-dato' : 'text-tinta-media',
+              )}
+            >
+              {t.rules.alertRedOnly}
+            </Text>
+          </Pressable>
+        </View>
+
+        {watch.alertsEnabled ? (
+          <View className="self-start rounded-full bg-veredicto-ok-suave px-2 py-1">
+            <Text className="font-cuerpo-semi text-xs text-veredicto-ok">{t.rules.alertsEnabledBadge}</Text>
+          </View>
+        ) : (
+          <DataButton
+            icon="notifications-outline"
+            label={t.rules.enableAlertsBtn}
+            onPress={() => setExplainModalOpen(true)}
+          />
+        )}
+
+        {notifFeedback ? <Text className="font-cuerpo text-xs text-veredicto-ojo">{notifFeedback}</Text> : null}
+      </View>
+
+      <View className="gap-3 rounded-2xl border border-firma bg-tarjeta p-4">
+        <View className="flex-row items-center gap-2">
+          <AppIcon color={tintColor} name="shield-checkmark-outline" size={20} />
+          <Text className="flex-1 font-cuerpo-fuerte text-base text-tinta">{t.rules.saveOnchainBtn}</Text>
+        </View>
+
+        {!wallet.account ? (
+          <Text className="font-cuerpo text-xs text-tinta-suave">{t.rules.connectToSaveHint}</Text>
+        ) : null}
+
+        <Text className="font-cuerpo text-xs text-tinta-suave">{t.rules.networkFeeHint}</Text>
+
+        {memoPreview ? (
+          <Text className="font-mono text-xs text-tinta-suave" numberOfLines={2}>
+            {memoPreview}
+          </Text>
+        ) : null}
+
+        {chainFeedback ? <Text className="font-cuerpo text-xs text-veredicto-salir">{chainFeedback}</Text> : null}
+
+        <SignatureButton
+          disabled={isSavingChain || Object.keys(fieldErrors).length > 0}
+          icon="shield-checkmark-outline"
+          label={t.rules.saveOnchainBtn}
+          loading={isSavingChain}
+          loadingLabel={t.rules.savingOnchainBtn}
+          onPress={() => setConfirmSaveOpen(true)}
+        />
+
+        {rules.anchoredTx ? (
+          <View className="gap-1 rounded-xl bg-veredicto-ok-suave p-3">
+            <Text className="font-cuerpo-semi text-xs text-veredicto-ok">{t.rules.savedOnchainTitle}</Text>
+            <Text className="font-mono text-xs text-tinta-media" numberOfLines={1}>
+              {t.rules.savedMemoLabel} {rules.anchoredMemo}
+            </Text>
+            <Text className="font-mono text-xs text-tinta-media" numberOfLines={1}>
+              {t.rules.savedTxLabel} {rules.anchoredTx}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+
+      <Modal
+        animationType="fade"
+        onRequestClose={() => setExplainModalOpen(false)}
+        transparent
+        visible={explainModalOpen}
+      >
+        <View className="flex-1 items-center justify-center bg-black/70 px-6">
+          <View className="w-full gap-4 rounded-3xl border border-linea bg-tarjeta p-6">
+            <Text className="font-cuerpo-fuerte text-lg text-tinta">{t.rules.notifExplainTitle}</Text>
+            <Text className="font-cuerpo text-sm leading-6 text-tinta-media">{t.rules.notifExplainBody}</Text>
+            <View className="gap-2">
+              <DataButton
+                icon="notifications-outline"
+                label={t.rules.notifAllowBtn}
+                onPress={() => void handleConfirmEnableAlerts()}
+              />
+              <Pressable
+                accessibilityRole="button"
+                className="min-h-11 items-center justify-center"
+                onPress={() => setExplainModalOpen(false)}
+              >
+                <Text className="font-cuerpo-semi text-sm text-tinta-media">{t.rules.notifCancelBtn}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <ConfirmSignSheet
+        body={t.rules.confirmBody}
+        busy={isSavingChain}
+        confirmLabel={t.rules.confirmSignBtn}
+        onClose={() => setConfirmSaveOpen(false)}
+        onConfirm={() => void handleSaveOnSolana()}
+        rows={[
+          { label: t.settings.networkTitle, value: cluster.label },
+          { label: t.rules.savedMemoLabel, mono: true, value: memoPreview || 'semaforo-reglas:v1:…' },
+        ]}
+        title={t.rules.confirmTitle}
+        visible={confirmSaveOpen}
+      />
+    </ShellUiPage>
+  )
+}
+
+/**
+ * Barra/deslizador de una regla: se toca o se arrastra para mover el umbral,
+ * y se puede afinar con las acciones de accesibilidad (incrementar/decrementar).
+ * El número exacto sigue editable en el campo de al lado.
+ */
+function RuleSlider({
+  max,
+  min,
+  onChange,
+  value,
+}: {
+  max: number
+  min: number
+  onChange(next: number): void
+  value: number
+}) {
+  const [width, setWidth] = useState(0)
+  const span = Math.max(1, max - min)
+  const pct = Math.max(0, Math.min(100, ((value - min) / span) * 100))
+  const step = span >= 1000 ? 100 : 1
+
+  function update(x: number) {
+    if (width <= 0) return
+    const ratio = Math.max(0, Math.min(1, x / width))
+    const next = Math.round((min + ratio * span) / step) * step
+    onChange(Math.max(min, Math.min(max, next)))
+  }
+
+  function handleLayout(event: LayoutChangeEvent) {
+    setWidth(event.nativeEvent.layout.width)
+  }
+
+  function handleTouch(event: GestureResponderEvent) {
+    update(event.nativeEvent.locationX)
+  }
+
+  return (
+    <View
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      accessibilityRole="adjustable"
+      accessibilityValue={{ max, min, now: value }}
+      className="h-6 justify-center"
+      onAccessibilityAction={(event) => {
+        const delta = event.nativeEvent.actionName === 'increment' ? step : -step
+        onChange(Math.max(min, Math.min(max, value + delta)))
+      }}
+      onLayout={handleLayout}
+      onMoveShouldSetResponder={() => true}
+      onResponderGrant={handleTouch}
+      onResponderMove={handleTouch}
+      onStartShouldSetResponder={() => true}
+    >
+      <View className="relative h-1 justify-center rounded-full bg-tarjeta-alta">
+        <View className="h-1 rounded-full bg-dato-fuerte" style={{ width: `${pct}%` }} />
+        <View
+          className="absolute h-4 w-4 rounded-full border-[3px] border-dato bg-tarjeta-solida"
+          style={{ left: `${pct}%`, marginLeft: -8, top: -6 }}
+        />
+      </View>
+    </View>
+  )
+}

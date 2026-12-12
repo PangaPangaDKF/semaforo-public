@@ -1,0 +1,15 @@
+node_modules/
+.env*
+!.env.example
+.next/
+.cache/
+.tmp-obrero/
+app/android/
+app/ios/
+app/.expo/
+*.apk
+*.aab
+*.keystore
+*.jks
+keys/
+*keypair*.json

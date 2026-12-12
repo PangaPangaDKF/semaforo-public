@@ -3,6 +3,7 @@ import { usePathname, useRouter, type Href } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { Modal, Pressable, Text, useWindowDimensions, View } from 'react-native'
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Path, Rect } from 'react-native-svg'
 import { useCSSVariable } from 'uniwind'
 
@@ -23,6 +24,8 @@ const PAD = 6
 const RADIUS = 14
 const TYPE_MS = 16
 const CARD_GAP = 14
+/** First guess of the bubble height; the real one is measured (big phone fonts make it taller: owner photo 12-12). */
+const CARD_GUESS = 320
 /** How long a step waits for its target (the token page loads Coingecko data first); then the card shows centred. */
 const WAIT_TARGET_MS = 2500
 
@@ -53,6 +56,8 @@ export function TourOverlay() {
   const { height: H, width: W } = useWindowDimensions()
   const [accent] = useCSSVariable(['--color-dato-fuerte']) as (string | undefined)[]
   const [measure, setMeasure] = useState<{ key: string; rect: TourRect | null } | null>(null)
+  const insets = useSafeAreaInsets()
+  const [cardHeight, setCardHeight] = useState(CARD_GUESS)
 
   const step = TOUR_STEPS[tour.index]
   const copy = t.tour.steps[step.id]
@@ -151,12 +156,18 @@ export function TourOverlay() {
 
   if (!tour.active) return null
 
-  const below = !rect || rect.y + rect.height / 2 < H / 2
+  // The bubble goes where it fits (below or above the lit piece), never under the status or navigation bar; if it
+  // fits nowhere it is pinned to the safe edge and may cover part of the piece, but its buttons stay on screen.
+  const safeTop = Math.max(insets.top, 16) + 12
+  const safeBottom = Math.max(insets.bottom, 16) + 12
+  const spaceAbove = rect ? rect.y - PAD - CARD_GAP - safeTop : 0
+  const spaceBelow = rect ? H - (rect.y + rect.height + PAD + CARD_GAP) - safeBottom : H
+  const below = !rect || spaceBelow >= cardHeight || spaceBelow >= spaceAbove
   const cardPos = !rect
-    ? { top: H * 0.3 }
+    ? { top: Math.max(safeTop, (H - cardHeight) / 2) }
     : below
-      ? { top: Math.min(rect.y + rect.height + PAD + CARD_GAP, H - 260) }
-      : { bottom: Math.max(H - rect.y + PAD + CARD_GAP, 24) }
+      ? { top: Math.max(safeTop, Math.min(rect.y + rect.height + PAD + CARD_GAP, H - cardHeight - safeBottom)) }
+      : { bottom: Math.max(safeBottom, Math.min(H - rect.y + PAD + CARD_GAP, H - cardHeight - safeTop)) }
 
   return (
     <Modal
@@ -189,6 +200,10 @@ export function TourOverlay() {
           <Animated.View
             entering={below ? FadeInDown.duration(220) : FadeIn.duration(220)}
             key={tour.index}
+            onLayout={(e) => {
+              const h = Math.ceil(e.nativeEvent.layout.height)
+              if (h > 0 && Math.abs(h - cardHeight) > 2) setCardHeight(h)
+            }}
             style={[{ left: 14, position: 'absolute', right: 14 }, cardPos]}
           >
             <Pressable

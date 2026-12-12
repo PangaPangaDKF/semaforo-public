@@ -22,6 +22,7 @@ import { QrScannerModal } from '@/features/semaforo/ui/qr-scanner-modal'
 import { QueMideSheet } from '@/features/semaforo/ui/que-mide-sheet'
 import { SemaforoFooter } from '@/features/semaforo/ui/semaforo-footer'
 import { ProfileSwitcher } from '@/features/semaforo/ui/profile-switcher'
+import { RugWarningBanner, TokenHistoryCard } from '@/features/semaforo/ui/token-history'
 import { followWallet } from '@/features/semaforo/data-access/watch-sync'
 import { ProjectSkeleton } from '@/features/semaforo/ui/skeleton'
 import { TokenAvatar } from '@/features/semaforo/ui/token-avatar'
@@ -256,6 +257,8 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
 
       {data ? (
         <>
+          <RugWarningBanner alerta={data.alertaRug} />
+
           <View className="flex-row items-center gap-3">
             <TokenAvatar image={data.imagen} size={52} symbol={data.simbolo || data.nombre} />
             <View className="flex-1 gap-0.5">
@@ -477,12 +480,12 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
             )}
           </View>
 
-          {storyLine ? (
-            <View className="gap-1.5 rounded-2xl bg-tarjeta p-4">
-              <Text className="font-texto-semi text-xs text-tinta-suave">{t.project.storyTitle}</Text>
-              <Text className="font-texto text-sm leading-5 text-tinta-media">{storyLine}</Text>
-            </View>
-          ) : null}
+          <TokenHistoryCard
+            alerta={data.alertaRug}
+            detalle={data.historiaDetalle}
+            redes={data.redes}
+            storyLine={storyLine}
+          />
 
           {data.actualizado ? (
             <Text className="font-texto text-[11px] text-tinta-suave">{formatUpdatedAgo(data.actualizado, lang)}</Text>

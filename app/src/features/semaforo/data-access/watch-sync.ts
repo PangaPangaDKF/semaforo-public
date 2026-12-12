@@ -5,10 +5,11 @@
 
 import { useStore } from '@nanostores/react'
 import { atom } from 'nanostores'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { semaforoApi, type AppLang } from '@/features/semaforo/data-access/api'
 import {
+  $rulesState,
   $watchState,
   addWatchedWallet,
   setWalletSnapshot,
@@ -16,7 +17,7 @@ import {
   type AddWatchResult,
 } from '@/features/semaforo/data-access/semaforo-store'
 import { normalizeTrafficColor, type TrafficColor } from '@/features/semaforo/util/formatters'
-import type { CustomProfileNumbers, PresetProfileId } from '@/features/semaforo/util/rules'
+import { resolveApiPerfil, type CustomProfileNumbers, type PresetProfileId } from '@/features/semaforo/util/rules'
 
 const WALLET_STALE_MS = 10 * 60_000
 
@@ -134,4 +135,51 @@ export function followWallet(
   const res = addWatchedWallet(item)
   if (res.ok) void hydrateWatchedWallet(item.dir.trim(), lang)
   return res
+}
+
+/** Last re-judge of the watchlist after a rules change: read by the rules screen panel. */
+export const $ruleImpact = atom<{ checking: boolean; changes: RuleImpactChange[] | null }>({
+  changes: null,
+  checking: false,
+})
+
+const REJUDGE_DEBOUNCE_MS = 1200
+
+/**
+ * Mounted ONCE at the app root: whenever the rules change (from My rules OR from a token page's profile switch),
+ * every watched token is re-judged and a worse colour warns like an alert. `onChanges` sends the notifications
+ * (kept outside this module so it does not import the alerts task).
+ */
+export function useRulesRejudge(lang: AppLang, onChanges: (changes: RuleImpactChange[]) => Promise<unknown>) {
+  const rules = useStore($rulesState)
+  const perfilKey = JSON.stringify(resolveApiPerfil(rules.selectedProfile, rules.customNumbers))
+  const firstKey = useRef(perfilKey)
+  const onChangesRef = useRef(onChanges)
+  useEffect(() => {
+    onChangesRef.current = onChanges
+  }, [onChanges])
+
+  useEffect(() => {
+    // Opening the app is not a rules change: nothing to re-judge until the key moves.
+    if (perfilKey === firstKey.current) return
+    firstKey.current = perfilKey
+    if ($watchState.get().projects.length === 0) return
+    let active = true
+    const timer = setTimeout(() => {
+      $ruleImpact.set({ changes: $ruleImpact.get().changes, checking: true })
+      void rejudgeWatchedProjects(JSON.parse(perfilKey), lang)
+        .then(async (changes) => {
+          if (!active) return
+          $ruleImpact.set({ changes, checking: false })
+          await onChangesRef.current(changes)
+        })
+        .catch(() => {
+          if (active) $ruleImpact.set({ changes: $ruleImpact.get().changes, checking: false })
+        })
+    }, REJUDGE_DEBOUNCE_MS)
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [perfilKey, lang])
 }

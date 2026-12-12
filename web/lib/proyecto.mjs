@@ -1,6 +1,7 @@
 // The project pipeline: CoinGecko calls -> the semaforo core. Every optional piece fails to grey (null), never to a crash.
 import { crearCliente } from '../core/precios.mjs';
 import { PERFILES, informeProyecto, notaCarteras, queEsDeCartera, signosVitales, tipoDeCartera, validarPerfil, ventasDelDev } from '../core/semaforo.mjs';
+import { alertaRug, historiaDetalle, redesDe } from '../core/historia.mjs';
 import { entrada, proveedor } from './errores.mjs';
 
 // Contract v5: `atribucion` stays a STRING (older APKs render it as text) with the verbatim guide phrase, and
@@ -103,6 +104,7 @@ export async function informeCompleto({ cliente, mint, perfil = PERFILES.normal,
   }
   const mayores10 = (Array.isArray(mayores) ? mayores : []).map((h) => ({ ...h, ...tipoDeCartera(h, creador.direccion, lang) }));
   const informe = informeProyecto({ mint, info, pools, trades, tradesDev, vida, perfil, lang, ahora, fallos, mayores: mayores10, coin });
+  const detalleHistoria = historiaDetalle({ coin, pools, dueños, creador, ultimaOperacion, ahora });
   return {
     mint,
     nombre: ficha?.name ?? onchain?.name ?? null,
@@ -118,6 +120,11 @@ export async function informeCompleto({ cliente, mint, perfil = PERFILES.normal,
     },
     informe,
     historia: vida.historia ?? null,
+    // Contract v8 (owner 2026-12-12): story numbers, rug-pull warning (null = no signal, never green) and the
+    // official links CoinGecko lists. All from data fetched above: no extra CoinGecko call.
+    historiaDetalle: detalleHistoria,
+    alertaRug: alertaRug(detalleHistoria, lang),
+    redes: redesDe({ info, ficha }),
     actualizado: new Date(ahora).toISOString(),
     atribucion: ATRIBUCION_DATOS,
     atribucionOnchain: ATRIBUCION_ONCHAIN,

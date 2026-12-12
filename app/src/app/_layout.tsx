@@ -14,10 +14,12 @@ import { ActivityIndicator, Text, View } from 'react-native'
 import { useCSSVariable } from 'uniwind'
 
 import { TourOverlay } from '@/features/tour/tour-overlay'
+import { useRulesRejudge } from '@/features/semaforo/data-access/watch-sync'
 import { AppProviders } from '@/features/core/data-access/app-providers'
 import { ErrorBoundary } from '@/features/core/data-access/error-tracking'
 import {
   syncBackgroundTaskIfAuthorized,
+  notifyRuleChanges,
   useNotificationDeepLinkObserver,
 } from '@/features/semaforo/data-access/alerts-task'
 import { useTheme } from '@/features/shell/data-access/use-theme'
@@ -58,9 +60,10 @@ function LoadingScreen() {
 
 function RootStack() {
   const { foregroundColor, navigationHeaderOptions, tintColor } = useTheme()
-  const { t } = useI18n()
+  const { lang, t } = useI18n()
 
   useNotificationDeepLinkObserver()
+  useRulesRejudge(lang, notifyRuleChanges)
 
   useEffect(() => {
     void syncBackgroundTaskIfAuthorized()

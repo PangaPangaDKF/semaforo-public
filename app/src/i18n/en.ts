@@ -423,6 +423,31 @@ export const en = {
     wallet:
       'This is what the wallet holds today and its latest trades. A wallet that buys early and sells into every pump is one to keep an eye on.',
   },
+  history: {
+    title: 'Token history',
+    fromAth: 'From its all-time high',
+    holders: 'Holders since {date}',
+    pools: 'Money in its pools now',
+    lastTrade: 'Last trade',
+    today: 'today',
+    daysAgo: '{n} days ago',
+    creatorSold: 'Creator sold recently',
+    yes: 'Yes ({n})',
+    no: 'No',
+    unknown: 'Unknown',
+    geckoTip:
+      'A token that fell more than 95% and has almost no money in its pools rarely comes back. If its creator sold and nobody trades it, treat it as a rug pull, even if the price looks cheap.',
+    socialsTitle: 'Official links (as Coingecko lists them)',
+    noSocials: 'No links registered on Coingecko. A project with no public channels is harder to trust.',
+    openTitle: 'Open an outside link?',
+    openBody:
+      'This link comes from Coingecko; Semáforo does not check it. Never connect your wallet or type your secret phrase on a site you reach from here.',
+    openBodyRug:
+      'Careful: this token shows rug-pull signs. Scammers often keep their social accounts alive. Never connect your wallet or type your secret phrase there.',
+    openBtn: 'Open',
+    cancelBtn: 'Cancel',
+    rugGecko: 'Read this before you buy or keep it.',
+  },
   errors: {
     entrada: 'Invalid input sent to server. Check the address or rule numbers.',
     acceso: 'The server did not accept the connection. Try again in a while.',

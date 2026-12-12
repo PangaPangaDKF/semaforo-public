@@ -149,6 +149,21 @@ here changes a colour or `informe.global`: v6 explains, it does not judge more.
   what is left. Before v7 it could wait 8 s + 20 s + 8 s, over the app's 20 s timeout. The app's provider-error text
   says «hasta 10 segundos por consulta» (a test keeps the number equal to the constant).
 
+**v8 — token history, rug-pull warning, official links (owner 2026-12-12; all optional, absent on older servers).**
+`POST /api/proyecto` adds three fields, built in `web/core/historia.mjs` from data the route ALREADY fetches (no extra
+CoinGecko call). None of them changes `informe.global`.
+- `historiaDetalle: { caidaDesdeMaximoPct, maximoFecha, minimoFecha, duenosAntes, duenosAhora, duenosCambioPct,
+  duenosDesde, liquidezUsd, diasSinOperar, creadorVentas }` — every field may be null (unknown); `liquidezUsd` is the
+  best pool (0 = pools exist but are empty).
+- `alertaRug: null | { nivel: "rojo"|"amarillo"|"gris", titulo, senales: [{ id, fuerte, decisiva?, texto }] }` in
+  `lang`. Decisive alone (red): drop ≥ 98% from ATH or pools under $1,000. Strong: drop ≥ 95%, no trade in 7+ days.
+  Weak: drop ≥ 90%, pools under $10,000, creator sold, holders down ≥ 50%. Red = a decisive signal, 2 strong, or 1
+  strong + 2 more; yellow = any signal; grey = no price AND no pool data; `null` = nothing seen (never a green banner).
+- `redes: [{ tipo: "x"|"telegram"|"discord"|"web", url }]` (max 6, one per kind first) merged from
+  `/onchain/.../tokens/{mint}/info` (websites, twitter_handle, telegram_handle, discord_url) and
+  `/coins/solana/contract/{mint}` `links`. Only `https:` URLs with a real host; handles must look like handles. `[]` =
+  CoinGecko lists none. The app opens a link only after a caution prompt (stronger when `alertaRug.nivel` is red).
+
 Profile numbers (custom profile; same keys as the server's `PERFILES`): `top10Rojo, top10Amarillo, liquidezRoja,
 liquidezAmarilla, edadMinDias, devMaxPct, gtMin, ventaMaxPct` (each validated: a number within a sane range, else 400).
 

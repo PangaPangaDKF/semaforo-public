@@ -1,11 +1,10 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useStore } from '@nanostores/react'
 import { ActivityIndicator, Text, View } from 'react-native'
 
-import { notifyRuleChanges } from '@/features/semaforo/data-access/alerts-task'
 import { semaforoApi } from '@/features/semaforo/data-access/api'
 import { useSemaforoRules, useSemaforoWatch } from '@/features/semaforo/data-access/semaforo-store'
-import { rejudgeWatchedProjects, type RuleImpactChange } from '@/features/semaforo/data-access/watch-sync'
+import { $ruleImpact } from '@/features/semaforo/data-access/watch-sync'
 import { HealthBar } from '@/features/semaforo/ui/health-bar'
 import { TokenAvatar } from '@/features/semaforo/ui/token-avatar'
 import { VerdictBadge } from '@/features/semaforo/ui/verdict-badge'
@@ -15,7 +14,6 @@ import { useI18n } from '@/i18n'
 
 // Jupiter: a well-known token, used as the live example when nothing is watched yet.
 const EXAMPLE = { mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN', nombre: 'Jupiter', simbolo: 'JUP' }
-const REJUDGE_DEBOUNCE_MS = 1200
 
 /**
  * What the rules DO, right under the rules: a live verdict that moves with every profile or number, and the
@@ -39,37 +37,7 @@ export function RulesImpactPanel() {
     queryKey: ['semaforo-proyecto', previewMint, perfilKey, lang],
   })
 
-  const [checking, setChecking] = useState(false)
-  const [impact, setImpact] = useState<RuleImpactChange[] | null>(null)
-  const firstRun = useRef(true)
-
-  useEffect(() => {
-    // The first render is the rules as they were: nothing changed yet, so nothing to re-judge.
-    if (firstRun.current) {
-      firstRun.current = false
-      return
-    }
-    if (watch.projects.length === 0) return
-    let active = true
-    const timer = setTimeout(() => {
-      setChecking(true)
-      void rejudgeWatchedProjects(JSON.parse(perfilKey), lang)
-        .then(async (changes) => {
-          if (!active) return
-          setImpact(changes)
-          await notifyRuleChanges(changes)
-        })
-        .finally(() => {
-          if (active) setChecking(false)
-        })
-    }, REJUDGE_DEBOUNCE_MS)
-    return () => {
-      active = false
-      clearTimeout(timer)
-    }
-    // Only a change of the rules themselves re-judges the list.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [perfilKey])
+  const { changes: impact, checking } = useStore($ruleImpact)
 
   const informe = preview.data?.informe
   const salud = typeof informe?.salud === 'number' ? informe.salud : null

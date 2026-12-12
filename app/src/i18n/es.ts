@@ -427,6 +427,31 @@ export const es: Translations = {
     wallet:
       'Esto es lo que tiene hoy y sus últimas operaciones. Una billetera que compra temprano y vende en cada subida es una a la que conviene mirar.',
   },
+  history: {
+    title: 'Historia del token',
+    fromAth: 'Desde su máximo histórico',
+    holders: 'Dueños desde {date}',
+    pools: 'Dinero en sus pools hoy',
+    lastTrade: 'Última operación',
+    today: 'hoy',
+    daysAgo: 'hace {n} días',
+    creatorSold: 'El creador vendió hace poco',
+    yes: 'Sí ({n})',
+    no: 'No',
+    unknown: 'Desconocido',
+    geckoTip:
+      'Un token que cayó más de 95% y casi no tiene dinero en sus pools rara vez vuelve. Si su creador vendió y nadie lo opera, trátalo como una estafa (rug pull), aunque el precio parezca barato.',
+    socialsTitle: 'Enlaces oficiales (según Coingecko)',
+    noSocials: 'No tiene enlaces registrados en Coingecko. Un proyecto sin canales públicos es más difícil de confiar.',
+    openTitle: '¿Abrir un enlace externo?',
+    openBody:
+      'Este enlace viene de Coingecko; Semáforo no lo revisa. Nunca conectes tu billetera ni escribas tu frase secreta en un sitio al que llegues desde aquí.',
+    openBodyRug:
+      'Cuidado: este token tiene señales de estafa. Los estafadores suelen mantener vivas sus redes. Nunca conectes tu billetera ni escribas tu frase secreta ahí.',
+    openBtn: 'Abrir',
+    cancelBtn: 'Cancelar',
+    rugGecko: 'Lee esto antes de comprarlo o quedártelo.',
+  },
   errors: {
     entrada: 'Datos inválidos enviados al servidor. Revisa la dirección o los números de tus reglas.',
     acceso: 'El servidor no aceptó la conexión. Prueba de nuevo en un rato.',

@@ -165,6 +165,35 @@ export interface ProyectoResponse {
   atribucion: string
   /* v5 sibling string for routes that use on-chain data; absent on older servers. */
   atribucionOnchain?: string | null
+  historiaDetalle?: ProyectoHistoriaDetalle | null
+  /* null = no warning signs (never a green banner). */
+  alertaRug?: ProyectoAlertaRug | null
+  redes?: ProyectoRed[] | null
+}
+
+/* Contract v8 (owner 2026-12-12): story numbers, rug-pull warning and official links. Absent on older servers. */
+export interface ProyectoHistoriaDetalle {
+  caidaDesdeMaximoPct: number | null
+  maximoFecha: string | null
+  minimoFecha: string | null
+  duenosAntes: number | null
+  duenosAhora: number | null
+  duenosCambioPct: number | null
+  duenosDesde: string | null
+  liquidezUsd: number | null
+  diasSinOperar: number | null
+  creadorVentas: number | null
+}
+
+export interface ProyectoAlertaRug {
+  nivel: 'rojo' | 'amarillo' | 'gris'
+  titulo: string
+  senales: { id: string; fuerte: boolean; decisiva?: boolean; texto: string }[]
+}
+
+export interface ProyectoRed {
+  tipo: 'x' | 'telegram' | 'discord' | 'web'
+  url: string
 }
 
 export interface TendenciaItem {

@@ -16,7 +16,12 @@ export function ShellUiPage({ centered, contentClassName, contentContainerClassN
   // Lets the gecko tour scroll a piece below the fold into view (features/tour/tour-target.tsx).
   const scroller = useMemo<TourScroller>(
     () => ({
-      scrollBy: (dy) => scrollRef.current?.scrollTo({ animated: false, y: Math.max(0, offsetRef.current + dy) }),
+      scrollBy: (dy) => {
+        // Android often fires no onScroll for a non-animated scrollTo: keep the offset ourselves (Gemini review).
+        const nextY = Math.max(0, offsetRef.current + dy)
+        offsetRef.current = nextY
+        scrollRef.current?.scrollTo({ animated: false, y: nextY })
+      },
     }),
     [],
   )

@@ -23,9 +23,9 @@ describe('historiaDetalle', () => {
     assert.equal(d.creadorVentas, 2);
   });
 
-  it('keeps unknown as null (no pools array = null, empty pools = 0)', () => {
+  it('keeps unknown as null (no pools array or an empty one = null: a new token may not be indexed yet)', () => {
     assert.equal(historiaDetalle({}).liquidezUsd, null);
-    assert.equal(historiaDetalle({ pools: [] }).liquidezUsd, 0);
+    assert.equal(historiaDetalle({ pools: [] }).liquidezUsd, null);
     assert.equal(historiaDetalle({}).caidaDesdeMaximoPct, null);
   });
 });
@@ -43,6 +43,18 @@ describe('alertaRug', () => {
 
   it('red when the pools are drained on their own (cannot sell)', () => {
     assert.equal(alertaRug({ caidaDesdeMaximoPct: -20, liquidezUsd: 400 }).nivel, 'rojo');
+  });
+
+  it('a 98%+ drop with deep pools (>= $50,000) is not decisive: an old coin still trading stays yellow', () => {
+    assert.equal(alertaRug({ caidaDesdeMaximoPct: -99, liquidezUsd: 3_000_000, diasSinOperar: 0 }).nivel, 'amarillo');
+  });
+
+  it('a 95% drop and a creator who sold is red (creator selling is a strong signal)', () => {
+    assert.equal(alertaRug({ caidaDesdeMaximoPct: -96, liquidezUsd: 3_000_000, creadorVentas: 2 }).nivel, 'rojo');
+  });
+
+  it('empty pools are unknown, not a $0 rug', () => {
+    assert.equal(alertaRug(historiaDetalle({ pools: [] })).nivel, 'gris');
   });
 
   it('a 95% drop alone stays yellow (old coins fall that far without a rug)', () => {

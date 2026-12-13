@@ -151,13 +151,15 @@ here changes a colour or `informe.global`: v6 explains, it does not judge more.
 
 **v8 — token history, rug-pull warning, official links (owner 2026-12-12; all optional, absent on older servers).**
 `POST /api/proyecto` adds three fields, built in `web/core/historia.mjs` from data the route ALREADY fetches (no extra
-CoinGecko call). None of them changes `informe.global`.
+CoinGecko call). Only a RED `alertaRug` changes the verdict: it caps `informe.global` at red (health ≤ 39, the
+summary adds the warning title; same in `/api/alertas`), like a GT Score under `gtMin` caps at yellow (2026-12-12).
 - `historiaDetalle: { caidaDesdeMaximoPct, maximoFecha, minimoFecha, duenosAntes, duenosAhora, duenosCambioPct,
   duenosDesde, liquidezUsd, diasSinOperar, creadorVentas }` — every field may be null (unknown); `liquidezUsd` is the
-  best pool (0 = pools exist but are empty).
+  best pool (null also when the pool list is empty: a new token may not be indexed yet).
 - `alertaRug: null | { nivel: "rojo"|"amarillo"|"gris", titulo, senales: [{ id, fuerte, decisiva?, texto }] }` in
-  `lang`. Decisive alone (red): drop ≥ 98% from ATH or pools under $1,000. Strong: drop ≥ 95%, no trade in 7+ days.
-  Weak: drop ≥ 90%, pools under $10,000, creator sold, holders down ≥ 50%. Red = a decisive signal, 2 strong, or 1
+  `lang`. Decisive alone (red): drop ≥ 98% from ATH while its pools hold under $50,000 (or unknown), or pools under
+  $1,000. Strong: drop ≥ 95%, no trade in 7+ days, creator sold. Weak: drop ≥ 90%, pools under $10,000, holders down
+  ≥ 50%. Red = a decisive signal, 2 strong, or 1
   strong + 2 more; yellow = any signal; grey = no price AND no pool data; `null` = nothing seen (never a green banner).
 - `redes: [{ tipo: "x"|"telegram"|"discord"|"web", url }]` (max 6, one per kind first) merged from
   `/onchain/.../tokens/{mint}/info` (websites, twitter_handle, telegram_handle, discord_url) and

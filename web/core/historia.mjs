@@ -38,11 +38,14 @@ const num = (v) => (v == null || v === '' ? null : Number.isFinite(Number(v)) ? 
 const fecha = (v) => (v ? String(v).slice(0, 10) : null);
 const miles = (n) => Math.round(n).toLocaleString('en-US');
 
-/** Best pool liquidity in USD, or null when there is no pool data. */
+/**
+ * Best pool liquidity in USD, or null when there is no pool data. An EMPTY list is also null: a brand-new token may not
+ * be indexed yet, and «$0» there would read as a drained rug (Gemini review E, 2026-12-12).
+ */
 function mejorLiquidez(pools) {
   if (!Array.isArray(pools)) return null;
   const vals = pools.map((p) => num(p?.liquidezUsd)).filter((v) => v != null);
-  return vals.length ? Math.max(...vals) : 0;
+  return vals.length ? Math.max(...vals) : null;
 }
 
 /** Numbers behind the story, for the «Token history» block. Every field may be null (unknown). */
@@ -83,13 +86,16 @@ export function alertaRug(detalle, lang = 'en') {
   const d = detalle ?? {};
   const senales = [];
   const caida = d.caidaDesdeMaximoPct;
-  if (caida != null && caida <= -90) senales.push({ id: 'caida', fuerte: caida <= -95, decisiva: caida <= -98, texto: t.caida(Math.abs(caida).toFixed(1)) });
+  // A 98%+ fall decides alone only when the pools are thin or unknown: an old coin still holding $50,000+ is hurt, not
+  // necessarily rugged (Gemini review E, 2026-12-12). It still counts as a strong signal.
+  const poolsHondos = d.liquidezUsd != null && d.liquidezUsd >= 50_000;
+  if (caida != null && caida <= -90) senales.push({ id: 'caida', fuerte: caida <= -95, decisiva: caida <= -98 && !poolsHondos, texto: t.caida(Math.abs(caida).toFixed(1)) });
   if (d.liquidezUsd != null && d.liquidezUsd < 10_000) {
     const fuerte = d.liquidezUsd < 1_000;
     senales.push({ id: 'liquidez', fuerte, decisiva: fuerte, texto: fuerte ? t.liquidezNula(miles(d.liquidezUsd)) : t.liquidezBaja(miles(d.liquidezUsd)) });
   }
   if (d.diasSinOperar != null && d.diasSinOperar >= 7) senales.push({ id: 'abandonado', fuerte: true, texto: t.sinOperaciones(d.diasSinOperar) });
-  if (d.creadorVentas != null && d.creadorVentas > 0) senales.push({ id: 'creador', fuerte: false, texto: t.creadorVendio(d.creadorVentas) });
+  if (d.creadorVentas != null && d.creadorVentas > 0) senales.push({ id: 'creador', fuerte: true, texto: t.creadorVendio(d.creadorVentas) });
   if (d.duenosCambioPct != null && d.duenosCambioPct <= -50) senales.push({ id: 'duenos', fuerte: false, texto: t.duenosCaen(Math.abs(d.duenosCambioPct)) });
 
   const fuertes = senales.filter((s) => s.fuerte).length;

@@ -53,7 +53,12 @@ function holePath(w: number, h: number, r: TourRect | null): string {
 export function TourOverlay() {
   const tour = useStore($tour)
   const { t } = useI18n()
-  const { height: H, width: W } = useWindowDimensions()
+  const win = useWindowDimensions()
+  // The Modal is edge to edge (translucent bars): its real size can exceed the window on phones with a 3-button bar,
+  // so the dimming layer and the bubble use the measured root size once known (Gemini review).
+  const [box, setBox] = useState<{ h: number; w: number } | null>(null)
+  const H = box?.h ?? win.height
+  const W = box?.w ?? win.width
   const [accent] = useCSSVariable(['--color-dato-fuerte']) as (string | undefined)[]
   const [measure, setMeasure] = useState<{ key: string; rect: TourRect | null } | null>(null)
   const insets = useSafeAreaInsets()
@@ -71,31 +76,55 @@ export function TourOverlay() {
   const pathname = usePathname()
   const targetsVersion = useStore($targetsVersion)
   const stepPath = step.route.split('?')[0]
-  const navigatedFor = useRef<number | null>(null)
+  const navigatedFor = useRef<{ index: number; tries: number } | null>(null)
   const movedRef = useRef(false)
+  // The step that already has its spotlight: another target mounting later must not re-measure or re-scroll it.
+  const measuredKeyRef = useRef<string | null>(null)
 
-  // One clean stack per step: back to the tabs, then open the step's screen (no duplicated screens on Back/Next).
+  // One clean stack per step: back to the tabs, then (next frame, so the two actions never race) open the step's
+  // screen. No duplicated screens on Back/Next.
   function goTo(route: string) {
-    if (router.canDismiss()) router.dismissAll()
-    router.navigate(route as Href)
+    if (router.canDismiss()) {
+      router.dismissAll()
+      requestAnimationFrame(() => router.navigate(route as Href))
+    } else {
+      router.navigate(route as Href)
+    }
   }
 
   useEffect(() => {
     if (!tour.active) {
       navigatedFor.current = null
+      measuredKeyRef.current = null
       return
     }
-    if (pathname !== stepPath && navigatedFor.current !== tour.index) {
-      navigatedFor.current = tour.index
-      movedRef.current = true
-      goTo(step.route)
+    if (pathname !== stepPath) {
+      // First try at once; one retry 900 ms later if the screen still is not the step's (a lost tab switch).
+      const prev = navigatedFor.current
+      if (prev?.index !== tour.index) {
+        navigatedFor.current = { index: tour.index, tries: 1 }
+        movedRef.current = true
+        goTo(step.route)
+      }
+    } else if (measuredKeyRef.current === measureKey) {
+      return
     }
     let alive = true
+    const retry = setTimeout(() => {
+      const prev = navigatedFor.current
+      if (alive && pathname !== stepPath && prev?.index === tour.index && prev.tries < 2) {
+        navigatedFor.current = { index: tour.index, tries: prev.tries + 1 }
+        goTo(step.route)
+      }
+    }, 900)
     // Small wait so a screen change, a tab switch or a keyboard closing has settled before measuring.
     const timer = setTimeout(() => {
       if (pathname !== stepPath) return
       void measureTourTarget(step.target).then((r) => {
-        if (alive && r) setMeasure({ key: measureKey, rect: r })
+        if (alive && r) {
+          measuredKeyRef.current = measureKey
+          setMeasure({ key: measureKey, rect: r })
+        }
       })
     }, 140)
     // Never block the user: if the target does not appear in time, the card shows centred.
@@ -106,6 +135,7 @@ export function TourOverlay() {
       alive = false
       clearTimeout(timer)
       clearTimeout(giveUp)
+      clearTimeout(retry)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tour.active, tour.index, step.target, measureKey, targetsVersion, pathname, stepPath])
@@ -178,7 +208,13 @@ export function TourOverlay() {
       transparent
       visible
     >
-      <View style={{ flex: 1 }}>
+      <View
+        onLayout={(e) => {
+          const { height, width } = e.nativeEvent.layout
+          if (height > 0 && (Math.abs(height - H) > 1 || Math.abs(width - W) > 1)) setBox({ h: height, w: width })
+        }}
+        style={{ flex: 1 }}
+      >
         <Svg height={H} pointerEvents="none" style={{ left: 0, position: 'absolute', top: 0 }} width={W}>
           <Path d={holePath(W, H, rect)} fill="rgba(5, 12, 9, 0.76)" fillRule="evenodd" />
           {measured && rect ? (

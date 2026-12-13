@@ -589,7 +589,7 @@ export function segundaOpinionDe(info, perfil) {
  * info = token info attrs; pools = [{liquidezUsd, creado, reportes?, compradores24h?, vendedores24h?}] | null;
  * trades = token trades attrs | null; tradesDev = dev wallet trades attrs | null.
  */
-export function informeProyecto({ mint, info, pools = null, trades = null, tradesDev = null, vida = null, perfil = PERFILES.normal, ahora = Date.now(), lang = 'en', fallos = {}, mayores = null, coin = null }) {
+export function informeProyecto({ mint, info, pools = null, trades = null, tradesDev = null, vida = null, perfil = PERFILES.normal, ahora = Date.now(), lang = 'en', fallos = {}, mayores = null, coin = null, alertaRug = null }) {
   const t = textos(lang);
   const memecoin = (creador, concentracion) => memecoinDe({ coin, info, pools, creador, concentracion, perfil, lang, ahora });
   if (!info) {
@@ -719,13 +719,18 @@ export function informeProyecto({ mint, info, pools = null, trades = null, trade
   // Contract v5: the GT Score is a second opinion; below the user's gtMin it caps the verdict at yellow.
   const segundaOpinion = segundaOpinionDe(info, perfil);
   if (segundaOpinion.bajoTuMinimo) global = peor(global, 'amarillo');
+  // v8 (Gemini review D, 2026-12-12): a RED rug-pull warning (web/core/historia.mjs) caps the verdict at red, like the
+  // GT Score caps at yellow. PROVEN live before this: LIBRA and HAWKTUAH showed a red warning over a yellow 65.
+  const rugRojo = alertaRug?.nivel === 'rojo';
+  if (rugRojo) global = 'rojo';
   const accion = t.acciones[global];
   const malas = areas.filter((a) => a.color === 'rojo').map((a) => a.titulo.toLowerCase());
   const nombre = nombrePerfil(perfil, lang);
   const resumenBase = global === 'rojo' ? t.resumenRojo(nombre, accion, malas.join(', '))
     : global === 'amarillo' ? t.resumenAmarillo(nombre, accion)
       : global === 'verde' ? t.resumenVerde(nombre, accion) : t.resumenGris;
-  const resumen = segundaOpinion.bajoTuMinimo ? `${resumenBase} ${t.segundaOpinionBaja(segundaOpinion.puntos, perfil.gtMin)}` : resumenBase;
+  const conSegunda = segundaOpinion.bajoTuMinimo ? `${resumenBase} ${t.segundaOpinionBaja(segundaOpinion.puntos, perfil.gtMin)}` : resumenBase;
+  const resumen = rugRojo ? `${conSegunda} ${alertaRug.titulo}.` : conSegunda;
   // Health: the mean of the areas that have points, capped at (lowest + 30) so one red area can never hide behind the
   // others, AND clamped to the band of the verdict (contract v3) so the bar's colour always matches it: a yellow
   // verdict never shows a green bar (> 69) and a red one never shows yellow or green (> 39). null when every area is grey.

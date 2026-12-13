@@ -103,8 +103,9 @@ export async function informeCompleto({ cliente, mint, perfil = PERFILES.normal,
     try { mayores = await cliente.mayoresDuenos(mint, 10); } catch { mayores = null; }
   }
   const mayores10 = (Array.isArray(mayores) ? mayores : []).map((h) => ({ ...h, ...tipoDeCartera(h, creador.direccion, lang) }));
-  const informe = informeProyecto({ mint, info, pools, trades, tradesDev, vida, perfil, lang, ahora, fallos, mayores: mayores10, coin });
   const detalleHistoria = historiaDetalle({ coin, pools, dueños, creador, ultimaOperacion, ahora });
+  const rug = alertaRug(detalleHistoria, lang);
+  const informe = informeProyecto({ mint, info, pools, trades, tradesDev, vida, perfil, lang, ahora, fallos, mayores: mayores10, coin, alertaRug: rug });
   return {
     mint,
     nombre: ficha?.name ?? onchain?.name ?? null,
@@ -120,10 +121,10 @@ export async function informeCompleto({ cliente, mint, perfil = PERFILES.normal,
     },
     informe,
     historia: vida.historia ?? null,
-    // Contract v8 (owner 2026-12-12): story numbers, rug-pull warning (null = no signal, never green) and the
-    // official links CoinGecko lists. All from data fetched above: no extra CoinGecko call.
+    // Contract v8 (owner 2026-12-12): story numbers, rug-pull warning (null = no signal, never green; a red one caps
+    // informe.global at red) and the official links CoinGecko lists. All from data fetched above: no extra call.
     historiaDetalle: detalleHistoria,
-    alertaRug: alertaRug(detalleHistoria, lang),
+    alertaRug: rug,
     redes: redesDe({ info, ficha }),
     actualizado: new Date(ahora).toISOString(),
     atribucion: ATRIBUCION_DATOS,

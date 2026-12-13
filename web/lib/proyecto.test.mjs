@@ -316,3 +316,14 @@ test('the alert colour is the token page colour (a stale token is red in both, n
   assert.equal(pagina.informe.global, 'rojo');
   assert.equal(alerta.global, pagina.informe.global);
 });
+
+test('a red rug-pull warning caps the verdict at red on the page AND in alerts (Gemini review D, 2026-12-12)', async () => {
+  const ahora = Date.parse('2026-12-07T12:00:00Z');
+  const o = { coin: { market_data: { ath_change_percentage: { usd: -99.5 } } }, pools: [{ liquidezUsd: 30_000, creado: '2025-01-01T00:00:00Z' }] };
+  const r = await informeCompleto({ cliente: clienteFalso(o), mint: MINT, ahora });
+  assert.equal(r.alertaRug.nivel, 'rojo');
+  assert.equal(r.informe.global, 'rojo');
+  assert.ok(r.informe.salud == null || r.informe.salud <= 39);
+  assert.match(r.informe.resumen, /rugged|abandoned/);
+  assert.equal((await estadoDeProyecto({ cliente: clienteFalso(o), mint: MINT, ahora })).global, 'rojo');
+});

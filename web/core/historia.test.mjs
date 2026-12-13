@@ -53,6 +53,18 @@ describe('alertaRug', () => {
     assert.equal(alertaRug({ caidaDesdeMaximoPct: -96, liquidezUsd: 3_000_000, creadorVentas: 2 }).nivel, 'rojo');
   });
 
+  it('no banner for a big living coin whose only sign is an old fall (BONK -96.8%, deep pools, trades today)', () => {
+    assert.equal(alertaRug({ caidaDesdeMaximoPct: -96.8, liquidezUsd: 181_568, diasSinOperar: 0 }), null);
+  });
+
+  it('a 98%+ fall keeps its yellow banner even with deep pools and trades (LIBRA -99.8%, $20M pools)', () => {
+    assert.equal(alertaRug({ caidaDesdeMaximoPct: -99.8, liquidezUsd: 20_000_000, diasSinOperar: 0 }).nivel, 'amarillo');
+  });
+
+  it('an old fall with deep pools but no recent trade still warns (activity unknown is not «alive»)', () => {
+    assert.equal(alertaRug({ caidaDesdeMaximoPct: -96.8, liquidezUsd: 181_568 }).nivel, 'amarillo');
+  });
+
   it('empty pools are unknown, not a $0 rug', () => {
     assert.equal(alertaRug(historiaDetalle({ pools: [] })).nivel, 'gris');
   });

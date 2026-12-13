@@ -1,7 +1,7 @@
 import { useStore } from '@nanostores/react'
 import { usePathname, useRouter, type Href } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { Modal, Pressable, Text, useWindowDimensions, View } from 'react-native'
+import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native'
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Path, Rect } from 'react-native-svg'
@@ -240,35 +240,42 @@ export function TourOverlay() {
               const h = Math.ceil(e.nativeEvent.layout.height)
               if (h > 0 && Math.abs(h - cardHeight) > 2) setCardHeight(h)
             }}
-            style={[{ left: 14, position: 'absolute', right: 14 }, cardPos]}
+            style={[{ left: 14, maxHeight: H - safeTop - safeBottom, position: 'absolute', right: 14 }, cardPos]}
           >
             <Pressable
               accessibilityRole="summary"
-              className="flex-row items-start gap-3 rounded-3xl border border-dato-borde bg-tarjeta-solida p-3.5"
+              className="gap-2 rounded-3xl border border-dato-borde bg-tarjeta-solida p-3.5"
               onPress={typing ? finishTyping : undefined}
-              style={{ elevation: 8, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16 }}
+              style={{ elevation: 8, flexShrink: 1, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16 }}
             >
-              <GeckoMascot mood={step.mood} size={62} />
-              <View className="min-w-0 flex-1 gap-1">
-                <View className="flex-row items-center justify-between gap-2">
-                  <Text className="font-texto-fuerte text-[10.5px] text-tinta-suave" numberOfLines={1}>
-                    {t.tour.stepOf.replace('{n}', String(tour.index + 1)).replace('{total}', String(TOUR_STEPS.length))}
-                  </Text>
-                  <View className="flex-row items-center gap-1">
-                    {TOUR_STEPS.map((s, i) => (
-                      <View
-                        className={
-                          i === tour.index
-                            ? 'h-1.5 w-4 rounded-full bg-dato-fuerte'
-                            : 'h-1.5 w-1.5 rounded-full bg-linea'
-                        }
-                        key={s.id}
-                      />
-                    ))}
+              {/* Gecko beside the step and title only; text and buttons use the full width (small phones, big fonts). */}
+              <View className="flex-row items-start gap-3">
+                <GeckoMascot mood={step.mood} size={54} />
+                <View className="min-w-0 flex-1 gap-1">
+                  <View className="flex-row items-center justify-between gap-2">
+                    <Text className="font-texto-fuerte text-[10.5px] text-tinta-suave" numberOfLines={1}>
+                      {t.tour.stepOf
+                        .replace('{n}', String(tour.index + 1))
+                        .replace('{total}', String(TOUR_STEPS.length))}
+                    </Text>
+                    <View className="flex-row items-center gap-1">
+                      {TOUR_STEPS.map((s, i) => (
+                        <View
+                          className={
+                            i === tour.index
+                              ? 'h-1.5 w-4 rounded-full bg-dato-fuerte'
+                              : 'h-1.5 w-1.5 rounded-full bg-linea'
+                          }
+                          key={s.id}
+                        />
+                      ))}
+                    </View>
                   </View>
+                  <Text className="font-texto-semi text-[10.5px] text-dato">{t.tour.guideName}</Text>
+                  <Text className="font-titulo text-[17px] leading-6 text-tinta">{copy.title}</Text>
                 </View>
-                <Text className="font-texto-semi text-[10.5px] text-dato">{t.tour.guideName}</Text>
-                <Text className="font-titulo text-[17px] leading-6 text-tinta">{copy.title}</Text>
+              </View>
+              <ScrollView bounces={false} style={{ flexGrow: 0, flexShrink: 1 }}>
                 {/* The full text sits invisible underneath so the bubble keeps its size while typing. */}
                 <View>
                   <Text className="font-texto text-[13.5px] leading-5 opacity-0">{full}</Text>
@@ -276,35 +283,35 @@ export function TourOverlay() {
                     {full.slice(0, shown)}
                   </Text>
                 </View>
-                <View className="mt-1.5 flex-row items-center justify-between gap-2">
-                  <Pressable
-                    accessibilityRole="button"
-                    className="min-h-10 justify-center"
-                    hitSlop={6}
-                    onPress={stopTour}
-                  >
-                    <Text className="font-texto-semi text-xs text-tinta-suave">{t.tour.skip}</Text>
-                  </Pressable>
-                  <View className="flex-row items-center gap-2">
-                    {!isFirst ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        className="min-h-10 justify-center rounded-xl border border-linea-fuerte px-3"
-                        onPress={prevTourStep}
-                      >
-                        <Text className="font-texto-semi text-[13px] text-tinta">{t.tour.back}</Text>
-                      </Pressable>
-                    ) : null}
+              </ScrollView>
+              <View className="mt-0.5 flex-row items-center justify-between gap-2">
+                <Pressable
+                  accessibilityRole="button"
+                  className="min-h-10 justify-center"
+                  hitSlop={6}
+                  onPress={stopTour}
+                >
+                  <Text className="font-texto-semi text-xs text-tinta-suave">{t.tour.skip}</Text>
+                </Pressable>
+                <View className="flex-row items-center gap-2">
+                  {!isFirst ? (
                     <Pressable
                       accessibilityRole="button"
-                      className="min-h-10 justify-center rounded-xl bg-dato-fuerte px-3.5"
-                      onPress={onPrimary}
+                      className="min-h-10 justify-center rounded-xl border border-linea-fuerte px-3"
+                      onPress={prevTourStep}
                     >
-                      <Text className="font-texto-fuerte text-[13px] text-dato-tinta">
-                        {typing ? t.tour.showAll : isLast ? t.tour.done : t.tour.next}
-                      </Text>
+                      <Text className="font-texto-semi text-[13px] text-tinta">{t.tour.back}</Text>
                     </Pressable>
-                  </View>
+                  ) : null}
+                  <Pressable
+                    accessibilityRole="button"
+                    className="min-h-10 justify-center rounded-xl bg-dato-fuerte px-3.5"
+                    onPress={onPrimary}
+                  >
+                    <Text className="font-texto-fuerte text-[13px] text-dato-tinta">
+                      {typing ? t.tour.showAll : isLast ? t.tour.done : t.tour.next}
+                    </Text>
+                  </Pressable>
                 </View>
               </View>
             </Pressable>

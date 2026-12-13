@@ -101,6 +101,10 @@ export function alertaRug(detalle, lang = 'en') {
   const fuertes = senales.filter((s) => s.fuerte).length;
   const decisiva = senales.some((s) => s.decisiva);
   if (decisiva || fuertes >= 2 || (fuertes >= 1 && senales.length >= 3)) return { nivel: 'rojo', titulo: t.tituloRojo, senales };
+  // G (Gemini review, 2026-12-12): an old fall under 98% as the ONLY sign, on a coin with deep pools that traded this
+  // week, is history, not a warning (BONK -96.8%): the «Token history» card already shows the fall. No banner.
+  const activoReciente = d.diasSinOperar != null && d.diasSinOperar < 7;
+  if (senales.length === 1 && senales[0].id === 'caida' && caida > -98 && poolsHondos && activoReciente) return null;
   if (senales.length > 0) return { nivel: 'amarillo', titulo: t.tituloAmarillo, senales };
   if (caida == null && d.liquidezUsd == null) return { nivel: 'gris', titulo: t.tituloGris, senales: [{ id: 'sin-datos', fuerte: false, texto: t.sinDatos }] };
   return null;

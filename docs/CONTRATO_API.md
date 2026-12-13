@@ -160,7 +160,9 @@ summary adds the warning title; same in `/api/alertas`), like a GT Score under `
   `lang`. Decisive alone (red): drop ≥ 98% from ATH while its pools hold under $50,000 (or unknown), or pools under
   $1,000. Strong: drop ≥ 95%, no trade in 7+ days, creator sold. Weak: drop ≥ 90%, pools under $10,000, holders down
   ≥ 50%. Red = a decisive signal, 2 strong, or 1
-  strong + 2 more; yellow = any signal; grey = no price AND no pool data; `null` = nothing seen (never a green banner).
+  strong + 2 more; yellow = any signal, EXCEPT a fall under 98% as the only sign on a coin with pools ≥ $50,000 that
+traded in the last 7 days (`null`: history, not a warning; e.g. BONK); grey = no price AND no pool data; `null` =
+nothing seen (never a green banner).
 - `redes: [{ tipo: "x"|"telegram"|"discord"|"web", url }]` (max 6, one per kind first) merged from
   `/onchain/.../tokens/{mint}/info` (websites, twitter_handle, telegram_handle, discord_url) and
   `/coins/solana/contract/{mint}` `links`. Only `https:` URLs with a real host; handles must look like handles. `[]` =

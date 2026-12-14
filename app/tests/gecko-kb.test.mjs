@@ -139,10 +139,11 @@ describe('Gecko Q&A base', () => {
       'en',
     )
     assert.equal(red.tono, 'salir')
-    assert.match(red.texto, /X is red \(32\/100\).*Market red.*rug-pull/)
+    assert.match(red.texto, /X is red \(0 of 1 checks OK\).*Market red.*rug-pull/)
+    assert.doesNotMatch(red.texto, /\/100/)
     assert.match(
       resumenToken({ global: 'amarillo', nombre: 'Y', salud: 60 }, 'es').texto,
-      /^Y está en amarillo \(60\/100\)/,
+      /^Y está en amarillo con tus reglas/,
     )
   })
 })

@@ -27,6 +27,7 @@ import { openLesson } from '@/features/glossary/glossary-store'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { GeckoMascot } from '@/features/tour/gecko-mascot'
 import { $tour, replayTour } from '@/features/tour/tour-store'
+import { SheetCloseButton, sheetFooterPadding } from '@/features/shell/ui/sheet-close-button'
 import { useI18n } from '@/i18n'
 
 const TAB_ROUTES = ['/', '/watch', '/rules', '/carteras', '/settings']
@@ -166,7 +167,7 @@ export function GeckoAssistantSheet() {
         <Pressable accessibilityLabel={t.common.close} className="flex-1 bg-black/50" onPress={cerrar} />
         <View
           className="max-h-[85%] gap-3 rounded-t-3xl border border-linea bg-tarjeta-solida px-4 pt-3"
-          style={{ paddingBottom: Math.max(insets.bottom, 12) + 8 }}
+          style={{ paddingBottom: sheetFooterPadding(insets.bottom) }}
         >
           <View className="h-1 w-10 self-center rounded-full bg-linea" />
           <View className="flex-row items-center gap-3">
@@ -179,9 +180,6 @@ export function GeckoAssistantSheet() {
                 {t.assistant.subtitle}
               </Text>
             </View>
-            <Pressable accessibilityRole="button" className="min-h-11 justify-center px-2" onPress={cerrar}>
-              <Text className="font-texto-semi text-sm text-tinta-media">{t.common.close}</Text>
-            </Pressable>
           </View>
 
           <ScrollView
@@ -284,6 +282,7 @@ export function GeckoAssistantSheet() {
           <Text className="text-center font-texto text-[10.5px] text-tinta-suave" maxFontSizeMultiplier={1.2}>
             {t.assistant.disclaimer}
           </Text>
+          <SheetCloseButton onPress={cerrar} />
         </View>
       </KeyboardAvoidingView>
     </Modal>

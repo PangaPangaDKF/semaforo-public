@@ -21,7 +21,7 @@ import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { GeckoMascot } from '@/features/tour/gecko-mascot'
 import { TourTarget } from '@/features/tour/tour-target'
 import { useI18n } from '@/i18n'
-import { LearnTerm } from '@/features/glossary/learn-term'
+import { LearnHow, LearnTerm } from '@/features/glossary/learn-term'
 
 const PLACEHOLDER_DEVNET_DIRECCION = '11111111111111111111111111111111'
 
@@ -159,6 +159,7 @@ export function SemaforoSellScreen({ mint, symbol }: { mint: string; symbol?: st
           <AppIcon color={tintColor} name="hand-left-outline" size={20} />
           <Text className="flex-1 font-cuerpo-semi text-sm leading-5 text-tinta">{t.sell.neverAloneBanner}</Text>
         </View>
+        <LearnHow className="self-start" id="feature_prepare_sale" />
       </TourTarget>
 
       <View className="gap-4 rounded-2xl border border-linea bg-tarjeta p-4">

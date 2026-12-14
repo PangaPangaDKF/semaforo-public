@@ -17,7 +17,7 @@ import { prepararTipoCartera } from '@/features/semaforo/util/semaforo-v6'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { GeckoTip } from '@/features/tour/gecko-tip'
 import { useI18n } from '@/i18n'
-import { LearnTerm } from '@/features/glossary/learn-term'
+import { LearnHow, LearnTerm } from '@/features/glossary/learn-term'
 
 const anchoBarra = (pct: number | null | undefined) => `${Math.max(0, Math.min(100, pct ?? 0))}%`
 
@@ -175,6 +175,7 @@ export function SemaforoProjectWallets({
         </View>
       )}
 
+      <LearnHow className="self-start" id="feature_follow_wallet" />
       <LearnTerm className="mt-1" id="top_holders">
         <Text className="shrink font-titulo-semi text-base text-tinta">{t.carteras.topTitle}</Text>
       </LearnTerm>

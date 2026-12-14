@@ -7,6 +7,7 @@ import { $activeLesson, closeLesson } from '@/features/glossary/glossary-store'
 import { leccion } from '@/features/glossary/glossary-data'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { GeckoMascot } from '@/features/tour/gecko-mascot'
+import { SheetCloseButton, sheetFooterPadding } from '@/features/shell/ui/sheet-close-button'
 import { useI18n } from '@/i18n'
 
 const MAX_FONT = 1.25
@@ -38,7 +39,7 @@ export function GlossarySheet() {
         {g ? (
           <View
             className="max-h-[88%] rounded-t-3xl border border-linea bg-tarjeta-solida px-4 pt-3"
-            style={{ paddingBottom: Math.max(insets.bottom, 16) + 12 }}
+            style={{ paddingBottom: sheetFooterPadding(insets.bottom) }}
           >
             <View className="mb-2 h-1 w-10 self-center rounded-full bg-linea" />
             <View className="flex-row items-center gap-3 pb-2">
@@ -82,20 +83,14 @@ export function GlossarySheet() {
                 >
                   <BookOpenText color={tintColor} size={18} />
                   <Text className="shrink font-texto-semi text-sm text-dato" maxFontSizeMultiplier={MAX_FONT}>
-                    {t.glossary.readGuide}
+                    {t.glossary.readGuide.replace('{site}', sitioDeGuia(g.url))}
                   </Text>
                 </Pressable>
               ) : null}
             </ScrollView>
-            <Pressable
-              accessibilityRole="button"
-              className="mt-2 min-h-12 items-center justify-center rounded-xl border border-linea-fuerte bg-tarjeta"
-              onPress={closeLesson}
-            >
-              <Text className="font-texto-semi text-base text-tinta" maxFontSizeMultiplier={MAX_FONT}>
-                {t.common.close}
-              </Text>
-            </Pressable>
+            <View className="mt-2">
+              <SheetCloseButton onPress={closeLesson} />
+            </View>
           </View>
         ) : null}
       </View>
@@ -114,4 +109,9 @@ function Seccion({ texto, titulo }: { texto: string; titulo: string }) {
       </Text>
     </View>
   )
+}
+
+/** Who hosts the guide, named in the link so the user knows where it opens. */
+function sitioDeGuia(url: string): string {
+  return /^https:\/\/solana\.com\//.test(url) ? 'Solana Docs' : 'Coingecko Learn'
 }

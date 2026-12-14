@@ -11,6 +11,8 @@ export interface GlossaryEntry {
   redFlag: Record<GlossaryLang, string>
   url: string | null
   kw: string[]
+  /** The question shown in Ask the Gecko when «What is …?» reads badly (feature lessons). */
+  ask?: Record<GlossaryLang, string>
 }
 
 export const GLOSARIO: GlossaryEntry[]

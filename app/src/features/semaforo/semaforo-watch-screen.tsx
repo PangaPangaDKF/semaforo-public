@@ -22,6 +22,7 @@ import { useTheme } from '@/features/shell/data-access/use-theme'
 import { useAuroraVariante } from '@/features/shell/data-access/use-aurora-variante'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { TourTarget } from '@/features/tour/tour-target'
+import { LearnHow } from '@/features/glossary/learn-term'
 import { useI18n } from '@/i18n'
 
 export function SemaforoWatchScreen() {
@@ -77,6 +78,10 @@ export function SemaforoWatchScreen() {
   return (
     <ShellUiPage>
       <BrandHeader subtitle={t.watch.subtitle} title={t.watch.title} />
+      <View className="-mt-2 flex-row flex-wrap gap-x-2">
+        <LearnHow id="feature_watch" />
+        <LearnHow id="feature_follow_wallet" label={t.glossary.followWalletLesson} />
+      </View>
 
       <TourTarget className="gap-3 rounded-2xl border border-linea bg-tarjeta p-4" id="watch-check-now">
         {/* Badge on its own line, button full width: side by side it left the card with big fonts. */}

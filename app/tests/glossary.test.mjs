@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
-import { accionesDe, buscarRespuesta, entradaPorId, KB } from '../src/features/assistant/gecko-kb.mjs'
+import { accionesDe, buscarRespuesta, entradaPorId, KB, sugerenciasPara } from '../src/features/assistant/gecko-kb.mjs'
 import { GLOSARIO, leccion } from '../src/features/glossary/glossary-data.mjs'
 
 const REQUIRED = [
@@ -18,6 +18,13 @@ const REQUIRED = [
   'market_age',
   'sell_pressure',
   'onchain_memo',
+  'token_2022',
+  'feature_book_lessons',
+  'feature_research',
+  'feature_watch',
+  'feature_follow_wallet',
+  'feature_my_rules',
+  'feature_prepare_sale',
 ]
 const TEXT_FIELDS = ['term', 'summary', 'how', 'why', 'redFlag']
 const ADVICE = /\b(buy now|sell now|you should (buy|sell)|guaranteed|garantizad[oa]|compra ya|vende ya|to the moon)\b/i
@@ -49,7 +56,13 @@ describe('Tap-to-Learn glossary', () => {
       assert.ok(!/CoinGecko/.test(txt), `${g.id} spells CoinGecko`)
       assert.ok(!ADVICE.test(txt), `${g.id} gives advice`)
       assert.ok(g.url === null || /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\/\S+$/.test(g.url), `${g.id} url`)
-      if (g.url) assert.match(g.url, /^https:\/\/(www|support)\.coingecko\.com\//, `${g.id} links outside Coingecko`)
+      // Closed list of sources: Coingecko learn pages, and Solana's official docs for what Coingecko does not teach.
+      if (g.url)
+        assert.match(
+          g.url,
+          /^https:\/\/((www|support)\.coingecko\.com|solana\.com\/docs)\//,
+          `${g.id} links outside the allowed sources`,
+        )
     }
   })
 
@@ -77,9 +90,39 @@ describe('Tap-to-Learn glossary', () => {
 })
 
 describe('research agent topics', () => {
+  it('feature lessons and Token-2022 answer typed questions (EN and ES)', () => {
+    const casos = [
+      ['what is token-2022', 'token_2022'],
+      ['que es un delegado permanente', 'token_2022'],
+      ['what is a transfer fee', 'token_2022'],
+      ['research this token', 'feature_research'],
+      ['que hace investigar', 'feature_research'],
+      ['follow wallet', 'feature_follow_wallet'],
+      ['seguir cartera', 'feature_follow_wallet'],
+      ['what is prepare sale', 'feature_prepare_sale'],
+      ['preparar venta', 'feature_prepare_sale'],
+      ['what is the book icon', 'feature_book_lessons'],
+    ]
+    for (const [q, id] of casos) assert.equal(buscarRespuesta(q)?.leccion, id, q)
+  })
+
+  it('feature lessons ask «How does … work?», never «What is Watch?» (QA 2 2026-12-14)', () => {
+    for (const g of GLOSARIO.filter((x) => x.id.startsWith('feature_'))) {
+      assert.ok(g.ask?.en && g.ask?.es, `${g.id} needs ask`)
+      assert.match(g.ask.en, /^How (does|do) /, g.id)
+      assert.match(g.ask.es, /^¿Cómo funcionan? /, g.id)
+      assert.deepEqual(entradaPorId(`g-${g.id}`).q, g.ask)
+    }
+  })
+
+  it('every suggested question exists, on every screen', () => {
+    for (const ruta of ['/', '/proyecto/x', '/rules', '/watch', '/carteras', '/cartera/x', '/vender/x', '/settings'])
+      for (const id of sugerenciasPara(ruta)) assert.ok(entradaPorId(id), `${ruta}: missing ${id}`)
+  })
+
   it('every topic the server research recommends exists in the Gecko base', async () => {
     const { TEMA_DE_AREA, TEMAS_FIJOS } = await import('../../web/core/investigar.mjs')
-    for (const id of [...Object.values(TEMA_DE_AREA), ...TEMAS_FIJOS])
+    for (const id of [...Object.values(TEMA_DE_AREA), ...TEMAS_FIJOS, 'g-token_2022'])
       assert.ok(entradaPorId(id), `missing KB topic ${id}`)
   })
 })

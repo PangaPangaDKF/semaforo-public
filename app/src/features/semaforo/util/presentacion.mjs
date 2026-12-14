@@ -126,3 +126,52 @@ export function parteCompras(compras, ventas) {
   if (b == null || s == null || b < 0 || s < 0 || b + s === 0) return null
   return b / (b + s)
 }
+
+const COLOR_GRUPO = { verde: 'ok', green: 'ok', amarillo: 'ojo', yellow: 'ojo', rojo: 'salir', red: 'salir' }
+
+/**
+ * How many of the evaluated areas are OK / watch / danger / no data (Gemini clarity pass 2026-12-14: «4 of 6 checks
+ * OK» instead of an opaque «69/100» that a cap keeps at 69 or 39). Anything that is not a known colour counts as
+ * no data, never as OK.
+ * @param {Array<{ color?: unknown }> | null | undefined} areas
+ * @returns {{ ok: number, ojo: number, salir: number, gris: number, total: number }}
+ */
+export function conteoAreas(areas) {
+  const c = { gris: 0, ojo: 0, ok: 0, salir: 0, total: 0 }
+  for (const a of Array.isArray(areas) ? areas : []) {
+    const g = COLOR_GRUPO[String(a?.color ?? '').toLowerCase()] ?? 'gris'
+    c[g] += 1
+    c.total += 1
+  }
+  return c
+}
+
+/**
+ * Why the overall colour is what it is, in one line (the app maps `tipo` to its text). null for green.
+ * Order: a red rug-pull warning, red areas, a GT Score under the user's minimum (caps at yellow), yellow areas,
+ * grey (not enough data).
+ * @param {{ global?: unknown, areas?: Array<{ color?: unknown, titulo?: unknown }>, rugRojo?: boolean, gtBajo?: boolean }} p
+ * @returns {{ tipo: 'rug' | 'rojo' | 'gt' | 'amarillo' | 'gris', n: number, nombres: string[] } | null}
+ */
+export function motivoVeredicto({ areas = [], global, gtBajo = false, rugRojo = false } = {}) {
+  const g = COLOR_GRUPO[String(global ?? '').toLowerCase()] ?? 'gris'
+  const lista = Array.isArray(areas) ? areas : []
+  const de = (grupo) =>
+    lista.filter((a) => COLOR_GRUPO[String(a?.color ?? '').toLowerCase()] === grupo).map((a) => String(a?.titulo ?? ''))
+  if (g === 'ok') return null
+  if (g === 'salir') {
+    if (rugRojo) return { n: 1, nombres: [], tipo: 'rug' }
+    const rojas = de('salir')
+    return { n: rojas.length, nombres: rojas.slice(0, 2), tipo: 'rojo' }
+  }
+  if (g === 'ojo') {
+    if (gtBajo && de('ojo').length === 0) return { n: 0, nombres: [], tipo: 'gt' }
+    const amarillas = de('ojo')
+    return {
+      n: amarillas.length,
+      nombres: amarillas.slice(0, 2),
+      tipo: gtBajo && amarillas.length === 0 ? 'gt' : 'amarillo',
+    }
+  }
+  return { n: 0, nombres: [], tipo: 'gris' }
+}

@@ -10,3 +10,16 @@ export function formatImpacto(pct: unknown): string
 export function nivelImpacto(pct: unknown): 'rojo' | 'amarillo' | null
 export function usdCompacto(valor: unknown): string | null
 export function parteCompras(compras: unknown, ventas: unknown): number | null
+export function conteoAreas(areas: { color?: unknown }[] | null | undefined): {
+  ok: number
+  ojo: number
+  salir: number
+  gris: number
+  total: number
+}
+export function motivoVeredicto(p: {
+  global?: unknown
+  areas?: { color?: unknown; titulo?: unknown }[]
+  rugRojo?: boolean
+  gtBajo?: boolean
+}): { tipo: 'rug' | 'rojo' | 'gt' | 'amarillo' | 'gris'; n: number; nombres: string[] } | null

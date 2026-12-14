@@ -29,7 +29,7 @@ import { useAuroraVariante } from '@/features/shell/data-access/use-aurora-varia
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { TourTarget } from '@/features/tour/tour-target'
 import { useI18n } from '@/i18n'
-import { LearnTerm } from '@/features/glossary/learn-term'
+import { LearnHow, LearnTerm } from '@/features/glossary/learn-term'
 
 const PROFILE_TABS: readonly RuleProfileId[] = ['prudente', 'normal', 'arriesgado', 'mio']
 
@@ -186,6 +186,7 @@ export function SemaforoRulesScreen() {
   return (
     <ShellUiPage>
       <BrandHeader subtitle={t.rules.subtitle} title={t.rules.title} />
+      <LearnHow className="-mt-2 self-start" id="feature_my_rules" />
 
       <View className="gap-3 rounded-2xl border border-linea bg-tarjeta p-4">
         <Text className="font-titulo-semi text-base text-tinta">{t.rules.profileLabel}</Text>

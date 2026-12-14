@@ -4,6 +4,8 @@
 // It never invents a link: news and guides come from Coingecko /news, X links are searches on x.com (no X key), and
 // the learning list points to topics of the app's own Q&A base (app/src/features/assistant/gecko-kb.mjs).
 
+import { compararAutoridades, enlacesVerificar, leerMint } from './cadena.mjs';
+
 const X_HANDLE = /^[A-Za-z0-9_]{1,15}$/;
 const CASHTAG = /^[A-Za-z][A-Za-z0-9]{1,9}$/;
 
@@ -29,6 +31,12 @@ const T = {
     pasoX: (h) => (h ? `Found its official X account (@${h}) and built live searches for its mentions.` : 'No official X account is listed; built live searches for its mentions.'),
     pasoAprender: 'Picked what to learn first from its verdict under your rules.',
     pasoFallo: 'Coingecko did not answer this step in time.',
+    pasoCadena: (prog, n, mint, freeze, acuerdo) =>
+      `Read the mint account on Solana myself: ${prog === 'token2022' ? 'Token-2022' : prog === 'spl' ? 'SPL Token' : 'another program'}${n ? ` with ${n} extension(s) to check` : ''}; mint authority ${mint ? 'ACTIVE' : 'revoked'}, freeze authority ${freeze ? 'ACTIVE' : 'revoked'}.${acuerdo === 'difiere' ? ' Coingecko says otherwise.' : acuerdo === 'coincide' ? ' Coingecko agrees.' : ''}`,
+    pasoCadenaNo: 'The address is not a token mint on Solana mainnet.',
+    pasoCadenaFallo: 'Could not read the Solana chain this time; the on-chain check is missing.',
+    consejoExtension: 'This token uses Token-2022 powers that can take, lock or tax your tokens: read «On-chain check» before anything else.',
+    consejoDifiere: 'Coingecko and the chain disagree about its authorities: the chain is the source of truth.',
     xCuenta: (h) => `Official account @${h}`,
     xCashtag: (s) => `Live mentions of $${s}`,
     xMint: 'Mentions of its address (copies cannot fake it)',
@@ -49,6 +57,12 @@ const T = {
     pasoX: (h) => (h ? `Encontré su cuenta oficial en X (@${h}) y armé búsquedas en vivo de sus menciones.` : 'No tiene cuenta oficial de X registrada; armé búsquedas en vivo de sus menciones.'),
     pasoAprender: 'Elegí qué aprender primero según su veredicto con tus reglas.',
     pasoFallo: 'Coingecko no respondió este paso a tiempo.',
+    pasoCadena: (prog, n, mint, freeze, acuerdo) =>
+      `Leí yo mismo la cuenta del mint en Solana: ${prog === 'token2022' ? 'Token-2022' : prog === 'spl' ? 'SPL Token' : 'otro programa'}${n ? ` con ${n} extensión(es) para revisar` : ''}; autoridad de mint ${mint ? 'ACTIVA' : 'revocada'}, de freeze ${freeze ? 'ACTIVA' : 'revocada'}.${acuerdo === 'difiere' ? ' Coingecko dice otra cosa.' : acuerdo === 'coincide' ? ' Coingecko coincide.' : ''}`,
+    pasoCadenaNo: 'La dirección no es un mint de token en Solana mainnet.',
+    pasoCadenaFallo: 'No se pudo leer la cadena de Solana esta vez; falta la revisión on-chain.',
+    consejoExtension: 'Este token usa poderes de Token-2022 que pueden quitarte, bloquearte o cobrarte tus tokens: lee «Revisión on-chain» antes que nada.',
+    consejoDifiere: 'Coingecko y la cadena no coinciden sobre sus autoridades: la cadena es la fuente de verdad.',
     xCuenta: (h) => `Cuenta oficial @${h}`,
     xCashtag: (s) => `Menciones en vivo de $${s}`,
     xMint: 'Menciones de su dirección (las copias no pueden falsificarla)',
@@ -144,7 +158,7 @@ export function temasParaAprender({ informe = null, alertaRug = null } = {}) {
  * The whole research report. `fallos` names the steps whose call failed (shown as such, never as «nothing found»).
  * Returns { pasos, historia, noticias, guias, x, aprender, consejos }.
  */
-export function investigacion({ mint, nombre = null, simbolo = null, coin = null, noticias = null, guias = null, informe = null, alertaRug = null, redes = null, historiaDetalle = null, fallos = {}, lang = 'en' }) {
+export function investigacion({ mint, nombre = null, simbolo = null, coin = null, noticias = null, guias = null, informe = null, alertaRug = null, redes = null, historiaDetalle = null, cuentaMint = undefined, infoCg = null, fallos = {}, lang = 'en' }) {
   const t = T[lang === 'es' ? 'es' : 'en'];
   const quien = { nombre: nombre ?? coin?.name ?? null, simbolo: simbolo ?? coin?.symbol ?? null };
   const pasos = [];
@@ -167,6 +181,24 @@ export function investigacion({ mint, nombre = null, simbolo = null, coin = null
     pasos.push({ id: 'ficha', estado: fallos.coin ? 'fallo' : 'vacio', texto: fallos.coin ? t.pasoFallo : t.pasoFichaNo });
   }
 
+  // 1b. The chain itself (contract v10): the mint account read from a Solana RPC, compared with Coingecko.
+  // `cuentaMint` undefined = the check was not run (older callers): no step, no field.
+  let cadena = null;
+  if (cuentaMint !== undefined || fallos.cadena) {
+    if (fallos.cadena) pasos.push({ id: 'cadena', estado: 'fallo', texto: t.pasoCadenaFallo });
+    else {
+      const leida = leerMint(cuentaMint, lang);
+      if (!leida) pasos.push({ id: 'cadena', estado: 'vacio', texto: t.pasoCadenaNo });
+      else {
+        const coincide = compararAutoridades(leida, infoCg);
+        const acuerdo = coincide.mint === 'difiere' || coincide.freeze === 'difiere' ? 'difiere' : coincide.mint === 'coincide' && coincide.freeze === 'coincide' ? 'coincide' : 'sin-dato';
+        cadena = { ...leida, coincide };
+        const revisar = leida.extensiones.filter((e) => e.riesgo !== 'info').length;
+        pasos.push({ id: 'cadena', estado: 'ok', texto: t.pasoCadena(leida.programa, revisar, leida.mintAuthority, leida.freezeAuthority, acuerdo) });
+      }
+    }
+  }
+
   // 2. News, split into «about this token» and «mentions it».
   const listaNoticias = articulos(noticias, quien, 6);
   const sobre = listaNoticias.filter((n) => n.sobreEste).length;
@@ -185,8 +217,12 @@ export function investigacion({ mint, nombre = null, simbolo = null, coin = null
 
   // 5. What to learn first, and plain tips (education only: never buy or sell).
   const aprender = temasParaAprender({ informe, alertaRug });
+  // A risky Token-2022 power goes first in «learn first» (lesson g-token_2022 of the app's glossary).
+  if (cadena && (cadena.riesgoMaximo === 'alto' || cadena.riesgoMaximo === 'medio')) aprender.unshift('g-token_2022');
   pasos.push({ id: 'aprender', estado: 'ok', texto: t.pasoAprender });
   const consejos = [];
+  if (cadena?.riesgoMaximo === 'alto') consejos.push(t.consejoExtension);
+  if (cadena && (cadena.coincide.mint === 'difiere' || cadena.coincide.freeze === 'difiere')) consejos.push(t.consejoDifiere);
   if ((historiaDetalle?.creadorVentas ?? 0) > 0) consejos.push(t.consejoCreador);
   if (alertaRug?.nivel === 'rojo') consejos.push(t.consejoRug);
   if (typeof historiaDetalle?.liquidezUsd === 'number' && historiaDetalle.liquidezUsd < 10_000) consejos.push(t.consejoLiquidez);
@@ -194,5 +230,5 @@ export function investigacion({ mint, nombre = null, simbolo = null, coin = null
   if (listaNoticias.length) consejos.push(t.consejoNoticias);
   consejos.push(t.consejoX);
 
-  return { pasos, historia, noticias: listaNoticias, guias: listaGuias, x, aprender, consejos: consejos.slice(0, 3) };
+  return { pasos, historia, cadena, verificar: enlacesVerificar(mint), noticias: listaNoticias, guias: listaGuias, x, aprender: aprender.slice(0, 3), consejos: consejos.slice(0, 3) };
 }

@@ -7,7 +7,7 @@ import { Pressable, Text, View } from 'react-native'
 import { useCSSVariable } from 'uniwind'
 
 import { openResearch, setAssistantToken } from '@/features/assistant/assistant-store'
-import { LearnTerm } from '@/features/glossary/learn-term'
+import { LearnHow, LearnTerm } from '@/features/glossary/learn-term'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { semaforoApi } from '@/features/semaforo/data-access/api'
 import { useSemaforoRules, useSemaforoWatch } from '@/features/semaforo/data-access/semaforo-store'
@@ -35,6 +35,7 @@ import {
   normalizeTrafficColor,
   shortAddress,
 } from '@/features/semaforo/util/formatters'
+import { conteoAreas, motivoVeredicto } from '@/features/semaforo/util/presentacion'
 import { resolveApiPerfil } from '@/features/semaforo/util/rules'
 import { prepararQueMide, prepararSegundaOpinion, type QueMidePreparado } from '@/features/semaforo/util/semaforo-v5'
 import { prepararMemecoin, prepararPorQueFalta } from '@/features/semaforo/util/semaforo-v6'
@@ -149,6 +150,29 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
     })
     return () => setAssistantToken(null)
   }, [informe, segundaOpinion?.bajoTuMinimo, data?.simbolo, data?.nombre, data?.alertaRug?.nivel, data?.mint])
+  // «4 of 6 checks OK» replaces the opaque «69/100» (a cap keeps that number at 69 or 39); the bar stays.
+  const conteo = conteoAreas(informe?.areas)
+  const motivo = informe
+    ? motivoVeredicto({
+        areas: informe.areas ?? [],
+        global: informe.global,
+        gtBajo: Boolean(segundaOpinion?.bajoTuMinimo),
+        rugRojo: data?.alertaRug?.nivel === 'rojo',
+      })
+    : null
+  const motivoTexto = !motivo
+    ? null
+    : motivo.tipo === 'rug'
+      ? t.project.flagRug
+      : motivo.tipo === 'rojo'
+        ? motivo.nombres.length
+          ? t.project.flagRed.replace('{areas}', motivo.nombres.join(', '))
+          : t.project.flagRedRules
+        : motivo.tipo === 'gt'
+          ? t.project.flagGt
+          : motivo.tipo === 'amarillo'
+            ? t.project.flagYellow.replace('{n}', String(motivo.n)).replace('{areas}', motivo.nombres.join(', '))
+            : t.project.flagGrey
   const memecoin = prepararMemecoin(data?.informe?.memecoin)
   const previousHealth = watch.projects.find((p) => p.mint === mint.trim())?.salud ?? null
   const isRejudging = projectQuery.isPlaceholderData && projectQuery.isFetching
@@ -230,6 +254,7 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
   const sellAction = data ? (
     <View className="gap-1">
       <SignatureButton icon="swap-horizontal-outline" label={t.project.sellBtn} onPress={() => router.push(sellHref)} />
+      <LearnHow id="feature_prepare_sale" />
       {isMainnet ? null : (
         <Text className="text-center font-texto text-xs text-tinta-suave">{t.sell.devnetSimBadge}</Text>
       )}
@@ -249,12 +274,7 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
           <Text className="font-texto text-sm text-tinta">{t.project.alertBannerBody}</Text>
           {previousHealth !== null && salud !== null && previousHealth !== salud ? (
             <View className="gap-1">
-              <View className="flex-row items-center gap-2">
-                <Text className="font-texto text-[11px] text-tinta-suave">{t.project.healthBefore}</Text>
-                <Text className="font-texto-semi text-[11px] text-tinta-media tabular-nums">
-                  {Math.round(previousHealth)} → {Math.round(salud)}
-                </Text>
-              </View>
+              <Text className="font-texto text-[11px] text-tinta-suave">{t.project.healthBefore}</Text>
               <HealthBar color={globalColor} value={previousHealth} />
             </View>
           ) : null}
@@ -308,12 +328,38 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
             <View className="flex-row items-center gap-2">
               <Heart color={verdictColor} size={22} weight="fill" />
               <Text className="flex-1 font-texto-semi text-sm text-tinta">{t.project.healthTitle}</Text>
-              <Text className="font-titulo text-[26px] leading-none text-tinta tabular-nums">
-                {salud !== null ? Math.round(salud) : '--'}
-                <Text className="font-texto text-[13px] text-tinta-suave">/100</Text>
+              <Text
+                accessibilityLabel={
+                  conteo.total
+                    ? t.project.checksOk.replace('{ok}', String(conteo.ok)).replace('{total}', String(conteo.total))
+                    : t.common.noData
+                }
+                className="font-titulo text-[26px] leading-none text-tinta tabular-nums"
+                maxFontSizeMultiplier={1.4}
+              >
+                {conteo.total ? conteo.ok : '--'}
+                <Text className="font-texto text-[13px] text-tinta-suave">
+                  {conteo.total ? t.project.checksSuffix.replace('{total}', String(conteo.total)) : ''}
+                </Text>
               </Text>
             </View>
             <HealthBar accessibilityLabel={t.project.healthTitle} color={globalColor} size="lg" value={salud} />
+            {conteo.total ? (
+              <Text className="font-texto text-xs text-tinta-media" maxFontSizeMultiplier={1.4}>
+                {t.project.checksOk.replace('{ok}', String(conteo.ok)).replace('{total}', String(conteo.total))}
+                {conteo.ojo + conteo.salir + conteo.gris > 0
+                  ? ` · ${t.project.checksBreakdown
+                      .replace('{ojo}', String(conteo.ojo))
+                      .replace('{salir}', String(conteo.salir))
+                      .replace('{gris}', String(conteo.gris))}`
+                  : ''}
+              </Text>
+            ) : null}
+            {motivoTexto ? (
+              <Text className="font-texto-semi text-xs text-tinta" maxFontSizeMultiplier={1.4}>
+                {motivoTexto}
+              </Text>
+            ) : null}
             <View className="flex-row flex-wrap items-center gap-2">
               <VerdictBadge color={globalColor} size="sm" />
               {memecoin?.es === true ? (
@@ -333,6 +379,7 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
               ) : null}
             </View>
             <DataButton icon="search-outline" label={t.research.button} onPress={openResearch} />
+            <LearnHow className="-mt-1" id="feature_research" />
             <TourTarget id="project-profile">
               <ProfileSwitcher />
             </TourTarget>
@@ -341,14 +388,11 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
             ) : profileDelta ? (
               <View className="flex-row flex-wrap items-center gap-1.5 rounded-xl bg-tarjeta-alta px-2.5 py-1.5">
                 <Text className="font-texto text-[11px] text-tinta-media">
-                  {t.profiles[profileDelta.fromProfile as keyof typeof t.profiles] ?? profileDelta.fromProfile}{' '}
-                  {profileDelta.fromSalud !== null ? Math.round(profileDelta.fromSalud) : '--'}
+                  {t.profiles[profileDelta.fromProfile as keyof typeof t.profiles] ?? profileDelta.fromProfile}
                 </Text>
                 <VerdictBadge color={profileDelta.fromColor} size="sm" />
                 <Text className="font-texto text-[11px] text-tinta-suave">→</Text>
-                <Text className="font-texto-semi text-[11px] text-tinta">
-                  {profileLabel} {salud !== null ? Math.round(salud) : '--'}
-                </Text>
+                <Text className="font-texto-semi text-[11px] text-tinta">{profileLabel}</Text>
                 <VerdictBadge color={globalColor} size="sm" />
               </View>
             ) : null}
@@ -498,6 +542,7 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
               label={isWatched ? t.project.watchingBtn : t.project.watchBtn}
               onPress={handleToggleWatchProject}
             />
+            <LearnHow className="-mt-2" id="feature_watch" />
             {fromAlert ? null : sellAction}
           </TourTarget>
 

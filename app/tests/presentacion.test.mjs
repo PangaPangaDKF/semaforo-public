@@ -8,6 +8,8 @@ import {
   formatCantidad,
   formatImpacto,
   inicialesToken,
+  conteoAreas,
+  motivoVeredicto,
   nivelImpacto,
   parteCompras,
   resolverPreferenciaIdioma,
@@ -121,5 +123,42 @@ describe('dense search rows', () => {
     assert.equal(parteCompras(1302, 1310), 1302 / 2612)
     assert.equal(parteCompras(0, 0), null)
     assert.equal(parteCompras(null, 3), null)
+  })
+})
+
+describe('«X of 6 checks OK» instead of /100 (Gemini clarity pass 2026-12-14)', () => {
+  const A = (...colores) => colores.map((color, i) => ({ color, titulo: `A${i}` }))
+  it('counts each colour; unknown colours are no data, never OK', () => {
+    assert.deepEqual(conteoAreas(A('verde', 'verde', 'verde', 'verde', 'amarillo', 'rojo')), {
+      gris: 0,
+      ojo: 1,
+      ok: 4,
+      salir: 1,
+      total: 6,
+    })
+    assert.deepEqual(conteoAreas(A('verde', 'verde', 'verde', 'verde', 'verde', 'verde')).ok, 6)
+    assert.deepEqual(conteoAreas(A('rojo', 'rojo', 'gris', 'gris', 'amarillo', 'rojo')).ok, 0)
+    assert.deepEqual(conteoAreas(A('gris', null, 'raro', 'verde')), { gris: 3, ojo: 0, ok: 1, salir: 0, total: 4 })
+    assert.deepEqual(conteoAreas(null), { gris: 0, ojo: 0, ok: 0, salir: 0, total: 0 })
+  })
+  it('explains why: rug first, then red areas, GT cap, yellow areas, grey; nothing for green', () => {
+    assert.equal(motivoVeredicto({ areas: A('verde'), global: 'verde' }), null)
+    assert.deepEqual(motivoVeredicto({ areas: A('rojo', 'verde'), global: 'rojo', rugRojo: true }).tipo, 'rug')
+    assert.deepEqual(motivoVeredicto({ areas: A('rojo', 'amarillo', 'rojo', 'rojo'), global: 'rojo' }), {
+      n: 3,
+      nombres: ['A0', 'A2'],
+      tipo: 'rojo',
+    })
+    assert.deepEqual(motivoVeredicto({ areas: A('verde', 'verde'), global: 'amarillo', gtBajo: true }), {
+      n: 0,
+      nombres: [],
+      tipo: 'gt',
+    })
+    assert.deepEqual(
+      motivoVeredicto({ areas: A('amarillo', 'verde'), global: 'amarillo', gtBajo: true }).tipo,
+      'amarillo',
+    )
+    assert.deepEqual(motivoVeredicto({ areas: A('gris', 'gris'), global: 'gris' }).tipo, 'gris')
+    assert.deepEqual(motivoVeredicto({}).tipo, 'gris')
   })
 })

@@ -4,7 +4,8 @@ import type { ReactNode } from 'react'
 import { ActivityIndicator, Alert, Linking, Pressable, Text, View } from 'react-native'
 
 import { entradaPorId, type GeckoKbEntry } from '@/features/assistant/gecko-kb'
-import { semaforoApi, type InvestigarArticulo } from '@/features/semaforo/data-access/api'
+import { LearnTerm } from '@/features/glossary/learn-term'
+import { semaforoApi, type InvestigarArticulo, type InvestigarCadena } from '@/features/semaforo/data-access/api'
 import { useSemaforoRules } from '@/features/semaforo/data-access/semaforo-store'
 import { resolveApiPerfil } from '@/features/semaforo/util/rules'
 import { useTheme } from '@/features/shell/data-access/use-theme'
@@ -47,7 +48,7 @@ export function GeckoResearch({ mint, onAsk }: { mint: string; onAsk: (entrada: 
             {t.research.working}
           </Text>
         </View>
-        {[t.research.plan1, t.research.plan2, t.research.plan3, t.research.plan4].map((p) => (
+        {[t.research.plan1, t.research.planChain, t.research.plan2, t.research.plan3, t.research.plan4].map((p) => (
           <Text className="pl-7 font-texto text-[13px] text-tinta-media" key={p} maxFontSizeMultiplier={MAX_FONT}>
             {p}
           </Text>
@@ -98,6 +99,8 @@ export function GeckoResearch({ mint, onAsk }: { mint: string; onAsk: (entrada: 
           </View>
         ))}
       </Bloque>
+
+      {d.cadena ? <BloqueCadena cadena={d.cadena} /> : null}
 
       {h && (h.descripcion || h.categorias.length > 0 || h.maximoFecha) ? (
         <Bloque titulo={t.research.storyTitle}>
@@ -173,6 +176,25 @@ export function GeckoResearch({ mint, onAsk }: { mint: string; onAsk: (entrada: 
         </Bloque>
       ) : null}
 
+      {d.verificar && d.verificar.length > 0 ? (
+        <Bloque titulo={t.research.verifyTitle}>
+          <View className="flex-row flex-wrap gap-1.5">
+            {d.verificar.map((v) => (
+              <Pressable
+                accessibilityRole="link"
+                className="min-h-9 justify-center rounded-xl border border-linea-fuerte bg-tarjeta px-3"
+                key={v.id}
+                onPress={() => abrir(v.url)}
+              >
+                <Text className="font-texto-semi text-xs text-tinta" maxFontSizeMultiplier={MAX_FONT}>
+                  {v.etiqueta} ↗
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </Bloque>
+      ) : null}
+
       {aprender.length > 0 ? (
         <Bloque titulo={t.research.learnTitle}>
           <View className="flex-row flex-wrap gap-1.5">
@@ -205,6 +227,92 @@ export function GeckoResearch({ mint, onAsk }: { mint: string; onAsk: (entrada: 
       <Text className="font-texto text-[10.5px] text-tinta-suave" maxFontSizeMultiplier={1.2}>
         {t.research.source}
       </Text>
+    </View>
+  )
+}
+
+const RIESGO_CLASES = {
+  alto: { chip: 'bg-veredicto-salir-suave', word: 'text-veredicto-salir' },
+  info: { chip: 'bg-veredicto-gris-suave', word: 'text-veredicto-gris' },
+  medio: { chip: 'bg-veredicto-ojo-suave', word: 'text-veredicto-ojo' },
+} as const
+
+/** Contract v10: what the Gecko read on the Solana chain itself (word + colour, never colour alone). */
+function BloqueCadena({ cadena }: { cadena: InvestigarCadena }) {
+  const { t } = useI18n()
+  const programa =
+    cadena.programa === 'token2022'
+      ? t.research.program2022
+      : cadena.programa === 'spl'
+        ? t.research.programSpl
+        : t.research.programOther
+  const acuerdo = (c: 'coincide' | 'difiere' | 'sin-dato') =>
+    c === 'coincide' ? t.research.cgAgrees : c === 'difiere' ? t.research.cgDiffers : t.research.cgUnknown
+  const fila = (etiqueta: string, valor: string, nota: string | null, alerta: boolean) => (
+    <View className="flex-row flex-wrap items-baseline justify-between gap-x-2" key={etiqueta}>
+      <Text className="min-w-0 flex-1 font-texto text-[13px] text-tinta-media" maxFontSizeMultiplier={MAX_FONT}>
+        {etiqueta}
+      </Text>
+      <Text
+        className={`shrink-0 font-texto-semi text-[13px] ${alerta ? 'text-veredicto-ojo' : 'text-tinta'}`}
+        maxFontSizeMultiplier={MAX_FONT}
+      >
+        {valor}
+        {nota ? <Text className="font-texto text-[11.5px] text-tinta-suave"> · {nota}</Text> : null}
+      </Text>
+    </View>
+  )
+  return (
+    <View className="gap-2 rounded-2xl border border-linea bg-tarjeta p-3">
+      <LearnTerm id="token_2022">
+        <Text className="font-titulo-semi text-[15px] text-tinta" maxFontSizeMultiplier={MAX_FONT}>
+          {t.research.chainTitle}
+        </Text>
+      </LearnTerm>
+      <Text className="font-texto text-[11.5px] text-tinta-suave" maxFontSizeMultiplier={MAX_FONT}>
+        {t.research.chainHint}
+      </Text>
+      {fila(t.research.program, programa, null, false)}
+      {fila(
+        t.research.mintAuth,
+        cadena.mintAuthority ? t.research.active : t.research.revoked,
+        acuerdo(cadena.coincide.mint),
+        cadena.mintAuthority || cadena.coincide.mint === 'difiere',
+      )}
+      {fila(
+        t.research.freezeAuth,
+        cadena.freezeAuthority ? t.research.active : t.research.revoked,
+        acuerdo(cadena.coincide.freeze),
+        cadena.freezeAuthority || cadena.coincide.freeze === 'difiere',
+      )}
+      {cadena.extensiones.length === 0 ? (
+        <Text className="font-texto text-[13px] text-tinta-media" maxFontSizeMultiplier={MAX_FONT}>
+          {t.research.noRiskyPowers}
+        </Text>
+      ) : (
+        cadena.extensiones.map((e) => (
+          <View className="flex-row items-start gap-2" key={e.id}>
+            <View className={`mt-0.5 rounded-full px-2 py-0.5 ${RIESGO_CLASES[e.riesgo].chip}`}>
+              <Text
+                className={`font-texto-semi text-[10.5px] ${RIESGO_CLASES[e.riesgo].word}`}
+                maxFontSizeMultiplier={MAX_FONT}
+              >
+                {e.riesgo === 'alto'
+                  ? t.research.riskHigh
+                  : e.riesgo === 'medio'
+                    ? t.research.riskMid
+                    : t.research.riskInfo}
+              </Text>
+            </View>
+            <Text
+              className="min-w-0 flex-1 font-texto text-[13px] leading-[18px] text-tinta"
+              maxFontSizeMultiplier={MAX_FONT}
+            >
+              {e.texto}
+            </Text>
+          </View>
+        ))
+      )}
     </View>
   )
 }

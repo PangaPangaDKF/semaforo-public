@@ -8,6 +8,7 @@ import Svg, { Path, Rect } from 'react-native-svg'
 import { useCSSVariable } from 'uniwind'
 
 import { GeckoMascot } from '@/features/tour/gecko-mascot'
+import { posicionBurbuja } from '@/features/tour/tour-layout'
 import {
   $targetsVersion,
   $tour,
@@ -28,6 +29,8 @@ const CARD_GAP = 14
 const CARD_GUESS = 320
 /** How long a step waits for its target (the token page loads Coingecko data first); then the card shows centred. */
 const WAIT_TARGET_MS = 2500
+/** Smallest bubble that still shows the title, two lines of text and the buttons. */
+const MIN_SQUEEZE = 190
 
 /** Dark layer with a rounded hole: one path, even-odd fill (no mask, works the same on Android and iOS). */
 function holePath(w: number, h: number, r: TourRect | null): string {
@@ -62,9 +65,12 @@ export function TourOverlay() {
   const [accent] = useCSSVariable(['--color-dato-fuerte']) as (string | undefined)[]
   const [measure, setMeasure] = useState<{ key: string; rect: TourRect | null } | null>(null)
   const insets = useSafeAreaInsets()
-  const [cardHeight, setCardHeight] = useState(CARD_GUESS)
+  // Natural height of THIS step's bubble (only grows): when the bubble is squeezed to fit, its smaller measured height
+  // must not be taken as natural, or it would grow back over the lit piece and loop.
+  const [cardSize, setCardSize] = useState<{ h: number; step: number }>({ h: CARD_GUESS, step: -1 })
 
   const step = TOUR_STEPS[tour.index]
+  const cardHeight = cardSize.step === tour.index ? cardSize.h : CARD_GUESS
   const copy = t.tour.steps[step.id]
   const isFirst = tour.index === 0
   const isLast = tour.index === TOUR_STEPS.length - 1
@@ -186,18 +192,20 @@ export function TourOverlay() {
 
   if (!tour.active) return null
 
-  // The bubble goes where it fits (below or above the lit piece), never under the status or navigation bar; if it
-  // fits nowhere it is pinned to the safe edge and may cover part of the piece, but its buttons stay on screen.
   const safeTop = Math.max(insets.top, 16) + 12
   const safeBottom = Math.max(insets.bottom, 16) + 12
-  const spaceAbove = rect ? rect.y - PAD - CARD_GAP - safeTop : 0
-  const spaceBelow = rect ? H - (rect.y + rect.height + PAD + CARD_GAP) - safeBottom : H
-  const below = !rect || spaceBelow >= cardHeight || spaceBelow >= spaceAbove
-  const cardPos = !rect
-    ? { top: Math.max(safeTop, (H - cardHeight) / 2) }
-    : below
-      ? { top: Math.max(safeTop, Math.min(rect.y + rect.height + PAD + CARD_GAP, H - cardHeight - safeBottom)) }
-      : { bottom: Math.max(safeBottom, Math.min(H - rect.y + PAD + CARD_GAP, H - cardHeight - safeTop)) }
+  const pos = posicionBurbuja({
+    cardHeight,
+    gap: CARD_GAP,
+    H,
+    minSqueeze: MIN_SQUEEZE,
+    pad: PAD,
+    rect,
+    safeBottom,
+    safeTop,
+  })
+  const { below, squeeze } = pos
+  const cardPos = pos.top !== undefined ? { top: pos.top } : { bottom: pos.bottom }
 
   return (
     <Modal
@@ -238,9 +246,16 @@ export function TourOverlay() {
             key={tour.index}
             onLayout={(e) => {
               const h = Math.ceil(e.nativeEvent.layout.height)
-              if (h > 0 && Math.abs(h - cardHeight) > 2) setCardHeight(h)
+              const stepNow = tour.index
+              setCardSize((prev) =>
+                prev.step !== stepNow
+                  ? { h, step: stepNow }
+                  : !squeeze && Math.abs(h - prev.h) > 2
+                    ? { h, step: stepNow }
+                    : prev,
+              )
             }}
-            style={[{ left: 14, maxHeight: H - safeTop - safeBottom, position: 'absolute', right: 14 }, cardPos]}
+            style={[{ left: 14, maxHeight: pos.maxHeight, position: 'absolute', right: 14 }, cardPos]}
           >
             <Pressable
               accessibilityRole="summary"

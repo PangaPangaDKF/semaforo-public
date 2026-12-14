@@ -193,6 +193,19 @@ reported as «nothing found»; `sobreEste` = the headline names the token (round
   < $50,000 yellow, else green; no credible pool = grey (never green). `impactoPct` = estimated price move of a $500
   sale in a simple 50/50 pool (concentrated pools differ). Education only: it does not change the verdict.
 
+**v10 — the Gecko reads the chain (owner 2026-12-14: «usa también herramientas de Solana»; additive).**
+`POST /api/investigar` adds a step `{ id: "cadena" }` right after `ficha`: the server reads the mint account itself with
+Solana RPC `getAccountInfo(mint, {encoding:"jsonParsed"})` (`SOLANA_RPC_URL` if set and https, else the public mainnet
+endpoint; 6 s timeout; cached 10 min per mint) and compares it with Coingecko (`web/core/cadena.mjs`). New fields:
+`cadena: null | { programa: "spl"|"token2022"|"otro", mintAuthority, freezeAuthority (booleans from the chain),
+suministro, decimales, extensiones: [{ id, riesgo: "alto"|"medio"|"info", texto }], riesgoMaximo,
+coincide: { mint, freeze: "coincide"|"difiere"|"sin-dato" } }` and `verificar: [{ id: "solscan"|"explorer", etiqueta,
+url }]`. Token-2022 risk: high = permanent delegate, a real transfer fee, an active transfer hook, non-transferable,
+accounts frozen by default, paused; medium = fee/hook that an authority can switch on, mint close authority,
+pausable, scaled UI amount; metadata extensions are not shown. A risky extension puts `g-token_2022` first in
+`aprender`. RPC failure = step `fallo`. Education only: the verdict does not use the chain yet. PROVEN live
+2026-12-14: JUP = SPL, no authorities; PYUSD = Token-2022 with a permanent delegate.
+
 Profile numbers (custom profile; same keys as the server's `PERFILES`): `top10Rojo, top10Amarillo, liquidezRoja,
 liquidezAmarilla, edadMinDias, devMaxPct, gtMin, ventaMaxPct` (each validated: a number within a sane range, else 400).
 

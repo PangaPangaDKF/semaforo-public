@@ -275,10 +275,10 @@ export const KB = [
   {
     id: 'salud',
     feature: 'verdict',
-    q: { en: 'What is the health score?', es: '¿Qué es la nota de salud?' },
+    q: { en: 'What is Token health?', es: '¿Qué es la salud del token?' },
     a: {
-      en: 'It is a 0–100 score from the areas that have data. It can never be more than 30 points above the worst area, and it stays inside the band of the colour: green 70–100, yellow 40–69, red 0–39.',
-      es: 'Es una nota de 0 a 100 hecha con las áreas que tienen datos. Nunca puede pasar 30 puntos por encima del área peor, y se queda dentro de la franja del color: verde 70–100, amarillo 40–69, rojo 0–39.',
+      en: 'The number says how many of the 6 checks are OK under your rules, and the line below says why the colour is what it is. The bar fills with the areas that have data, but it never goes past the band of the worst area: one red area keeps the token red.',
+      es: 'El número dice cuántas de las 6 áreas están OK con tus reglas, y la línea de abajo dice por qué el color es el que es. La barra se llena con las áreas que tienen datos, pero nunca pasa la franja del área peor: un área roja deja al token en rojo.',
     },
     kw: ['salud', 'health', 'nota', 'score', 'puntos', 'points', 'numero', '100', 'barra', 'bar'],
     acciones: ['abrir_ejemplo'],
@@ -831,23 +831,22 @@ for (const g of GLOSARIO) {
     id: `g-${g.id}`,
     feature: 'glossary',
     leccion: g.id,
-    q: { en: `What is ${g.term.en}?`, es: `¿Qué es ${g.term.es}?` },
+    q: g.ask ?? { en: `What is ${g.term.en}?`, es: `¿Qué es ${g.term.es}?` },
     a: { en: `${g.summary.en} ${g.why.en}`, es: `${g.summary.es} ${g.why.es}` },
     // «what is X» / «qué es X» beats the generic «what is Gecko Learn» answer (a phrase scores 3, a word 2).
     kw: [
       ...g.kw,
-      ...g.kw
-        .slice(0, 3)
-        .flatMap((k) => [
-          `what is ${k}`,
-          `what is a ${k}`,
-          `what is an ${k}`,
-          `que es ${k}`,
-          `que es el ${k}`,
-          `que es la ${k}`,
-          `que es un ${k}`,
-          `que es una ${k}`,
-        ]),
+      ...g.kw.flatMap((k) => [
+        `what is ${k}`,
+        `what is the ${k}`,
+        `what is a ${k}`,
+        `what is an ${k}`,
+        `que es ${k}`,
+        `que es el ${k}`,
+        `que es la ${k}`,
+        `que es un ${k}`,
+        `que es una ${k}`,
+      ]),
     ],
     acciones: ['abrir_ejemplo'],
   })
@@ -930,14 +929,25 @@ export function accionesDe(entrada, lang) {
 export function sugerenciasPara(ruta) {
   const r = String(ruta ?? '')
   if (r.startsWith('/proyecto/'))
-    return ['por-que-color', 'liquidez', 'seguir-creador', 'que-mide', 'gt-score', 'rugpull', 'consejo']
-  if (r.startsWith('/rules')) return ['mis-reglas', 'perfiles', 'regla-numeros', 'gt-score', 'memo']
-  if (r.startsWith('/watch')) return ['avisos', 'vigilar', 'seguir-cartera', 'vender', 'gratis']
+    return [
+      'por-que-color',
+      'g-feature_research',
+      'liquidez',
+      'seguir-creador',
+      'que-mide',
+      'g-token_2022',
+      'rugpull',
+      'consejo',
+    ]
+  if (r.startsWith('/rules'))
+    return ['g-feature_my_rules', 'mis-reglas', 'perfiles', 'regla-numeros', 'gt-score', 'memo']
+  if (r.startsWith('/watch'))
+    return ['avisos', 'g-feature_watch', 'g-feature_follow_wallet', 'g-feature_prepare_sale', 'gratis']
   if (r.startsWith('/carteras') || r.startsWith('/cartera/'))
     return ['seguir-cartera', 'seguir-seguro', 'mayores', 'ver-cartera']
-  if (r.startsWith('/vender/')) return ['vender', 'billetera', 'devnet']
+  if (r.startsWith('/vender/')) return ['g-feature_prepare_sale', 'vender', 'g-slippage', 'billetera', 'devnet']
   if (r.startsWith('/settings')) return ['ajustes', 'billetera', 'devnet', 'privacidad', 'recorrido']
-  return ['que-es', 'empezar', 'buscar', 'colores', 'mis-reglas', 'consejo']
+  return ['que-es', 'empezar', 'buscar', 'colores', 'g-feature_book_lessons', 'mis-reglas', 'consejo']
 }
 
 /** Every route an answer can open (for the whitelist check). */
@@ -959,10 +969,17 @@ export function resumenToken(ctx, lang) {
   const es = lang === 'es'
   const tono = TONO[ctx?.global] ?? 'gris'
   const nombre = ctx?.nombre || (es ? 'Este token' : 'This token')
-  const salud = typeof ctx?.salud === 'number' ? ctx.salud : null
   const malas = (ctx?.areas ?? []).filter((a) => a.color === 'rojo').map((a) => a.titulo)
   const ojo = (ctx?.areas ?? []).filter((a) => a.color === 'amarillo').map((a) => a.titulo)
   const lista = (xs) => xs.slice(0, 3).join(', ')
+  // «4 of 6 checks OK», the same count the Token health header shows (never the opaque «/100», QA 2 2026-12-14).
+  const areasCtx = Array.isArray(ctx?.areas) ? ctx.areas : []
+  const okN = areasCtx.filter((a) => TONO[String(a?.color ?? '').toLowerCase()] === 'ok').length
+  const cuenta = areasCtx.length
+    ? es
+      ? `${okN} de ${areasCtx.length} áreas OK`
+      : `${okN} of ${areasCtx.length} checks OK`
+    : null
   let texto
   if (tono === 'gris') {
     texto = es
@@ -970,8 +987,8 @@ export function resumenToken(ctx, lang) {
       : `${nombre} is grey: data is missing to judge it, and missing data is never painted green.`
   } else if (tono === 'ok') {
     texto = es
-      ? `${nombre} pasó tus reglas${salud != null ? ` con ${salud}/100` : ''}. Revisa igual lo que la API no puede ver en «¿Qué mide?».`
-      : `${nombre} passed your rules${salud != null ? ` with ${salud}/100` : ''}. Still check what the API cannot see in «What does it measure?».`
+      ? `${nombre} pasó tus reglas${cuenta ? ` (${cuenta})` : ''}. Revisa igual lo que la API no puede ver en «¿Qué mide?».`
+      : `${nombre} passed your rules${cuenta ? ` (${cuenta})` : ''}. Still check what the API cannot see in «What does it measure?».`
   } else {
     const color = es ? (tono === 'salir' ? 'rojo' : 'amarillo') : tono === 'salir' ? 'red' : 'yellow'
     const partes = []
@@ -981,8 +998,8 @@ export function resumenToken(ctx, lang) {
     if (ctx?.gtBajo) partes.push(es ? 'GT Score bajo tu mínimo' : 'GT Score below your minimum')
     const porque = partes.length ? (es ? ` Motivos: ${partes.join('; ')}.` : ` Reasons: ${partes.join('; ')}.`) : ''
     texto = es
-      ? `${nombre} está en ${color}${salud != null ? ` (${salud}/100)` : ''} con tus reglas.${porque}`
-      : `${nombre} is ${color}${salud != null ? ` (${salud}/100)` : ''} under your rules.${porque}`
+      ? `${nombre} está en ${color}${cuenta ? ` (${cuenta})` : ''} con tus reglas.${porque}`
+      : `${nombre} is ${color}${cuenta ? ` (${cuenta})` : ''} under your rules.${porque}`
   }
   return { tono, texto }
 }

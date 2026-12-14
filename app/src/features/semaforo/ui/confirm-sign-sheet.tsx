@@ -1,6 +1,8 @@
 import { Modal, Pressable, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { SignatureButton } from '@/features/semaforo/ui/app-buttons'
+import { sheetFooterPadding } from '@/features/shell/ui/sheet-close-button'
 import { useI18n } from '@/i18n'
 
 export interface ConfirmRow {
@@ -33,11 +35,15 @@ export function ConfirmSignSheet({
   visible: boolean
 }) {
   const { t } = useI18n()
+  const insets = useSafeAreaInsets()
 
   return (
     <Modal animationType="fade" onRequestClose={onClose} transparent visible={visible}>
       <View className="flex-1 justify-end bg-black/60">
-        <View className="gap-4 rounded-t-3xl border border-linea bg-tarjeta-solida px-5 pt-3 pb-8">
+        <View
+          className="gap-4 rounded-t-3xl border border-linea bg-tarjeta-solida px-5 pt-3"
+          style={{ paddingBottom: sheetFooterPadding(insets.bottom) }}
+        >
           <View className="h-1 w-10 self-center rounded-full bg-linea" />
           <Text className="font-titulo text-lg text-tinta">{title}</Text>
 

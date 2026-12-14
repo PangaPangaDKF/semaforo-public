@@ -217,6 +217,17 @@ export interface InvestigarArticulo {
   sobreEste: boolean
 }
 
+export interface InvestigarCadena {
+  programa: 'spl' | 'token2022' | 'otro'
+  mintAuthority: boolean
+  freezeAuthority: boolean
+  suministro: string | null
+  decimales: number | null
+  extensiones: { id: string; riesgo: 'alto' | 'medio' | 'info'; texto: string }[]
+  riesgoMaximo: 'alto' | 'medio' | 'info' | null
+  coincide: { mint: 'coincide' | 'difiere' | 'sin-dato'; freeze: 'coincide' | 'difiere' | 'sin-dato' }
+}
+
 export interface InvestigarResponse {
   mint: string
   nombre: string | null
@@ -233,6 +244,9 @@ export interface InvestigarResponse {
     seguidores: number | null
     votosPositivosPct: number | null
   } | null
+  /** Contract v10: the mint account read from a Solana RPC (null when not read or not a mint). */
+  cadena?: InvestigarCadena | null
+  verificar?: { id: string; etiqueta: string; url: string }[]
   noticias: InvestigarArticulo[]
   guias: InvestigarArticulo[]
   x: { id: string; etiqueta: string; url: string }[]

@@ -8,6 +8,7 @@ import { $ruleImpact } from '@/features/semaforo/data-access/watch-sync'
 import { HealthBar } from '@/features/semaforo/ui/health-bar'
 import { TokenAvatar } from '@/features/semaforo/ui/token-avatar'
 import { VerdictBadge } from '@/features/semaforo/ui/verdict-badge'
+import { conteoAreas } from '@/features/semaforo/util/presentacion'
 import { resolveApiPerfil } from '@/features/semaforo/util/rules'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { useI18n } from '@/i18n'
@@ -41,6 +42,7 @@ export function RulesImpactPanel() {
 
   const informe = preview.data?.informe
   const salud = typeof informe?.salud === 'number' ? informe.salud : null
+  const conteo = conteoAreas(informe?.areas)
 
   return (
     <View className="gap-3 rounded-2xl border border-dato-borde bg-tarjeta p-4">
@@ -68,8 +70,10 @@ export function RulesImpactPanel() {
           </View>
           <View className="flex-row items-center gap-2">
             <HealthBar className="flex-1" color={informe?.global} size="mini" value={salud} />
-            <Text className="w-12 text-right font-texto-semi text-xs text-tinta tabular-nums">
-              {salud !== null ? `${Math.round(salud)}/100` : '--'}
+            <Text className="min-w-12 text-right font-texto-semi text-xs text-tinta tabular-nums">
+              {conteo.total
+                ? t.project.checksCompact.replace('{ok}', String(conteo.ok)).replace('{total}', String(conteo.total))
+                : '--'}
             </Text>
           </View>
         </View>

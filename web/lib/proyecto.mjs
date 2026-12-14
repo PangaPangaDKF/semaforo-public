@@ -164,7 +164,7 @@ export async function informeCompleto({ cliente, mint, perfil = PERFILES.normal,
  * coin page, Coingecko news and guides, finds the official X account and plans what to learn. Each step that cannot
  * run says so (`pasos[].estado` = «fallo»), it is never reported as «nothing found».
  */
-export async function investigarToken({ cliente, mint, perfil = PERFILES.normal, lang = 'en', ahora = Date.now() }) {
+export async function investigarToken({ cliente, rpc = null, mint, perfil = PERFILES.normal, lang = 'en', ahora = Date.now() }) {
   const completo = await informeCompleto({ cliente, mint, perfil, lang, ahora });
   const fallos = {};
   const ficha = await opcional(() => cliente.monedaPorContrato(mint));
@@ -182,10 +182,22 @@ export async function investigarToken({ cliente, mint, perfil = PERFILES.normal,
       fallos.guias = 'plan';
     }
   }
+  // Contract v10: the Gecko reads the mint account on Solana itself (second source for the authorities, Token-2022
+  // extensions). Its own timeout; a failure is the step «fallo», never a crash of the research.
+  let cuentaMint;
+  let infoCg = null;
+  if (rpc && typeof rpc.cuentaMint === 'function') {
+    const [cuenta, info] = await Promise.all([
+      conFallo(fallos, 'cadena', () => rpc.cuentaMint(mint)),
+      opcional(() => cliente.infoMint(mint)),
+    ]);
+    cuentaMint = fallos.cadena ? undefined : cuenta;
+    infoCg = info;
+  }
   const r = investigacion({
     mint, nombre: completo.nombre, simbolo: completo.simbolo, coin, noticias, guias,
     informe: completo.informe, alertaRug: completo.alertaRug, redes: completo.redes, historiaDetalle: completo.historiaDetalle,
-    fallos, lang,
+    cuentaMint, infoCg, fallos, lang,
   });
   return {
     mint,

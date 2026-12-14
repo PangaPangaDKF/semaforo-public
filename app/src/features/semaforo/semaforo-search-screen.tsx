@@ -226,9 +226,6 @@ export function SemaforoSearchScreen() {
                       size="mini"
                       value={proj.salud}
                     />
-                    <Text className="w-11 text-right font-texto-semi text-xs text-tinta tabular-nums">
-                      {typeof proj.salud === 'number' ? `${Math.round(proj.salud)} %` : '--'}
-                    </Text>
                   </View>
                   <Text className="font-texto text-[11.5px] text-tinta-media" numberOfLines={1}>
                     {proj.resumen ?? formatUpdatedAgo(proj.updatedAt, lang)}

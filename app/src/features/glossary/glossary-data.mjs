@@ -357,6 +357,214 @@ export const GLOSARIO = [
     url: `${CG}liquidity-crypto`,
     kw: ['liquidity', 'liquidez', 'money in pools', 'dinero en pools'],
   },
+  {
+    id: 'token_2022',
+    tone: 'ojo',
+    term: { en: 'Token-2022 (token extensions)', es: 'Token-2022 (extensiones de token)' },
+    summary: {
+      en: 'The newer Solana token program. Its creator can switch on extra powers, like a transfer fee or a permanent delegate.',
+      es: 'El programa de tokens más nuevo de Solana. Su creador puede encender poderes extra, como una comisión por transferencia o un delegado permanente.',
+    },
+    how: {
+      en: '«Research this token» reads the mint account straight from Solana and lists each power: High (a permanent delegate, a real fee, an active hook, frozen by default, paused), Watch (a fee or hook an authority can switch on) or Info.',
+      es: '«Investigar este token» lee la cuenta del mint directo de Solana y lista cada poder: Alto (delegado permanente, comisión real, hook activo, congelado por defecto, pausado), Vigilar (una comisión o hook que una autoridad puede encender) o Info.',
+    },
+    why: {
+      en: 'Coingecko does not flag these powers. A permanent delegate can move or burn tokens from any holder; regulated stablecoins use it for legal seizures.',
+      es: 'Coingecko no marca estos poderes. Un delegado permanente puede mover o quemar tokens de cualquier dueño; las stablecoins reguladas lo usan para embargos legales.',
+    },
+    redFlag: {
+      en: 'A memecoin with a permanent delegate, a transfer fee or an active transfer hook.',
+      es: 'Una memecoin con delegado permanente, comisión por transferencia o hook de transferencia activo.',
+    },
+    url: 'https://solana.com/docs/tokens/extensions',
+    kw: [
+      'token-2022',
+      'token 2022',
+      'token extensions',
+      'extensiones',
+      'permanent delegate',
+      'delegado permanente',
+      'transfer fee',
+      'transfer hook',
+    ],
+  },
+  {
+    id: 'feature_book_lessons',
+    ask: { en: 'How do the 📖 lessons work?', es: '¿Cómo funcionan las lecciones 📖?' },
+    tone: 'ok',
+    term: { en: 'The 📖 lessons', es: 'Las lecciones 📖' },
+    summary: {
+      en: 'Every 📖 icon opens a short Gecko lesson about the word next to it.',
+      es: 'Cada icono 📖 abre una lección corta del gecko sobre la palabra que tiene al lado.',
+    },
+    how: {
+      en: 'Each lesson has a summary, how Gecko Learn checks it, why it matters and a red flag. Some link a full guide on Coingecko or Solana.',
+      es: 'Cada lección tiene un resumen, cómo lo revisa Gecko Learn, por qué importa y una señal de alerta. Algunas enlazan una guía completa en Coingecko o Solana.',
+    },
+    why: {
+      en: 'Crypto words hide real risks. Learning them one tap at a time makes the colours make sense.',
+      es: 'Las palabras cripto esconden riesgos reales. Aprenderlas de un toque a la vez hace que los colores tengan sentido.',
+    },
+    redFlag: {
+      en: 'If a term in a verdict confuses you, open its 📖 before you decide anything.',
+      es: 'Si una palabra de un veredicto te confunde, abre su 📖 antes de decidir nada.',
+    },
+    url: null,
+    kw: [
+      'lesson',
+      'lección',
+      'leccion',
+      'book icon',
+      'icono del libro',
+      'book',
+      'libro',
+      'glossary',
+      'glosario',
+      'learn',
+      'aprender',
+    ],
+  },
+  {
+    id: 'feature_research',
+    ask: { en: 'How does «Research this token» work?', es: '¿Cómo funciona «Investigar este token»?' },
+    tone: 'ok',
+    term: { en: 'Research this token', es: 'Investigar este token' },
+    summary: {
+      en: 'The Gecko runs a short research on one token: its story, news, guides, X accounts and its mint account on Solana.',
+      es: 'El gecko hace una investigación corta de un token: su historia, noticias, guías, cuentas de X y su cuenta del mint en Solana.',
+    },
+    how: {
+      en: 'It reads the Coingecko page and news, reads the mint on a Solana RPC, compares both, and picks what to learn first from your verdict. Each step shows ✓, – or ✕.',
+      es: 'Lee la página y las noticias de Coingecko, lee el mint en un RPC de Solana, compara ambos y elige qué aprender primero según tu veredicto. Cada paso muestra ✓, – o ✕.',
+    },
+    why: {
+      en: 'Two sources are better than one: when Coingecko and the chain disagree, the chain wins.',
+      es: 'Dos fuentes son mejor que una: cuando Coingecko y la cadena no coinciden, gana la cadena.',
+    },
+    redFlag: {
+      en: 'No news about the token itself, or X accounts that never show the mint address.',
+      es: 'Ninguna noticia sobre el token mismo, o cuentas de X que nunca muestran la dirección del mint.',
+    },
+    url: null,
+    kw: [
+      'research',
+      'investigar',
+      'investigación',
+      'investigacion',
+      'news',
+      'noticias',
+      'on-chain check',
+      'revisión on-chain',
+    ],
+  },
+  {
+    id: 'feature_watch',
+    ask: { en: 'How does Watch work?', es: '¿Cómo funciona Vigilar?' },
+    tone: 'ok',
+    term: { en: 'Watch', es: 'Vigilar' },
+    summary: {
+      en: 'Watch saves a token to your Watchlist and keeps checking its colour against your rules.',
+      es: 'Vigilar guarda un token en tus Vigilancias y sigue revisando su color con tus reglas.',
+    },
+    how: {
+      en: 'You can watch up to 20 tokens for free. With alerts on, the phone re-checks them in the background every 15 minutes or more (Android decides when) and warns you when one turns yellow or red.',
+      es: 'Puedes vigilar hasta 20 tokens gratis. Con las alertas activas, el teléfono los revisa en segundo plano cada 15 minutos o más (Android decide cuándo) y te avisa si uno pasa a amarillo o rojo.',
+    },
+    why: {
+      en: 'Tokens change fast: a creator can sell or a pool can empty after you looked.',
+      es: 'Los tokens cambian rápido: un creador puede vender o un pool puede vaciarse después de que lo miraste.',
+    },
+    redFlag: {
+      en: 'A watched token that jumps from green to red in one check.',
+      es: 'Un token vigilado que salta de verde a rojo en una sola revisión.',
+    },
+    url: null,
+    kw: ['watch', 'vigilar', 'watchlist', 'vigilancias', 'alerts', 'alertas', 'avisos', 'notification', 'notificación'],
+  },
+  {
+    id: 'feature_follow_wallet',
+    ask: { en: 'How does Follow wallet work?', es: '¿Cómo funciona Seguir cartera?' },
+    tone: 'ok',
+    term: { en: 'Follow wallet', es: 'Seguir cartera' },
+    summary: {
+      en: 'Follow a creator or big-holder wallet, read-only: no wallet connection and no fees.',
+      es: 'Sigue la cartera de un creador o de un dueño grande, solo lectura: sin conectar billetera y sin comisiones.',
+    },
+    how: {
+      en: 'Up to 5 wallets for free. They join your alerts, so the Gecko warns you when a followed wallet moves.',
+      es: 'Hasta 5 carteras gratis. Entran en tus alertas, así el gecko te avisa cuando una cartera seguida se mueve.',
+    },
+    why: {
+      en: 'Creators and whales often move before the price does.',
+      es: 'Los creadores y las ballenas suelen moverse antes que el precio.',
+    },
+    redFlag: {
+      en: 'The creator wallet sending tokens to exchanges or many new wallets.',
+      es: 'La cartera del creador enviando tokens a exchanges o a muchas carteras nuevas.',
+    },
+    url: null,
+    kw: ['follow wallet', 'seguir cartera', 'follow', 'seguir', 'track wallet', 'whale wallet', 'cartera del creador'],
+  },
+  {
+    id: 'feature_my_rules',
+    ask: { en: 'How do «My rules» work?', es: '¿Cómo funcionan «Mis reglas»?' },
+    tone: 'ok',
+    term: { en: 'My rules', es: 'Mis reglas' },
+    summary: {
+      en: 'Eight numbers that decide every colour: you choose how strict the Gecko is.',
+      es: 'Ocho números que deciden cada color: tú eliges qué tan estricto es el gecko.',
+    },
+    how: {
+      en: 'Start from Cautious, Normal or Risky, then change any number in the «My rules» tab. Every verdict and alert follows them. You can also save them on-chain with a memo.',
+      es: 'Empieza con Prudente, Normal o Arriesgado y cambia cualquier número en la pestaña «Mis reglas». Cada veredicto y alerta los sigue. También puedes guardarlos on-chain con un memo.',
+    },
+    why: {
+      en: 'Risk is personal. The same token can be yellow for a careful user and green for a risky one, never green on missing data.',
+      es: 'El riesgo es personal. El mismo token puede ser amarillo para alguien prudente y verde para alguien arriesgado, nunca verde si faltan datos.',
+    },
+    redFlag: {
+      en: 'Loosening your rules only to make a token you like turn green.',
+      es: 'Aflojar tus reglas solo para que un token que te gusta se ponga verde.',
+    },
+    url: null,
+    kw: [
+      'my rules',
+      'mis reglas',
+      'rules',
+      'reglas',
+      'cautious',
+      'prudente',
+      'risky',
+      'arriesgado',
+      'profile',
+      'perfil',
+    ],
+  },
+  {
+    id: 'feature_prepare_sale',
+    ask: { en: 'How does Prepare sale work?', es: '¿Cómo funciona Preparar venta?' },
+    tone: 'ok',
+    term: { en: 'Prepare sale', es: 'Preparar venta' },
+    summary: {
+      en: 'When you tap Sell on a token or an alert, Gecko Learn prepares an unsigned Jupiter sale to USDC. Your wallet always signs.',
+      es: 'Al tocar Vender en un token o una alerta, Gecko Learn prepara una venta de Jupiter a USDC sin firmar. Tu billetera siempre firma.',
+    },
+    how: {
+      en: 'Jupiter quotes the sale, the Gecko shows what you receive and warns when the price impact is 2% or more (red from 5%). On devnet it is only a simulation.',
+      es: 'Jupiter cotiza la venta, el gecko muestra lo que recibes y avisa cuando el impacto en el precio es 2% o más (rojo desde 5%). En devnet es solo una simulación.',
+    },
+    why: {
+      en: 'Gecko Learn never holds your keys or your money; you see the cost before you sign.',
+      es: 'Gecko Learn nunca guarda tus llaves ni tu dinero; ves el costo antes de firmar.',
+    },
+    redFlag: {
+      en: 'A high price impact means a thin pool: selling all at once costs you a lot.',
+      es: 'Un impacto alto en el precio significa un pool delgado: vender todo de una vez te cuesta mucho.',
+    },
+    url: null,
+    kw: ['prepare sale', 'preparar venta', 'sell', 'vender', 'sale', 'venta', 'jupiter quote', 'cotización'],
+  },
 ]
 
 /** The lesson with this id, or null. */

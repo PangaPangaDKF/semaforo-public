@@ -79,17 +79,16 @@ export function SemaforoWatchScreen() {
       <BrandHeader subtitle={t.watch.subtitle} title={t.watch.title} />
 
       <TourTarget className="gap-3 rounded-2xl border border-linea bg-tarjeta p-4" id="watch-check-now">
-        <View className="flex-row items-center justify-between gap-2">
-          <View className="rounded-full bg-dato-suave px-2 py-1">
-            <Text className="font-cuerpo-semi text-xs text-dato">{t.watch.freeBadge}</Text>
-          </View>
-          <DataButton
-            className="min-h-11"
-            icon="refresh-outline"
-            label={isChecking ? t.watch.checkingBtn : t.watch.checkNowBtn}
-            onPress={() => void handleCheckNow()}
-          />
+        {/* Badge on its own line, button full width: side by side it left the card with big fonts. */}
+        <View className="self-start rounded-full bg-dato-suave px-2 py-1">
+          <Text className="font-cuerpo-semi text-xs text-dato">{t.watch.freeBadge}</Text>
         </View>
+        <DataButton
+          className="min-h-11 self-stretch"
+          icon="refresh-outline"
+          label={isChecking ? t.watch.checkingBtn : t.watch.checkNowBtn}
+          onPress={() => void handleCheckNow()}
+        />
         <Text className="font-cuerpo text-xs text-tinta-suave">{t.watch.planHint}</Text>
         {checkFeedback ? <Text className="font-cuerpo text-xs text-dato">{checkFeedback}</Text> : null}
       </TourTarget>
@@ -114,34 +113,31 @@ export function SemaforoWatchScreen() {
           </View>
         ) : (
           watch.projects.map((proj, index) => (
-            <View className="rounded-2xl border border-linea bg-tarjeta p-3" key={proj.mint}>
-              <View className="flex-row items-center gap-3">
-                <Pressable
-                  accessibilityRole="button"
-                  className="min-h-12 flex-1 flex-row items-center gap-3"
-                  onPress={() => router.push(`/proyecto/${encodeURIComponent(proj.mint)}` as Href)}
-                >
-                  <TokenAvatar image={proj.imagen} size={40} symbol={proj.simbolo} />
-                  <View className="flex-1 gap-1">
-                    <View className="flex-row items-center gap-2">
-                      <Text className="flex-1 font-cuerpo-semi text-sm text-tinta" numberOfLines={1}>
-                        {proj.nombre} <Text className="font-cuerpo text-tinta-suave">· {proj.simbolo}</Text>
-                      </Text>
-                      <VerdictBadge color={getWatchedItemColor(proj.lastColor)} size="sm" />
-                    </View>
-                    <View className="flex-row items-center gap-2">
-                      <HealthBar className="flex-1" delay={staggerDelay(index)} size="mini" value={proj.salud} />
-                      <Text className="font-cuerpo text-[11px] text-tinta-suave">
-                        {formatUpdatedAgo(proj.updatedAt, lang)}
-                      </Text>
-                    </View>
-                  </View>
-                </Pressable>
+            // Two rows (big fonts squeezed the name to «…»): avatar + name + colour, then bar + date + Sell + delete.
+            <View className="gap-2 rounded-2xl border border-linea bg-tarjeta p-3" key={proj.mint}>
+              <Pressable
+                accessibilityRole="button"
+                className="min-h-12 flex-row items-center gap-3"
+                onPress={() => router.push(`/proyecto/${encodeURIComponent(proj.mint)}` as Href)}
+              >
+                <TokenAvatar image={proj.imagen} size={40} symbol={proj.simbolo} />
+                <Text className="min-w-0 flex-1 font-cuerpo-semi text-sm text-tinta" numberOfLines={1}>
+                  {proj.nombre} <Text className="font-cuerpo text-tinta-suave">· {proj.simbolo}</Text>
+                </Text>
+                <VerdictBadge color={getWatchedItemColor(proj.lastColor)} size="sm" />
+              </Pressable>
+              <View className="flex-row items-center gap-2">
+                <View className="min-w-0 flex-1 gap-1">
+                  <HealthBar delay={staggerDelay(index)} size="mini" value={proj.salud} />
+                  <Text className="font-cuerpo text-[11px] text-tinta-suave" numberOfLines={1}>
+                    {formatUpdatedAgo(proj.updatedAt, lang)}
+                  </Text>
+                </View>
                 {/* Devnet too: the sell screen only simulates there. */}
                 {['rojo', 'red', 'amarillo', 'yellow'].includes(proj.lastColor) ? (
                   <Pressable
                     accessibilityRole="button"
-                    className="min-h-9 justify-center rounded-lg border border-firma bg-firma-suave px-2.5"
+                    className="min-h-10 justify-center rounded-lg border border-firma bg-firma-suave px-3"
                     onPress={() =>
                       router.push(
                         `/vender/${encodeURIComponent(proj.mint)}?symbol=${encodeURIComponent(proj.simbolo)}` as Href,

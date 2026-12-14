@@ -1,4 +1,5 @@
 import { Modal, Pressable, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import type { QueMidePreparado } from '@/features/semaforo/util/semaforo-v5'
 import { useI18n } from '@/i18n'
@@ -6,11 +7,16 @@ import { useI18n } from '@/i18n'
 /** «¿Qué mide?» sheet: what the bar measures, the endpoints behind it and what it cannot see. */
 export function QueMideSheet({ data, onClose }: { data: QueMidePreparado | null; onClose(): void }) {
   const { t } = useI18n()
+  // Keep «Close» above Android's navigation buttons.
+  const insets = useSafeAreaInsets()
 
   return (
     <Modal animationType="fade" onRequestClose={onClose} transparent visible={data !== null}>
       <View className="flex-1 justify-end bg-black/60">
-        <View className="gap-3 rounded-t-3xl border border-linea bg-tarjeta-solida px-5 pt-3 pb-8">
+        <View
+          className="gap-3 rounded-t-3xl border border-linea bg-tarjeta-solida px-5 pt-3"
+          style={{ paddingBottom: Math.max(insets.bottom, 16) + 12 }}
+        >
           <View className="h-1 w-10 self-center rounded-full bg-linea" />
           <Text className="font-titulo text-lg text-tinta">{t.project.whatDoesItMeasure}</Text>
           {data ? (
@@ -21,7 +27,7 @@ export function QueMideSheet({ data, onClose }: { data: QueMidePreparado | null;
                   <Text className="font-texto-semi text-xs text-tinta-suave">{t.project.queMideFuentes}</Text>
                   <View className="flex-row flex-wrap gap-1.5">
                     {data.fuentes.map((fuente) => (
-                      <View className="rounded-full border border-linea bg-tarjeta-alta px-2 py-0.5" key={fuente}>
+                      <View className="rounded-lg border border-linea bg-tarjeta-alta px-2 py-0.5" key={fuente}>
                         <Text className="font-mono text-[10.5px] text-tinta-media">{fuente}</Text>
                       </View>
                     ))}

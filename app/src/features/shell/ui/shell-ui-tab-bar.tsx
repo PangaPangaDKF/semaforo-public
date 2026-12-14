@@ -142,6 +142,8 @@ function TabItem({
         className={
           active ? 'font-cuerpo-fuerte text-[10.5px] text-tinta' : 'font-cuerpo text-[10.5px] text-tinta-media'
         }
+        adjustsFontSizeToFit
+        maxFontSizeMultiplier={1.15}
         numberOfLines={1}
       >
         {label}

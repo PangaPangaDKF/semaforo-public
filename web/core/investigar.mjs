@@ -158,7 +158,7 @@ export function temasParaAprender({ informe = null, alertaRug = null } = {}) {
  * The whole research report. `fallos` names the steps whose call failed (shown as such, never as «nothing found»).
  * Returns { pasos, historia, noticias, guias, x, aprender, consejos }.
  */
-export function investigacion({ mint, nombre = null, simbolo = null, coin = null, noticias = null, guias = null, informe = null, alertaRug = null, redes = null, historiaDetalle = null, cuentaMint = undefined, infoCg = null, fallos = {}, lang = 'en' }) {
+export function investigacion({ mint, nombre = null, simbolo = null, coin = null, noticias = null, guias = null, informe = null, alertaRug = null, redes = null, historiaDetalle = null, cuentaMint = undefined, infoCg = null, nativo = false, fallos = {}, lang = 'en' }) {
   const t = T[lang === 'es' ? 'es' : 'en'];
   const quien = { nombre: nombre ?? coin?.name ?? null, simbolo: simbolo ?? coin?.symbol ?? null };
   const pasos = [];
@@ -219,6 +219,8 @@ export function investigacion({ mint, nombre = null, simbolo = null, coin = null
   const aprender = temasParaAprender({ informe, alertaRug });
   // A risky Token-2022 power goes first in «learn first» (lesson g-token_2022 of the app's glossary).
   if (cadena && (cadena.riesgoMaximo === 'alto' || cadena.riesgoMaximo === 'medio')) aprender.unshift('g-token_2022');
+  // SOL: a beginner first learns what Solana is and why every transaction needs a little SOL (lessons of the app).
+  if (nativo) aprender.unshift('g-solana', 'g-sol_gas');
   pasos.push({ id: 'aprender', estado: 'ok', texto: t.pasoAprender });
   const consejos = [];
   if (cadena?.riesgoMaximo === 'alto') consejos.push(t.consejoExtension);

@@ -361,7 +361,14 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
               </Text>
             ) : null}
             <View className="flex-row flex-wrap items-center gap-2">
-              <VerdictBadge color={globalColor} size="sm" />
+              <LearnTerm iconSize={11} id="gecko_chameleon">
+                <VerdictBadge color={globalColor} size="sm" />
+              </LearnTerm>
+              {data?.nativo ? (
+                <LearnTerm className="rounded-full bg-tarjeta-alta px-2 py-0.5" iconSize={11} id="solana">
+                  <Text className="font-texto-semi text-[10px] text-tinta-media">{t.project.nativeChip}</Text>
+                </LearnTerm>
+              ) : null}
               {memecoin?.es === true ? (
                 <LearnTerm className="rounded-full bg-tarjeta-alta px-2 py-0.5" iconSize={11} id="memecoin">
                   <Text className="font-texto-semi text-[10px] text-tinta-media">{t.project.memecoinChip}</Text>

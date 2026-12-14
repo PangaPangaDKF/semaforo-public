@@ -7,6 +7,8 @@
 // what the seeded tests assert.
 
 import { motivoSospecha } from './pools.mjs';
+import { ajustarAreasNativo, ajustarReglasEmisor, textosNativo } from './nativo.mjs';
+import { descargaDeUnaCartera } from './descarga.mjs';
 
 const yes = (v) => v === true || v === 'yes';
 const DIA = 86_400_000;
@@ -99,6 +101,7 @@ export const MENSAJES = {
     mercadoNoVerificada: (n) => `Pool liquidity could not be verified: its ${n} pool(s) show impossible numbers`,
     mercadoDetalle: (liq, dias, lp) => `liquidity ${liq} USD${dias != null ? ` · market ${dias} days` : ''}${lp != null ? ` · launchpad ${lp}%` : ''}`,
     actividadVentas: (pct) => `${pct}% of the latest volume were sells`,
+    actividadDescarga: (cartera, usd, pctPool, pctVentas) => `One wallet (${cartera}) sold ${usd} USD in the last hour: ${pctPool != null ? `${pctPool}% of the best pool` : `${pctVentas}% of all sells`}`,
     actividadGt: (gt) => `GT Score (GeckoTerminal) ${gt}/100`,
     actividadTraders: (compradores, vendedores) => `In 24 h: ${compradores} unique buyers and ${vendedores} unique sellers in the main pool`,
     actividadSinDatos: 'no activity data',
@@ -198,7 +201,7 @@ export const MENSAJES = {
     queMide: {
       reglas: {
         texto: 'It checks whether someone can freeze your coins or mint more: the token freeze and mint authorities.',
-        noVe: 'We do not see the token code, or whether the authority is a human wallet: only what Coingecko publishes.',
+        noVe: 'We do not see the token code, or whether the authority is a human wallet: only what Coingecko publishes. Nor DAO governance votes or treasury proposals: a token with clean rules can still lose its treasury to a governance attack (lesson «DAO and governance attack»).',
       },
       creador: {
         texto: 'It checks how much the developer holds and whether he sold in his latest trades.',
@@ -214,7 +217,7 @@ export const MENSAJES = {
       },
       actividad: {
         texto: 'It checks sell pressure in the latest trades and how many unique buyers and sellers traded in 24 h.',
-        noVe: 'We do not see who is a bot, or whether several sells belong to one owner.',
+        noVe: 'We do not see who is a bot, or whether several wallets belong to one owner. The one-wallet check reads only the latest ~300 trades (minutes to a few hours), never weeks of history.',
       },
       vida: {
         texto: 'It checks price history, holders over time, volume and the supply still to come out.',
@@ -253,6 +256,7 @@ export const MENSAJES = {
     mercadoNoVerificada: (n) => `No se pudo verificar la liquidez: sus ${n} pool(s) muestran números imposibles`,
     mercadoDetalle: (liq, dias, lp) => `liquidez ${liq} USD${dias != null ? ` · mercado ${dias} días` : ''}${lp != null ? ` · launchpad ${lp}%` : ''}`,
     actividadVentas: (pct) => `${pct}% de lo último operado fueron ventas`,
+    actividadDescarga: (cartera, usd, pctPool, pctVentas) => `Una billetera (${cartera}) vendió ${usd} USD en la última hora: ${pctPool != null ? `${pctPool}% del mejor pool` : `${pctVentas}% de todas las ventas`}`,
     actividadGt: (gt) => `GT Score (GeckoTerminal) ${gt}/100`,
     actividadTraders: (compradores, vendedores) => `En 24 h: ${compradores} compradores y ${vendedores} vendedores únicos en el pool principal`,
     actividadSinDatos: 'sin datos de actividad',
@@ -351,7 +355,7 @@ export const MENSAJES = {
     queMide: {
       reglas: {
         texto: 'Mira si alguien puede congelar tus monedas o crear más: las autoridades de freeze y mint del token.',
-        noVe: 'No vemos el código del token ni si la autoridad es una billetera humana: solo lo que Coingecko publica.',
+        noVe: 'No vemos el código del token ni si la autoridad es una billetera humana: solo lo que Coingecko publica. Tampoco los votos de gobernanza de una DAO ni sus propuestas sobre el tesoro: un token con reglas limpias igual puede perder su tesoro en un ataque de gobernanza (lección «DAO y ataque de gobernanza»).',
       },
       creador: {
         texto: 'Mira cuánto tiene el creador y si vendió en sus últimas operaciones.',
@@ -367,7 +371,7 @@ export const MENSAJES = {
       },
       actividad: {
         texto: 'Mira la presión de venta en las últimas operaciones y cuántos compradores y vendedores únicos hubo en 24 h.',
-        noVe: 'No vemos quién es un bot ni si varias ventas son del mismo dueño.',
+        noVe: 'No vemos quién es un bot ni si varias billeteras son del mismo dueño. La revisión de una sola billetera lee solo las ~300 operaciones más recientes (minutos o pocas horas), nunca semanas de historia.',
       },
       vida: {
         texto: 'Mira la historia del precio, los dueños en el tiempo, el volumen y la oferta que aún falta por salir.',
@@ -598,7 +602,7 @@ export function segundaOpinionDe(info, perfil) {
  * info = token info attrs; pools = [{liquidezUsd, creado, reportes?, compradores24h?, vendedores24h?}] | null;
  * trades = token trades attrs | null; tradesDev = dev wallet trades attrs | null.
  */
-export function informeProyecto({ mint, info, pools = null, trades = null, tradesDev = null, vida = null, perfil = PERFILES.normal, ahora = Date.now(), lang = 'en', fallos = {}, mayores = null, coin = null, alertaRug = null }) {
+export function informeProyecto({ mint, info, pools = null, trades = null, tradesDev = null, vida = null, perfil = PERFILES.normal, ahora = Date.now(), lang = 'en', fallos = {}, mayores = null, coin = null, alertaRug = null, nativo = false, emisor = null }) {
   const t = textos(lang);
   const memecoin = (creador, concentracion) => memecoinDe({ coin, info, pools, creador, concentracion, perfil, lang, ahora });
   if (!info) {
@@ -713,6 +717,14 @@ export function informeProyecto({ mint, info, pools = null, trades = null, trade
   let c5 = 'gris'; const r5 = [];
   const pv = trades ? presionVenta(trades) : null;
   if (pv != null) { c5 = pv > perfil.ventaMaxPct ? 'amarillo' : 'verde'; r5.push(t.actividadVentas(pv.toFixed(0))); }
+  // L (Gemini 2026-12-14, the ANSEM case): ONE wallet dumping in the last hour, against the best credible pool (`liq`
+  // of «Market»). Same /trades payload: no extra call. Yellow from 15% of the pool or 40% of the hour's sells, red from
+  // 30% of the pool; never below 10,000 USD (core/descarga.mjs).
+  const descarga = trades ? descargaDeUnaCartera(trades, { liquidezUsd: liq, ahora }) : null;
+  if (descarga) {
+    c5 = peor(c5, descarga.nivel);
+    r5.unshift(t.actividadDescarga(`${descarga.cartera.slice(0, 4)}…${descarga.cartera.slice(-4)}`, miles(Math.round(descarga.usd), lang), descarga.pctPool != null ? descarga.pctPool.toFixed(0) : null, descarga.pctVentas.toFixed(0)));
+  }
   const gt = numeroONulo(info.gt_score);
   if (gt != null) r5.push(t.actividadGt(gt.toFixed(0)));
   const compradores = numeroONulo(mejor?.compradores24h);
@@ -720,7 +732,7 @@ export function informeProyecto({ mint, info, pools = null, trades = null, trade
   if (compradores != null && vendedores != null) r5.push(t.actividadTraders(miles(compradores, lang), miles(vendedores, lang)));
   if (!r5.length) r5.push(t.actividadSinDatos);
   area('actividad', t.titulos.actividad, c5, r5, {
-    detalle: pv == null && gt == null ? t.actividadSinDatos : t.actividadDetalle(pv != null ? pv.toFixed(0) : null, gt != null ? gt.toFixed(0) : null),
+    detalle: `${descarga ? `${r5[0]} · ` : ''}${pv == null && gt == null ? t.actividadSinDatos : t.actividadDetalle(pv != null ? pv.toFixed(0) : null, gt != null ? gt.toFixed(0) : null)}`,
     faltantes: pv == null ? ['trades'] : [],
   });
 
@@ -733,6 +745,10 @@ export function informeProyecto({ mint, info, pools = null, trades = null, trade
     }
     areas.push(a);
   }
+  // SOL (core/nativo.mjs): holders of wSOL and «the creator» do not apply to the network's native coin.
+  if (nativo) ajustarAreasNativo(areas, lang);
+  // USDC, USDT, PYUSD (core/nativo.mjs): the issuer's freeze/mint power is yellow with its name, not a rug red.
+  if (emisor) ajustarReglasEmisor(areas, emisor, lang, puntosDeColor('amarillo'));
   const colores = areas.map((a) => a.color);
   let global = colores.includes('rojo') ? 'rojo' : colores.includes('amarillo') ? 'amarillo' : colores.every((c) => c === 'gris') ? 'gris' : 'verde';
   // Contract v5: the GT Score is a second opinion; below the user's gtMin it caps the verdict at yellow.
@@ -749,7 +765,8 @@ export function informeProyecto({ mint, info, pools = null, trades = null, trade
     : global === 'amarillo' ? t.resumenAmarillo(nombre, accion)
       : global === 'verde' ? t.resumenVerde(nombre, accion) : t.resumenGris;
   const conSegunda = segundaOpinion.bajoTuMinimo ? `${resumenBase} ${t.segundaOpinionBaja(segundaOpinion.puntos, perfil.gtMin)}` : resumenBase;
-  const resumen = rugRojo ? `${conSegunda} ${alertaRug.titulo}.` : conSegunda;
+  const conNativo = nativo ? `${textosNativo(lang).resumen} ${conSegunda}` : conSegunda;
+  const resumen = rugRojo ? `${conNativo} ${alertaRug.titulo}.` : conNativo;
   // Health: the mean of the areas that have points, capped at (lowest + 30) so one red area can never hide behind the
   // others, AND clamped to the band of the verdict (contract v3) so the bar's colour always matches it: a yellow
   // verdict never shows a green bar (> 69) and a red one never shows yellow or green (> 39). null when every area is grey.
@@ -760,7 +777,7 @@ export function informeProyecto({ mint, info, pools = null, trades = null, trade
     : null;
   const concentracion = sinLp ?? (Number.isFinite(top10) ? top10 : null);
   const creadorMemecoin = { direccion: info.developer_address ?? null, pct: Number.isFinite(devPct) ? devPct : null, ventas: ventas ? ventas.ventas : null };
-  return { global, areas, accion, resumen, perfil: perfil.nombre, aviso: t.aviso, salud, segundaOpinion, memecoin: memecoin(creadorMemecoin, concentracion) };
+  return { global, areas, accion, resumen, perfil: perfil.nombre, aviso: t.aviso, salud, segundaOpinion, memecoin: memecoin(creadorMemecoin, concentracion), ...(nativo ? { nativo: true } : {}) };
 }
 
 /**

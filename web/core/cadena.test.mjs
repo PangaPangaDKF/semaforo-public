@@ -89,6 +89,14 @@ describe('the Gecko reads the chain', () => {
   });
 });
 
+describe('research of the native coin', () => {
+  it('SOL teaches «Solana» and «gas» first; other tokens do not', () => {
+    const sol = investigacion({ mint: 'So11111111111111111111111111111111111111112', nativo: true, lang: 'en' });
+    assert.deepEqual(sol.aprender.slice(0, 2), ['g-solana', 'g-sol_gas']);
+    assert.equal(investigacion({ mint: MINT, lang: 'en' }).aprender.includes('g-solana'), false);
+  });
+});
+
 describe('server Solana RPC client', () => {
   it('posts getAccountInfo jsonParsed, caches per mint, and never echoes the upstream body', async () => {
     const llamadas = [];

@@ -154,7 +154,7 @@ export function rankingDeBusqueda(pools, incluidos = [], { ahora = Date.now() } 
     const dexId = p?.relationships?.dex?.data?.id ?? null;
     const g = porMint.get(mint) ?? {
       mint, id: typeof tok.coingecko_coin_id === 'string' ? tok.coingecko_coin_id : null,
-      nombre: tok.name ?? null, simbolo: tok.symbol ?? null, imagen: typeof tok.image_url === 'string' && /^https:\/\//.test(tok.image_url) ? tok.image_url : null,
+      nombre: decodificarHtml(tok.name) ?? null, simbolo: decodificarHtml(tok.symbol) ?? null, imagen: typeof tok.image_url === 'string' && /^https:\/\//.test(tok.image_url) ? tok.image_url : null,
       liquidezUsd: 0, volumen24hUsd: 0, compras24h: 0, ventas24h: 0, operacionesTodas: 0, pools: 0, creado: null, mejor: null, mejorCreible: -1,
     };
     g.liquidezUsd += creible;
@@ -186,4 +186,11 @@ export function rankingDeBusqueda(pools, incluidos = [], { ahora = Date.now() } 
       edadDias: g.creado != null ? Math.max(0, Math.floor((ahora - g.creado) / 86_400_000)) : null,
       pools: g.pools,
     }));
+}
+
+// Token names from the onchain search arrive HTML-escaped (stress matrix 2026-12-14: «Trump Media &amp; Technology»).
+const ENTIDADES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&#x27;': "'", '&apos;': "'" };
+export function decodificarHtml(v) {
+  if (typeof v !== 'string') return null;
+  return v.replace(/&(amp|lt|gt|quot|apos|#39|#x27);/g, (m) => ENTIDADES[m] ?? m);
 }

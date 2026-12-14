@@ -92,3 +92,11 @@ describe('pools: credibility, slippage and search ranking', () => {
     assert.equal(nombreDex(null), null);
   });
 });
+
+it('stress matrix: HTML-escaped token names are decoded («Trump Media &amp; Technology»)', async () => {
+  const { decodificarHtml } = await import('./pools.mjs');
+  assert.equal(decodificarHtml('Trump Media &amp; Technology Group Corp.'), 'Trump Media & Technology Group Corp.');
+  assert.equal(decodificarHtml('Bob&#39;s &lt;cat&gt; &quot;X&quot;'), 'Bob\'s <cat> "X"');
+  assert.equal(decodificarHtml('plain'), 'plain');
+  assert.equal(decodificarHtml(null), null);
+});

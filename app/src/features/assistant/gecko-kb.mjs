@@ -45,6 +45,7 @@ export const KB = [
   {
     id: 'que-es',
     feature: 'app',
+    leccion: 'how_gecko_learn_works',
     q: { en: 'What is Gecko Learn?', es: '¿Qué es Gecko Learn?' },
     a: {
       en: 'A free app that teaches you to check Solana tokens and wallets with real Coingecko data and YOUR own rules. No account, and you never need to connect a wallet to learn. I am the Gecko: ask me about any screen.',
@@ -209,6 +210,7 @@ export const KB = [
   {
     id: 'mint',
     feature: 'search',
+    leccion: 'mint_address',
     q: { en: 'What is a mint address?', es: '¿Qué es la dirección mint?' },
     a: {
       en: 'It is the unique address of a token on Solana. Anyone can copy a name or a logo, but never the mint. Before trusting a token, check its mint, not only its name.',
@@ -222,6 +224,7 @@ export const KB = [
   {
     id: 'colores',
     feature: 'verdict',
+    leccion: 'gecko_chameleon',
     q: { en: 'What do the colours mean?', es: '¿Qué significan los colores?' },
     a: {
       en: 'Green (OK) passed your rules, yellow (Watch) shows caution signs, red (Exit) shows a clear danger. Grey means data is missing: a missing piece is never shown as green. The worst area decides the colour.',
@@ -946,8 +949,9 @@ export function sugerenciasPara(ruta) {
   if (r.startsWith('/carteras') || r.startsWith('/cartera/'))
     return ['seguir-cartera', 'seguir-seguro', 'mayores', 'ver-cartera']
   if (r.startsWith('/vender/')) return ['g-feature_prepare_sale', 'vender', 'g-slippage', 'billetera', 'devnet']
-  if (r.startsWith('/settings')) return ['ajustes', 'billetera', 'devnet', 'privacidad', 'recorrido']
-  return ['que-es', 'empezar', 'buscar', 'colores', 'g-feature_book_lessons', 'mis-reglas', 'consejo']
+  if (r.startsWith('/settings'))
+    return ['ajustes', 'billetera', 'g-wallet_seed', 'g-sol_gas', 'devnet', 'privacidad', 'recorrido']
+  return ['g-how_gecko_learn_works', 'g-gecko_chameleon', 'g-solana', 'empezar', 'buscar', 'g-wallet_seed', 'consejo']
 }
 
 /** Every route an answer can open (for the whitelist check). */

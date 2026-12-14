@@ -1,9 +1,10 @@
 // The project pipeline: Coingecko calls -> the semaforo core. Every optional piece fails to grey (null), never to a crash.
+import { emisorDe, mintNativoDeBusqueda, nativoDe } from '../core/nativo.mjs';
 import { crearCliente } from '../core/precios.mjs';
 import { PERFILES, informeProyecto, notaCarteras, queEsDeCartera, signosVitales, tipoDeCartera, validarPerfil, ventasDelDev } from '../core/semaforo.mjs';
 import { alertaRug, historiaDetalle, redesDe } from '../core/historia.mjs';
 import { investigacion } from '../core/investigar.mjs';
-import { poolsDetalle, rankingDeBusqueda } from '../core/pools.mjs';
+import { decodificarHtml, poolsDetalle, rankingDeBusqueda } from '../core/pools.mjs';
 import { entrada, proveedor } from './errores.mjs';
 
 // Contract v5: `atribucion` stays a STRING (older APKs render it as text) with the verbatim guide phrase, and
@@ -49,6 +50,7 @@ export async function buscarProyectos({ q, cliente }) {
   const texto = String(q ?? '').trim();
   if (texto.length < 1 || texto.length > 100) throw entrada('q must be 1 to 100 characters');
   if (esMint(texto)) {
+    if (nativoDe(texto)) return [await filaNativa(cliente, texto)];
     const c = await cliente.monedaPorContrato(texto);
     if (!c) return [];
     return [{ id: c.id ?? null, nombre: c.name ?? null, simbolo: c.symbol ?? null, mint: texto, imagen: c.image?.small ?? c.image?.thumb ?? null, rank: c.market_cap_rank ?? null }];
@@ -84,7 +86,19 @@ export async function buscarProyectos({ q, cliente }) {
   // A listed coin with a market-cap rank beats unlisted pool matches; inside each group the pool ranking holds.
   const listados = ranking.filter((r) => r.rank != null);
   const resto = ranking.filter((r) => r.rank == null);
-  return [...listados, ...extra, ...resto].slice(0, 15);
+  const lista = [...listados, ...extra, ...resto];
+  // «sol» / «solana» (PROVEN 2026-12-14: «solana» did not list SOL at all, «sol» put «Wrapped SOL» 5th): the network's
+  // own coin goes first, once, under its real name.
+  const nativo = mintNativoDeBusqueda(texto);
+  if (nativo) return [await filaNativa(cliente, nativo), ...lista.filter((r) => r.mint !== nativo)].slice(0, 15);
+  return lista.slice(0, 15);
+}
+
+/** The search row of a native coin: its own coin page (name, image, rank), never «Wrapped SOL». */
+async function filaNativa(cliente, mint) {
+  const n = nativoDe(mint);
+  const coin = await opcional(() => cliente.moneda(n.coinId));
+  return { id: n.coinId, nombre: n.nombre, simbolo: n.simbolo, mint, imagen: coin?.image?.small ?? coin?.image?.thumb ?? null, rank: coin?.market_cap_rank ?? null, nativo: true };
 }
 
 /** The project color for alerts: 3 shared calls (info, pools, trades) + the dev wallet trades when there is a creator. */
@@ -110,9 +124,12 @@ export async function informeCompleto({ cliente, mint, perfil = PERFILES.normal,
   const pools = await conFallo(fallos, 'pools', () => cliente.poolsMint(mint));
   const trades = await conFallo(fallos, 'trades', () => cliente.tradesToken(mint));
   const tradesDev = info?.developer_address ? await conFallo(fallos, 'tradesDev', () => cliente.tradesCartera(info.developer_address)) : null;
-  const coin = ficha?.id ? await conFallo(fallos, 'coin', () => cliente.moneda(ficha.id)) : null;
+  // SOL: its wSOL mint resolves to «wrapped-solana»; the story, ATH and volume are those of the «solana» coin page.
+  const nativo = nativoDe(mint);
+  const coinId = nativo?.coinId ?? ficha?.id ?? null;
+  const coin = coinId ? await conFallo(fallos, 'coin', () => cliente.moneda(coinId)) : null;
   const dueños = await conFallo(fallos, 'duenos', () => cliente.duenosHistoria(mint));
-  const volHaceUnAno = ficha?.id ? await conFallo(fallos, 'vol', () => cliente.volumenHaceUnAno(ficha.id)) : null;
+  const volHaceUnAno = coinId ? await conFallo(fallos, 'vol', () => cliente.volumenHaceUnAno(coinId)) : null;
   const ultimaOperacion = trades?.[0]?.block_timestamp ?? null;
   const vida = signosVitales({ coin, dueños, volHaceUnAno, ultimaOperacion, ahora, lang });
   const creador = {
@@ -129,12 +146,13 @@ export async function informeCompleto({ cliente, mint, perfil = PERFILES.normal,
   const mayores10 = (Array.isArray(mayores) ? mayores : []).map((h) => ({ ...h, ...tipoDeCartera(h, creador.direccion, lang) }));
   const detalleHistoria = historiaDetalle({ coin, pools, dueños, creador, ultimaOperacion, ahora });
   const rug = alertaRug(detalleHistoria, lang);
-  const informe = informeProyecto({ mint, info, pools, trades, tradesDev, vida, perfil, lang, ahora, fallos, mayores: mayores10, coin, alertaRug: rug });
+  const informe = informeProyecto({ mint, info, pools, trades, tradesDev, vida, perfil, lang, ahora, fallos, mayores: mayores10, coin, alertaRug: rug, nativo: Boolean(nativo), emisor: emisorDe(mint) });
   return {
     mint,
-    nombre: ficha?.name ?? onchain?.name ?? null,
-    simbolo: ficha?.symbol ?? onchain?.symbol ?? null,
-    imagen: ficha?.image?.small ?? ficha?.image?.large ?? onchain?.image_url ?? null,
+    nombre: nativo?.nombre ?? ficha?.name ?? decodificarHtml(onchain?.name) ?? null,
+    simbolo: nativo?.simbolo ?? ficha?.symbol ?? decodificarHtml(onchain?.symbol) ?? null,
+    nativo: Boolean(nativo),
+    imagen: (nativo ? coin?.image?.small ?? coin?.image?.large : null) ?? ficha?.image?.small ?? ficha?.image?.large ?? onchain?.image_url ?? null,
     precioUsd: coin?.market_data?.current_price?.usd ?? ficha?.market_data?.current_price?.usd ?? precioOnchain,
     cambio24h: coin?.market_data?.price_change_percentage_24h ?? ficha?.market_data?.price_change_percentage_24h ?? null,
     creador,
@@ -168,14 +186,15 @@ export async function investigarToken({ cliente, rpc = null, mint, perfil = PERF
   const completo = await informeCompleto({ cliente, mint, perfil, lang, ahora });
   const fallos = {};
   const ficha = await opcional(() => cliente.monedaPorContrato(mint));
-  const coin = ficha?.id ? await conFallo(fallos, 'coin', () => cliente.moneda(ficha.id)) : null;
+  const coinId = nativoDe(mint)?.coinId ?? ficha?.id ?? null;
+  const coin = coinId ? await conFallo(fallos, 'coin', () => cliente.moneda(coinId)) : null;
   let noticias = null;
   let guias = null;
-  if (coin && ficha?.id) {
+  if (coin && coinId) {
     if (cliente.plan === 'pro' && typeof cliente.noticias === 'function') {
       [noticias, guias] = await Promise.all([
-        conFallo(fallos, 'noticias', () => cliente.noticias(ficha.id, 'news')),
-        conFallo(fallos, 'guias', () => cliente.noticias(ficha.id, 'guides')),
+        conFallo(fallos, 'noticias', () => cliente.noticias(coinId, 'news')),
+        conFallo(fallos, 'guias', () => cliente.noticias(coinId, 'guides')),
       ]);
     } else {
       fallos.noticias = 'plan';
@@ -197,7 +216,7 @@ export async function investigarToken({ cliente, rpc = null, mint, perfil = PERF
   const r = investigacion({
     mint, nombre: completo.nombre, simbolo: completo.simbolo, coin, noticias, guias,
     informe: completo.informe, alertaRug: completo.alertaRug, redes: completo.redes, historiaDetalle: completo.historiaDetalle,
-    cuentaMint, infoCg, fallos, lang,
+    cuentaMint, infoCg, nativo: Boolean(completo.nativo), fallos, lang,
   });
   return {
     mint,

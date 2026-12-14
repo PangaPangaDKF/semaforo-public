@@ -215,6 +215,7 @@ export const es: Translations = {
     porQueFalta: 'Por qué falta',
     queSignifica: 'Qué significa',
     memecoinChip: 'Memecoin',
+    nativeChip: 'Moneda nativa de Solana',
     memecoinTitle: 'Peligros comunes de una memecoin',
   },
   carteras: {
@@ -407,11 +408,11 @@ export const es: Translations = {
     steps: {
       search: {
         title: 'Empieza con cualquier token de Solana',
-        body: 'Busca cualquier token de Solana por nombre, ticker o dirección del mint, o toca uno en tendencia. Ahora abro Jupiter (JUP) como ejemplo en vivo de cada sección.',
+        body: 'Gecko Learn revisa cualquier token de Solana con TUS reglas usando datos de Coingecko y de la cadena de Solana: sin IA de caja negra y sin conectar billetera. Busca por nombre, ticker o mint; abro Jupiter (JUP) como ejemplo en vivo.',
       },
       verdict: {
-        title: 'Lee los 4 colores',
-        body: 'Verde = pasó tus reglas. Amarillo = vigílalo de cerca. Rojo = peligro claro, como un creador vendiendo. Gris = faltan datos, nunca verde. El conteo dice cuántas de las 6 áreas están OK; la línea de abajo dice por qué.',
+        title: 'El Gecko es un camaleón',
+        body: 'Cambia de color según el token y tus reglas: Verde = ninguna señal amarilla ni roja, Amarillo = vigílalo de cerca, Rojo = peligro claro, Gris = faltan datos, nunca verde. El conteo dice cuántas de las 6 áreas están OK; la línea de abajo dice por qué.',
       },
       measure: {
         title: 'Toca 📖 para aprender cualquier palabra',

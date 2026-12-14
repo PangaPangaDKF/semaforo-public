@@ -206,6 +206,30 @@ pausable, scaled UI amount; metadata extensions are not shown. A risky extension
 `aprender`. RPC failure = step `fallo`. Education only: the verdict does not use the chain yet. PROVEN live
 2026-12-14: JUP = SPL, no authorities; PYUSD = Token-2022 with a permanent delegate.
 
+**v10 — Solana's native coin (owner 2026-12-14: «SOL, el token sano de la red»; additive).** The wSOL mint
+`So11111111111111111111111111111111111111112` (`web/core/nativo.mjs`) is judged as the native coin: «Who holds it»
+(the top wSOL holders are DeFi programs and pools) and «The developer» (SOL has no creator wallet) become grey with
+that reason and no points; every other area, the GT cap and the rug warning work as for any token. Story, ATH,
+volume, news and guides come from the Coingecko coin `solana`, not `wrapped-solana`. New fields: `nativo: true` on
+`/api/proyecto`, on `informe` and on the pinned `/api/buscar` row; a search for «sol», «solana», «$sol» or «wsol» puts
+SOL first, once, named «Solana». Research of SOL puts `g-solana` and `g-sol_gas` first in `aprender`. PROVEN live
+before: wSOL yellow 69, «solana» search did not list SOL; after (local, live data): SOL green 81, 4 of 6 checks OK.
+
+**v10 — K and L (Gemini 2026-12-14; additive, same payload).** K: `queMide.noVe` of «Token rules» names DAO governance
+votes and treasury proposals as a blind spot (lesson `dao_governance`). L (`web/core/descarga.mjs`): from the /trades
+already fetched (PROVEN: latest 300 trades, ~28 min to ~2 h), sells of the last 60 min grouped by `tx_from_address`;
+one wallet with >= 10,000 USD sold and >= 30% of the best credible pool = «Activity» red; >= 15% of the pool or >= 40%
+of the hour's sells = yellow. The reason names the wallet (shortened), the USD and the share. «Activity» `noVe` says
+the window is the latest ~300 trades only. Live data 2026-12-14 (SOL, JUP, BONK, ANSEM, HAWKTUAH): no flag, no verdict
+changed.
+
+**v10 — stress matrix fixes (Gemini 2026-12-14; additive).** PROVEN live before: USDC red 39 («Token rules» red for
+Circle's freeze/mint authority, plus an L flag of 10,699 USD against a 10 billion USD pool). Now regulated stablecoins
+(`EMISORES_REGULADOS` in `web/core/nativo.mjs`: USDC/Circle, USDT/Tether, PYUSD/Paxos) show «Token rules» yellow with
+the issuer named (never red, never green); L's «40% of the hour's sells» rule also needs >= 1% of the best pool. Token
+names from the onchain search are HTML-decoded («&amp;» -> «&»). After (local, live data): USDC yellow 69, USDT yellow
+68; PYUSD stays red from its own data (top 10 hold 83%, 92% sells).
+
 Profile numbers (custom profile; same keys as the server's `PERFILES`): `top10Rojo, top10Amarillo, liquidezRoja,
 liquidezAmarilla, edadMinDias, devMaxPct, gtMin, ventaMaxPct` (each validated: a number within a sane range, else 400).
 

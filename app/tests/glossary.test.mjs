@@ -25,6 +25,14 @@ const REQUIRED = [
   'feature_follow_wallet',
   'feature_my_rules',
   'feature_prepare_sale',
+  'solana',
+  'sol_gas',
+  'wallet_seed',
+  'mint_address',
+  'dao_governance',
+  'hacked_wallet',
+  'gecko_chameleon',
+  'how_gecko_learn_works',
 ]
 const TEXT_FIELDS = ['term', 'summary', 'how', 'why', 'redFlag']
 const ADVICE = /\b(buy now|sell now|you should (buy|sell)|guaranteed|garantizad[oa]|compra ya|vende ya|to the moon)\b/i
@@ -115,6 +123,54 @@ describe('research agent topics', () => {
     }
   })
 
+  it('beginner questions about Solana reach their lesson (EN and ES)', () => {
+    const casos = [
+      ['what is solana', 'solana'],
+      ['que es solana', 'solana'],
+      ['what is sol', 'solana'],
+      ['what is gas', 'sol_gas'],
+      ['que es el gas', 'sol_gas'],
+      ['what is a seed phrase', 'wallet_seed'],
+      ['que es una frase semilla', 'wallet_seed'],
+      ['what is a mint address', 'mint_address'],
+      ['what is a dao', 'dao_governance'],
+      ['que paso con bonk dao', 'dao_governance'],
+      ['was ansem hacked', 'hacked_wallet'],
+    ]
+    for (const [q, id] of casos) assert.equal(buscarRespuesta(q)?.leccion, id, q)
+  })
+
+  it('real incidents are told as reported, with the source, never as proven guilt', () => {
+    assert.match(leccion('dao_governance').why.en, /reported by Coindesk/)
+    assert.match(leccion('dao_governance').why.es, /según Coindesk/)
+    assert.match(leccion('hacked_wallet').why.en, /He reported a hack.*some on-chain analysts doubt it/)
+    assert.match(leccion('hacked_wallet').why.es, /reportó un hackeo.*algunos analistas on-chain lo dudan/)
+  })
+
+  it('identity: the chameleon and «how Gecko Learn works» answer typed questions, EN and ES', () => {
+    const casos = [
+      ['Why does the Gecko change colour?', 'gecko_chameleon'],
+      ['¿Por qué cambia de color el Gecko?', 'gecko_chameleon'],
+      ['what do the colours mean', 'gecko_chameleon'],
+      ['que significan los colores', 'gecko_chameleon'],
+      ['How does Gecko Learn work?', 'how_gecko_learn_works'],
+      ['¿Cómo funciona Gecko Learn?', 'how_gecko_learn_works'],
+      ['what is gecko learn', 'how_gecko_learn_works'],
+    ]
+    for (const [q, id] of casos) assert.equal(buscarRespuesta(q)?.leccion, id, q)
+    assert.deepEqual(sugerenciasPara('/').slice(0, 2), ['g-how_gecko_learn_works', 'g-gecko_chameleon'])
+  })
+
+  it('identity lessons stay honest: green is not a promise, grey never green, no AI, read-only', () => {
+    const c = leccion('gecko_chameleon')
+    assert.match(c.redFlag.en, /never painted green.*not a promise/)
+    assert.match(c.redFlag.es, /nunca se pinta verde.*no promete/)
+    const h = leccion('how_gecko_learn_works')
+    assert.match(h.how.en, /no AI, no hidden score.*read-only/)
+    assert.match(h.how.es, /sin IA, sin puntaje oculto.*solo lectura/)
+    assert.match(h.summary.en, /Coingecko/)
+  })
+
   it('every suggested question exists, on every screen', () => {
     for (const ruta of ['/', '/proyecto/x', '/rules', '/watch', '/carteras', '/cartera/x', '/vender/x', '/settings'])
       for (const id of sugerenciasPara(ruta)) assert.ok(entradaPorId(id), `${ruta}: missing ${id}`)
@@ -122,7 +178,7 @@ describe('research agent topics', () => {
 
   it('every topic the server research recommends exists in the Gecko base', async () => {
     const { TEMA_DE_AREA, TEMAS_FIJOS } = await import('../../web/core/investigar.mjs')
-    for (const id of [...Object.values(TEMA_DE_AREA), ...TEMAS_FIJOS, 'g-token_2022'])
+    for (const id of [...Object.values(TEMA_DE_AREA), ...TEMAS_FIJOS, 'g-token_2022', 'g-solana', 'g-sol_gas'])
       assert.ok(entradaPorId(id), `missing KB topic ${id}`)
   })
 })

@@ -351,3 +351,66 @@ test('contract v9: without the Analyst key the news steps say «fallo», never �
   assert.deepEqual(r.pasos.filter((p) => p.estado === 'fallo').map((p) => p.id), ['noticias', 'guias']);
   await assert.rejects(investigarToken({ cliente, mint: 'nope', lang: 'en' }), /invalid mint/);
 });
+
+test('SOL (wSOL mint) is judged as the native coin: wSOL holders and «creator» grey with the reason, story from «solana»', async () => {
+  const WSOL = 'So11111111111111111111111111111111111111112';
+  const pedidas = [];
+  const c = clienteFalso({
+    ficha: { id: 'wrapped-solana', name: 'Wrapped SOL', symbol: 'wsol', image: { small: 'wimg' }, platforms: { solana: WSOL }, market_data: {} },
+    // The live shape of 2026-12-14: top 10 hold 61% (programs and pools) -> «Who holds it» yellow before this fix.
+    info: { mint_authority: 'no', freeze_authority: 'no', gt_score: 90, developer_address: null, holders: { count: 3_000_000, distribution_percentage: { top_10: '61' } } },
+    pools: [{ liquidezUsd: 50_000_000, creado: '2023-01-01T00:00:00Z' }],
+  });
+  c.moneda = async (id) => { pedidas.push(id); return { id, image: { small: 'solimg' }, market_data: {} }; };
+  const r = await informeCompleto({ cliente: c, mint: WSOL, lang: 'en', ahora: Date.parse('2026-12-14T12:00:00Z') });
+  assert.deepEqual(pedidas, ['solana'], 'coin page of SOL, not wrapped-solana');
+  assert.deepEqual([r.nombre, r.simbolo, r.nativo, r.imagen], ['Solana', 'SOL', true, 'solimg']);
+  const area = (id) => r.informe.areas.find((a) => a.id === id);
+  assert.equal(area('duenos').color, 'gris');
+  assert.match(area('duenos').razones[0], /WRAPPED SOL/);
+  assert.equal(area('duenos').puntos, null);
+  assert.equal(area('creador').color, 'gris');
+  assert.match(area('creador').razones[0], /native coin of the Solana network/);
+  assert.notEqual(r.informe.global, 'amarillo', 'no longer yellow only because of wSOL holders');
+  assert.equal(r.informe.nativo, true);
+  assert.match(r.informe.resumen, /^SOL is the native coin of Solana: it pays the fee \(gas\)/);
+
+  // Any other mint keeps the normal rules (the same 61% is yellow).
+  const otro = await informeCompleto({ cliente: clienteFalso({ info: { mint_authority: 'no', freeze_authority: 'no', gt_score: 90, developer_address: DEV, developer_holding_percentage: 1, holders: { count: 10, distribution_percentage: { top_10: '61' } } } }), mint: MINT, lang: 'en' });
+  assert.notEqual(otro.informe.areas.find((a) => a.id === 'duenos').color, 'gris');
+  assert.equal(otro.nativo, false);
+  assert.equal(otro.informe.nativo, undefined);
+});
+
+test('searching «sol», «solana» or «$SOL» puts Solana first, once, never «Wrapped SOL»', async () => {
+  const WSOL = 'So11111111111111111111111111111111111111112';
+  const c = clienteFalso({ busqueda: { coins: [] } });
+  c.moneda = async (id) => (id === 'solana' ? { id, image: { small: 'solimg' }, market_cap_rank: 7 } : { platforms: {} });
+  c.buscarPools = async () => ({ pools: [], incluidos: [] });
+  for (const q of ['sol', 'Solana', '$SOL', 'wsol']) {
+    const r = await buscarProyectos({ q, cliente: c });
+    assert.deepEqual([r[0].nombre, r[0].simbolo, r[0].mint, r[0].imagen, r[0].rank, r[0].nativo], ['Solana', 'SOL', WSOL, 'solimg', 7, true], q);
+    assert.equal(r.filter((x) => x.mint === WSOL).length, 1, q);
+  }
+  const pegado = await buscarProyectos({ q: WSOL, cliente: c });
+  assert.equal(pegado[0].nombre, 'Solana');
+  const otra = await buscarProyectos({ q: 'solar', cliente: c });
+  assert.equal(otra.some((x) => x.mint === WSOL), false);
+});
+
+test('stress matrix: USDC is not red; its issuer power is yellow with Circle named; any other mint keeps red', async () => {
+  const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+  // Live shape 2026-12-14: freeze and mint authority set, 9.7M owners, top 10 at 42%.
+  const info = { mint_authority: 'yes', freeze_authority: 'yes', gt_score: 79, developer_address: null, holders: { count: 9_690_823, distribution_percentage: { top_10: '42' } } };
+  const pools = [{ liquidezUsd: 50_000_000, creado: '2021-01-01T00:00:00Z' }];
+  const c = clienteFalso({ info, pools, ficha: { id: 'usd-coin', name: 'USDC', symbol: 'usdc', platforms: { solana: USDC }, market_data: {} } });
+  for (const lang of ['en', 'es']) {
+    const r = await informeCompleto({ cliente: c, mint: USDC, lang, ahora: Date.parse('2026-12-14T12:00:00Z') });
+    const reglas = r.informe.areas.find((a) => a.id === 'reglas');
+    assert.equal(reglas.color, 'amarillo', lang);
+    assert.match(reglas.razones[0], lang === 'en' ? /regulated stablecoin: its issuer \(Circle\) can freeze/ : /stablecoin regulada: su emisor \(Circle\) puede congelar/);
+    assert.notEqual(r.informe.global, 'rojo', lang);
+  }
+  const otro = await informeCompleto({ cliente: clienteFalso({ info, pools }), mint: MINT, lang: 'en' });
+  assert.equal(otro.informe.areas.find((a) => a.id === 'reglas').color, 'rojo');
+});

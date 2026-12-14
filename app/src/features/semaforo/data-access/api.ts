@@ -39,6 +39,8 @@ export interface SaludResponse {
 }
 
 export interface BuscarItem {
+  /** Contract v10: the network's own coin, pinned first for «sol» / «solana». */
+  nativo?: boolean
   id: string
   nombre: string
   simbolo: string
@@ -160,6 +162,8 @@ export interface ProyectoCarteras {
 }
 
 export interface ProyectoResponse {
+  /** Contract v10: Solana's native coin (wSOL mint), judged without «Who holds it» and «The developer». */
+  nativo?: boolean
   mint: string
   nombre: string
   simbolo: string

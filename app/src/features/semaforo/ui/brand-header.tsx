@@ -54,7 +54,7 @@ export function BrandHeader({ subtitle, title }: { subtitle?: string; title?: st
     <View className="gap-2 pt-2">
       <View className="flex-row items-center gap-2">
         <GeckoMark />
-        <Text className="font-titulo text-xl text-tinta">{title ?? t.brand.name}</Text>
+        <Text className="font-titulo text-[26px] leading-8 text-tinta">{title ?? t.brand.name}</Text>
       </View>
       <BrandHairline />
       {subtitle ? <Text className="font-texto text-sm text-tinta-media">{subtitle}</Text> : null}

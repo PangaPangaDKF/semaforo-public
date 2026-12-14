@@ -311,7 +311,7 @@ test('v5 queMide: every area explains what it measures, its sources and what it 
 test('v6 porQueFalta: a failed call is no-se-pudo-preguntar (never «does not know this token»); an answer without the field is sin-dato', () => {
   const fallo = porQueFaltaDe({ id: 'reglas', faltantes: ['info'], fallos: { info: true }, lang: 'es' });
   assert.equal(fallo.causa, 'no-se-pudo-preguntar');
-  assert.match(fallo.texto, /No pude preguntarle a CoinGecko ahora; vuelve a intentar/);
+  assert.match(fallo.texto, /No pude preguntarle a Coingecko ahora; vuelve a intentar/);
   assert.doesNotMatch(JSON.stringify(fallo), /no conoce este token/i);
   assert.match(fallo.significa, /desconocido, nunca seguro/);
 

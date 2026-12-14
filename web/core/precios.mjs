@@ -1,4 +1,4 @@
-// web/core/precios.mjs - the server-side CoinGecko caller (the small proxy the track asks for: «Keep your API key out of
+// web/core/precios.mjs - the server-side Coingecko caller (the small proxy the track asks for: «Keep your API key out of
 // the APK ... Call Coingecko through a small proxy or backend you control»).
 // The key is read ONLY from the environment of this server (COINGECKO_PRO_KEY, or the hackathon kit's COINGECKO_API_KEY
 // as a synonym, or COINGECKO_DEMO_KEY); with none, the public keyless API is used (low rate limit; fine for these demos).
@@ -77,7 +77,7 @@ export function crearCache({ ttlMs = 600_000, ahora = Date.now, archivo = null, 
 }
 
 /** Upstream calls are capped per process and minute (env CG_MAX_POR_MIN, default 400): one request can fan out to
- * many CoinGecko calls, so this budget is what stops a single caller from burning the plan. */
+ * many Coingecko calls, so this budget is what stops a single caller from burning the plan. */
 export function crearPresupuesto({ max = 400, ventanaMs = 60_000, ahora = Date.now } = {}) {
   let desde = -Infinity, usados = 0;
   return {
@@ -101,7 +101,7 @@ export function presupuestoCompartido(env = process.env) {
   return global;
 }
 
-/** Contract v7: the WHOLE life of one CoinGecko call (first attempt, the wait after a 429 and the retry) fits in this
+/** Contract v7: the WHOLE life of one Coingecko call (first attempt, the wait after a 429 and the retry) fits in this
  * budget, clearly under the app's 20 s request timeout (app/src/features/semaforo/data-access/api.ts). The app's
  * provider-error text states this number in seconds (app/tests/contrato-v7.test.mjs keeps them equal). */
 export const PRESUPUESTO_REINTENTO_MS = 10_000;
@@ -116,25 +116,25 @@ export function crearCliente({ env = process.env, fetchImpl = fetch, cache = cre
   const c = config(env);
   // Every outbound attempt is capped at 8 s by default (contract principle 8) and by what is left of the call's budget:
   // a silent provider becomes a 502, never a hang.
-  const intentar = (url, timeoutMs) => conTimeout(fetchImpl, { timeoutMs, mensaje: 'CoinGecko did not answer in time.' })(url, { headers: { accept: 'application/json', ...c.headers } });
+  const intentar = (url, timeoutMs) => conTimeout(fetchImpl, { timeoutMs, mensaje: 'Coingecko did not answer in time.' })(url, { headers: { accept: 'application/json', ...c.headers } });
   // One retry on 429 (the public API allows few calls per minute; first live run hit it and must not read as «unknown»),
   // only when the wait plus a useful retry still fit in `presupuestoMs`.
   const pedir = async (url) => cache.get(`${c.plan} ${url}`, async () => {
     const inicio = ahora();
     const resta = () => presupuestoMs - (ahora() - inicio);
     for (let intento = 0; ; intento++) {
-      if (!presupuesto.gastar()) throw limite('The CoinGecko budget for this minute is spent.');
+      if (!presupuesto.gastar()) throw limite('The Coingecko budget for this minute is spent.');
       const r = await intentar(url, Math.max(1, Math.min(tiempoMs, resta())));
       if (r.status === 429 && intento === 0 && resta() - esperaMs >= INTENTO_MIN_MS) { await dormir(esperaMs); continue; }
       if (r.status === 404) return null;
       // Never echo the upstream body: it may carry the URL with the key.
-      if (!r.ok) throw new Error(r.status === 429 ? (c.plan === 'pro' ? 'CoinGecko rate limit' : 'public CoinGecko rate limit') : `CoinGecko answered ${r.status}`);
+      if (!r.ok) throw new Error(r.status === 429 ? (c.plan === 'pro' ? 'Coingecko rate limit' : 'public Coingecko rate limit') : `Coingecko answered ${r.status}`);
       return r.json();
     }
   });
   return {
     plan: c.plan,
-    /** Search by name or ticker (CoinGecko ids, not mints). */
+    /** Search by name or ticker (Coingecko ids, not mints). */
     async buscar(q) {
       return pedir(`${c.base}/search?query=${encodeURIComponent(q)}`);
     },
@@ -142,7 +142,7 @@ export function crearCliente({ env = process.env, fetchImpl = fetch, cache = cre
     async monedaPorContrato(mint) {
       return pedir(`${c.base}/coins/solana/contract/${encodeURIComponent(mint)}`);
     },
-    /** USD price of CoinGecko coin ids (batched: one call for many ids). */
+    /** USD price of Coingecko coin ids (batched: one call for many ids). */
     async precioUsd(ids) {
       const d = await pedir(`${c.base}/simple/price?ids=${encodeURIComponent(ids.join(','))}&vs_currencies=usd`);
       return Object.fromEntries(ids.map((id) => [id, d?.[id]?.usd ?? null]));
@@ -163,7 +163,7 @@ export function crearCliente({ env = process.env, fetchImpl = fetch, cache = cre
       if (mints.length && fallos === Math.ceil(mints.length / LOTE_MINTS)) throw ultimo;
       return Object.fromEntries(mints.map((m) => [m, p[m] != null ? Number(p[m]) : null]));
     },
-    /** null = CoinGecko does not know the mint (404); a thrown error = could not ask (rate limit, network). */
+    /** null = Coingecko does not know the mint (404); a thrown error = could not ask (rate limit, network). */
     async infoMint(mint) {
       const d = await pedir(`${c.onchain}/networks/solana/tokens/${mint}/info`);
       return d?.data?.attributes ?? null;

@@ -331,6 +331,8 @@ export const en = {
     connectError: 'Could not connect the wallet',
     connectCanceledTitle: 'Connection cancelled',
     connectCanceledBody: 'You closed the wallet before approving the connection.',
+    connectNoWallet:
+      'No Solana wallet on this phone answered. Install one that supports Mobile Wallet Adapter (for example Solflare or Phantom), open it once, then try again.',
     balanceTitle: 'Balance',
     balanceRefreshA11y: 'Refresh balance',
     balanceUnavailable: 'Could not load',

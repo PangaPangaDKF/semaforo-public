@@ -99,7 +99,7 @@ export function SemaforoProjectWallets({
   return (
     <View className="gap-2">
       <View className="flex-row items-center justify-between gap-2">
-        <Text className="font-texto-semi text-xs text-tinta-media">{t.carteras.projectTitle}</Text>
+        <Text className="font-titulo text-xl text-tinta">{t.carteras.projectTitle}</Text>
         {showOpenAll ? (
           <Pressable
             accessibilityRole="button"
@@ -111,7 +111,7 @@ export function SemaforoProjectWallets({
         ) : null}
       </View>
 
-      <Text className="font-texto-semi text-[12.5px] text-tinta-media">{t.carteras.creatorTitle}</Text>
+      <Text className="font-titulo-semi text-base text-tinta">{t.carteras.creatorTitle}</Text>
       <GeckoTip mood="alert" text={t.gecko.creator} title={t.gecko.creatorTitle} />
       {creador?.direccion ? (
         <Pressable
@@ -172,7 +172,7 @@ export function SemaforoProjectWallets({
         </View>
       )}
 
-      <Text className="mt-1 font-texto-semi text-[12.5px] text-tinta-media">{t.carteras.topTitle}</Text>
+      <Text className="mt-1 font-titulo-semi text-base text-tinta">{t.carteras.topTitle}</Text>
       <GeckoTip mood="think" text={t.gecko.holders} title={t.gecko.holdersTitle} />
       {mayores.length === 0 ? (
         <Text className="font-texto text-xs text-tinta-suave">{t.carteras.noHolders}</Text>
@@ -250,7 +250,7 @@ export function SemaforoProjectWallets({
       </View>
 
       <View className="flex-row items-center justify-between gap-2">
-        <Text className="font-texto-semi text-[12.5px] text-tinta-media">
+        <Text className="font-titulo-semi text-base text-tinta">
           {t.carteras.yourWallets} · {watch.wallets.length}/5
         </Text>
       </View>

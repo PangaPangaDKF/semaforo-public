@@ -1,5 +1,5 @@
 // Token history, rug-pull warning and official social links (owner 2026-12-12, Gemini block 5).
-// Pure functions over data the server ALREADY fetches for /api/proyecto (no extra CoinGecko call):
+// Pure functions over data the server ALREADY fetches for /api/proyecto (no extra Coingecko call):
 //   coin  = /coins/{id}            (ATH/ATL dates, drop from ATH)
 //   ficha = /coins/solana/contract/{mint}  (links: homepage, twitter_screen_name, telegram_channel_identifier, chat_url)
 //   info  = /onchain/networks/solana/tokens/{mint}/info (websites, twitter_handle, telegram_handle, discord_url)
@@ -136,8 +136,8 @@ function tipoDeUrl(url) {
 }
 
 /**
- * Official links as CoinGecko lists them (two sources merged, deduplicated, max 6). Handles become x.com / t.me
- * URLs only when they look like a real handle. The app opens them after a caution prompt; CoinGecko does not verify
+ * Official links as Coingecko lists them (two sources merged, deduplicated, max 6). Handles become x.com / t.me
+ * URLs only when they look like a real handle. The app opens them after a caution prompt; Coingecko does not verify
  * them for us, so they are never a safety signal.
  */
 export function redesDe({ info = null, ficha = null } = {}) {

@@ -97,7 +97,7 @@ export function SemaforoWalletScreen({ dir }: { dir: string }) {
       {walletQuery.data ? (
         <>
           <View className="gap-2">
-            <Text className="font-texto-semi text-xs text-tinta-suave">
+            <Text className="font-titulo text-xl text-tinta">
               {t.walletScreen.holdingsTitle} · {t.walletScreen.pctOfPortfolio}
             </Text>
             <View className="gap-1 rounded-2xl border border-linea bg-tarjeta px-3 py-1.5">
@@ -144,7 +144,7 @@ export function SemaforoWalletScreen({ dir }: { dir: string }) {
           ) : null}
 
           <View className="gap-2">
-            <Text className="font-texto-semi text-xs text-tinta-suave">
+            <Text className="font-titulo text-xl text-tinta">
               {t.walletScreen.tradesTitle} ({walletQuery.data.ultimas.length})
             </Text>
             <View className="gap-1 rounded-2xl border border-linea bg-tarjeta px-3 py-1.5">

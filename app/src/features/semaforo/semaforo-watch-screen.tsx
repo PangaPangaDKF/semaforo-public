@@ -94,7 +94,7 @@ export function SemaforoWatchScreen() {
       </TourTarget>
 
       <View className="gap-2">
-        <Text className="font-cuerpo-semi text-xs text-tinta-suave">
+        <Text className="font-titulo text-xl text-tinta">
           {t.watch.projectsSection} ({watch.projects.length})
         </Text>
         {watch.projects.length === 0 ? (
@@ -162,7 +162,7 @@ export function SemaforoWatchScreen() {
       </View>
 
       <View className="gap-2">
-        <Text className="font-cuerpo-semi text-xs text-tinta-suave">
+        <Text className="font-titulo text-xl text-tinta">
           {t.watch.walletsSection} ({watch.wallets.length})
         </Text>
         {watch.wallets.length === 0 ? (

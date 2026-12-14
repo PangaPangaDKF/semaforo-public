@@ -157,7 +157,7 @@ test('carteras: the creator is reused and the 5 biggest holders are mapped (extr
   assert.equal(r.carteras.creador.direccion, DEV);
   assert.equal(r.carteras.creador.pct, 2);
   assert.equal(r.carteras.mayores.length, 5);
-  assert.deepEqual(r.carteras.mayores[1], { direccion: 'Dir1', pct: 19, valorUsd: 999, etiqueta: 'Whale', tipo: 'etiquetada', queEs: 'CoinGecko label: Whale.' });
+  assert.deepEqual(r.carteras.mayores[1], { direccion: 'Dir1', pct: 19, valorUsd: 999, etiqueta: 'Whale', tipo: 'etiquetada', queEs: 'Coingecko label: Whale.' });
   assert.match(r.carteras.nota, /pools or exchanges/);
   assert.doesNotMatch(r.carteras.nota, /could not read/);
 
@@ -175,7 +175,7 @@ test('carteras with the real client: top_holders is read, mapped and served from
   const r = await informeCompleto({ cliente, mint: MINT, ahora: Date.parse('2026-12-07T12:00:00Z') });
   assert.deepEqual(r.carteras.mayores, [
     { direccion: DEV, pct: 24.78, valorUsd: 362100000, etiqueta: null, vendiendo: null, tipo: 'creador', queEs: 'The creator of the token.' },
-    { direccion: OTRO, pct: 24.52, valorUsd: 358400000, etiqueta: 'Exchange', vendiendo: null, tipo: 'etiquetada', queEs: 'CoinGecko label: Exchange.' },
+    { direccion: OTRO, pct: 24.52, valorUsd: 358400000, etiqueta: 'Exchange', vendiendo: null, tipo: 'etiquetada', queEs: 'Coingecko label: Exchange.' },
   ]);
   assert.match(r.carteras.nota, /does not mark them/);
   assert.doesNotMatch(r.carteras.nota, /could not read/);

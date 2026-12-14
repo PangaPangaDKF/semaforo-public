@@ -1,78 +1,85 @@
 import { Button, type ButtonRootProps } from 'heroui-native/button'
-import { useToast } from 'heroui-native/toast'
-import type { PropsWithChildren } from 'react'
+import { X } from 'phosphor-react-native'
+import { useState, type PropsWithChildren } from 'react'
+import { Pressable, Text, View } from 'react-native'
 
+import { useTheme } from '@/features/shell/data-access/use-theme'
+import { connectErrorState, type ConnectErrorState } from '@/features/wallet/util/connect-error'
 import { formatError } from '@/features/wallet/util/format-error'
 import { useI18n } from '@/i18n'
 
-const WALLET_CONNECT_TOAST_ID = 'wallet-connect-error'
-
-function getErrorCode(error: unknown) {
-  if (error !== null && typeof error === 'object' && 'code' in error) {
-    return String(error.code)
-  }
-
-  return ''
-}
-
-function getErrorMessage(error: unknown) {
-  if (error instanceof Error) {
-    return error.message
-  }
-
-  if (error !== null && typeof error === 'object' && 'message' in error) {
-    return String(error.message)
-  }
-
-  return typeof error === 'string' ? error : ''
-}
-
-function isWalletConnectionCanceled(error: unknown) {
-  const code = getErrorCode(error)
-  const message = getErrorMessage(error)
-
-  return (
-    code === 'ERROR_ASSOCIATION_CANCELLED' ||
-    code === 'Session not established: Local association cancelled by user' ||
-    message.includes('CancellationException') ||
-    message.includes('Local association cancelled by user')
-  )
-}
-
+/**
+ * Connect button with its error shown INLINE under it (owner photo 2026-12-13: the old persistent toast covered the
+ * tab bar and had no way to close it). The box has Close and Try again; tapping Connect again also clears it.
+ */
 export function WalletUiConnectButton({
   children,
   connect,
   size,
 }: PropsWithChildren<{ connect: () => Promise<unknown>; size?: ButtonRootProps['size'] }>) {
-  const { toast } = useToast()
   const { t } = useI18n()
+  const { mutedColor } = useTheme()
+  const [error, setError] = useState<ConnectErrorState | null>(null)
 
   async function handleConnect() {
+    setError((prev) => connectErrorState(prev, { type: 'start' }))
     try {
-      toast.hide(WALLET_CONNECT_TOAST_ID)
       await connect()
-    } catch (error) {
-      const isCanceled = isWalletConnectionCanceled(error)
-
-      toast.show({
-        actionLabel: t.common.retry,
-        description: isCanceled ? t.wallet.connectCanceledBody : formatError(error),
-        duration: 'persistent',
-        id: WALLET_CONNECT_TOAST_ID,
-        label: isCanceled ? t.wallet.connectCanceledTitle : t.wallet.connectError,
-        onActionPress: ({ hide }) => {
-          hide(WALLET_CONNECT_TOAST_ID)
-          void handleConnect()
-        },
-        placement: 'bottom',
-        variant: isCanceled ? 'warning' : 'danger',
-      })
+    } catch (err) {
+      setError((prev) => connectErrorState(prev, { error: err, message: formatError(err), type: 'fail' }))
     }
   }
 
+  const title = error?.kind === 'canceled' ? t.wallet.connectCanceledTitle : t.wallet.connectError
+  const body =
+    error?.kind === 'canceled'
+      ? t.wallet.connectCanceledBody
+      : error?.kind === 'not_found'
+        ? t.wallet.connectNoWallet
+        : error?.message || t.wallet.unknownError
+
   return (
-    <Button size={size} onPress={() => void handleConnect()}>
-      {children ?? t.settings.connectWallet}
-    </Button>
+    <View className="gap-2">
+      <Button size={size} onPress={() => void handleConnect()}>
+        {children ?? t.settings.connectWallet}
+      </Button>
+      {error ? (
+        <View
+          accessibilityLiveRegion="polite"
+          className={`gap-2 rounded-xl border p-3 ${
+            error.kind === 'canceled'
+              ? 'border-veredicto-ojo bg-veredicto-ojo-suave'
+              : 'border-veredicto-salir bg-veredicto-salir-suave'
+          }`}
+        >
+          <View className="flex-row items-start gap-2">
+            <Text
+              className={`min-w-0 flex-1 font-texto-semi text-sm ${
+                error.kind === 'canceled' ? 'text-veredicto-ojo' : 'text-veredicto-salir'
+              }`}
+            >
+              {title}
+            </Text>
+            <Pressable
+              accessibilityLabel={t.common.close}
+              accessibilityRole="button"
+              className="-m-2 h-10 w-10 items-center justify-center"
+              hitSlop={6}
+              onPress={() => setError((prev) => connectErrorState(prev, { type: 'close' }))}
+            >
+              <X color={mutedColor} size={18} weight="bold" />
+            </Pressable>
+          </View>
+          <Text className="font-texto text-[12.5px] leading-[18px] text-tinta-media">{body}</Text>
+          <Pressable
+            accessibilityRole="button"
+            className="min-h-10 self-start justify-center rounded-lg border border-linea-fuerte px-3"
+            onPress={() => void handleConnect()}
+          >
+            <Text className="font-texto-semi text-[13px] text-tinta">{t.common.retry}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+    </View>
   )
 }

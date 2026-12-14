@@ -175,7 +175,7 @@ export function SemaforoRulesScreen() {
       <BrandHeader subtitle={t.rules.subtitle} title={t.rules.title} />
 
       <View className="gap-3 rounded-2xl border border-linea bg-tarjeta p-4">
-        <Text className="font-cuerpo-semi text-xs text-tinta-suave">{t.rules.profileLabel}</Text>
+        <Text className="font-titulo-semi text-base text-tinta">{t.rules.profileLabel}</Text>
         <View className="flex-row flex-wrap gap-2">
           {PROFILE_TABS.map((profileId) => {
             const selected = rules.selectedProfile === profileId

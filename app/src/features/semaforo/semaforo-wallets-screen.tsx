@@ -43,7 +43,7 @@ export function SemaforoWalletsScreen() {
       <BrandHeader subtitle={t.carteras.subtitle} title={t.carteras.title} />
 
       <View className="gap-2">
-        <Text className="font-cuerpo-semi text-xs text-tinta-suave">
+        <Text className="font-titulo text-xl text-tinta">
           {t.carteras.watchedTitle} ({watch.wallets.length})
         </Text>
         {watch.wallets.length === 0 ? (

@@ -11,8 +11,8 @@ export function GeckoTip({ mood = 'happy', text, title }: { mood?: GeckoMood; te
     <View className="flex-row items-start gap-2">
       <GeckoMascot mood={mood} size={34} still />
       <View className="min-w-0 flex-1 gap-0.5 rounded-2xl rounded-tl-sm border border-dato-borde bg-dato-suave px-3 py-2">
-        {title ? <Text className="font-texto-semi text-[11.5px] text-dato">{title}</Text> : null}
-        <Text className="font-texto text-[12px] leading-[17px] text-tinta-media">{text}</Text>
+        {title ? <Text className="font-texto-fuerte text-[13px] text-dato">{title}</Text> : null}
+        <Text className="font-texto text-[13.5px] leading-[19px] text-tinta-media">{text}</Text>
       </View>
     </View>
   )

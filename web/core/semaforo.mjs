@@ -1,8 +1,8 @@
 // Idea 6 - «Semaforo de proyectos» (owner 2026-12-07). Product shape from kingdom.watch (watch the dev and whale wallets
-// without connecting; MIT, idea only, no code). Data: CoinGecko token info (developer_address,
+// without connecting; MIT, idea only, no code). Data: Coingecko token info (developer_address,
 // developer_holding_percentage, authorities, gt_score, holders, launchpad_details), the token's pools, its recent trades,
 // and the DEVELOPER'S OWN wallet trades (did the dev sell?). All PROVEN live 2026-12-07.
-// Pure functions. Our scores and thresholds are OUR choices, not CoinGecko fields; not advice.
+// Pure functions. Our scores and thresholds are OUR choices, not Coingecko fields; not advice.
 // Every human string lives in MENSAJES and is chosen by `lang` ('en' default, 'es'). The Spanish text is frozen: it is
 // what the seeded tests assert.
 
@@ -83,7 +83,7 @@ export const MENSAJES = {
     creadorNoVendio: 'the developer has not sold in his latest trades',
     creadorSinTrades: 'I could not see the developer trades',
     creadorTiene: (pct) => `the developer holds ${pct}%`,
-    creadorDesconocido: 'CoinGecko does not show who created it',
+    creadorDesconocido: 'Coingecko does not show who created it',
     creadorDetalle: (pct, max, ventas) => `the developer holds ${pct}% · your limit ${max}% · ${ventas} sale(s)`,
     duenosTop: (top10, n) => `10 wallets hold ${top10}%${n != null ? ` · ${n} owners` : ''}`,
     duenosSinDatos: 'no holder data',
@@ -111,7 +111,7 @@ export const MENSAJES = {
     ultimaOperacion: (dias) => `last trade ${dias} days ago`,
     circula: (pct, falta) => `${pct}% of all its coins circulate${falta >= 1 ? ` (${falta.toFixed(0)}% still to come out)` : ''}`,
     historia: (athFecha, caida, atlFecha) => `Its highest price was on ${athFecha}; today it is ${Math.abs(caida).toFixed(1)}% ${caida < 0 ? 'below' : 'above'}.${atlFecha ? ` Its lowest price was on ${atlFecha}.` : ''}`,
-    historiaSinDatos: 'CoinGecko has no price history.',
+    historiaSinDatos: 'Coingecko has no price history.',
     sinHistoria: 'no history data',
     vidaDuenos: (d0, d1) => `holders ${d0} → ${d1}`,
     vidaVolumen: (v) => `volume ${v} USD`,
@@ -121,18 +121,18 @@ export const MENSAJES = {
     carteraNotaSinDatos: 'I could not read the biggest holders right now.',
     // v6: why an area has no data (contract v6). causa is decided by the caller: a failed call or an answer without the field.
     falta: {
-      noSePudo: 'I could not ask CoinGecko just now; try again.',
+      noSePudo: 'I could not ask Coingecko just now; try again.',
       sinDato: {
-        info: 'CoinGecko did not send the token info for this one.',
-        autoridades: 'CoinGecko does not say whether this token has a freeze or mint authority.',
-        creador: 'CoinGecko does not identify the creator of this token.',
+        info: 'Coingecko did not send the token info for this one.',
+        autoridades: 'Coingecko does not say whether this token has a freeze or mint authority.',
+        creador: 'Coingecko does not identify the creator of this token.',
         tradesDev: 'I could not see the creator trades.',
-        duenos: 'CoinGecko does not publish how much the 10 biggest wallets hold.',
-        pools: 'CoinGecko does not publish this token market data.',
-        trades: 'CoinGecko does not publish activity data.',
-        coin: 'CoinGecko does not publish its history.',
-        ficha: 'CoinGecko does not publish its page.',
-        vida: 'CoinGecko does not publish its history.',
+        duenos: 'Coingecko does not publish how much the 10 biggest wallets hold.',
+        pools: 'Coingecko does not publish this token market data.',
+        trades: 'Coingecko does not publish activity data.',
+        coin: 'Coingecko does not publish its history.',
+        ficha: 'Coingecko does not publish its page.',
+        vida: 'Coingecko does not publish its history.',
       },
       significa: {
         general: 'Treat it as unknown, never as safe.',
@@ -148,7 +148,7 @@ export const MENSAJES = {
     carteraTipo: {
       lp: 'Liquidity reserve (LP): the market money of the token, not a person.',
       creador: 'The creator of the token.',
-      etiquetada: (etiqueta) => `CoinGecko label: ${etiqueta}.`,
+      etiquetada: (etiqueta) => `Coingecko label: ${etiqueta}.`,
       desconocida: 'No label: it may be a person, a vault, a treasury or an exchange.',
     },
     carteraQueEs: {
@@ -159,7 +159,7 @@ export const MENSAJES = {
     },
     memecoin: {
       textoSi: (senales) => `Looks like a memecoin (${senales}). Memecoins move on hype: read the dangers below.`,
-      textoNo: 'No memecoin signal in the CoinGecko data.',
+      textoNo: 'No memecoin signal in the Coingecko data.',
       textoNull: 'No coin page or token info: I cannot tell if it is a memecoin.',
       senal: { 'categoria-meme': 'meme category', 'pump-fun': 'made on pump.fun', launchpad: 'from a launchpad' },
       noVe: 'We do not see snipers, bundlers or whether liquidity is locked; the GT Score does include them.',
@@ -194,7 +194,7 @@ export const MENSAJES = {
     queMide: {
       reglas: {
         texto: 'It checks whether someone can freeze your coins or mint more: the token freeze and mint authorities.',
-        noVe: 'We do not see the token code, or whether the authority is a human wallet: only what CoinGecko publishes.',
+        noVe: 'We do not see the token code, or whether the authority is a human wallet: only what Coingecko publishes.',
       },
       creador: {
         texto: 'It checks how much the developer holds and whether he sold in his latest trades.',
@@ -202,7 +202,7 @@ export const MENSAJES = {
       },
       duenos: {
         texto: 'It checks how much of the token sits in the 10 biggest wallets.',
-        noVe: 'It may include liquidity reserves or exchanges; CoinGecko does not mark them.',
+        noVe: 'It may include liquidity reserves or exchanges; Coingecko does not mark them.',
       },
       mercado: {
         texto: 'It checks real liquidity, the age of the most serious market and whether the token is still on a launchpad.',
@@ -235,7 +235,7 @@ export const MENSAJES = {
     creadorNoVendio: 'el creador no ha vendido en sus últimas operaciones',
     creadorSinTrades: 'no pude ver las operaciones del creador',
     creadorTiene: (pct) => `el creador tiene el ${pct}%`,
-    creadorDesconocido: 'CoinGecko no muestra quién lo creó',
+    creadorDesconocido: 'Coingecko no muestra quién lo creó',
     creadorDetalle: (pct, max, ventas) => `el creador tiene ${pct}% · tu límite ${max}% · ${ventas} venta(s)`,
     duenosTop: (top10, n) => `10 billeteras tienen el ${top10}%${n != null ? ` · ${n} dueños` : ''}`,
     duenosSinDatos: 'sin datos de dueños',
@@ -263,7 +263,7 @@ export const MENSAJES = {
     ultimaOperacion: (dias) => `última operación hace ${dias} días`,
     circula: (pct, falta) => `circula el ${pct}% de todas sus monedas${falta >= 1 ? ` (falta salir el ${falta.toFixed(0)}%)` : ''}`,
     historia: (athFecha, caida, atlFecha) => `Su precio más alto fue el ${athFecha}; hoy está ${Math.abs(caida).toFixed(1)}% ${caida < 0 ? 'por debajo' : 'por encima'}.${atlFecha ? ` Su precio más bajo fue el ${atlFecha}.` : ''}`,
-    historiaSinDatos: 'CoinGecko no tiene su historia de precio.',
+    historiaSinDatos: 'Coingecko no tiene su historia de precio.',
     sinHistoria: 'sin datos de historia',
     vidaDuenos: (d0, d1) => `dueños ${d0} → ${d1}`,
     vidaVolumen: (v) => `volumen ${v} USD`,
@@ -272,18 +272,18 @@ export const MENSAJES = {
     carteraNota: 'Puede incluir reservas de liquidez (pools) o exchanges: Coingecko no las marca.',
     carteraNotaSinDatos: 'No pude leer los mayores dueños ahora.',
     falta: {
-      noSePudo: 'No pude preguntarle a CoinGecko ahora; vuelve a intentar.',
+      noSePudo: 'No pude preguntarle a Coingecko ahora; vuelve a intentar.',
       sinDato: {
-        info: 'CoinGecko no mandó la ficha del token.',
-        autoridades: 'CoinGecko no indica si este token tiene autoridad para congelar o crear monedas.',
-        creador: 'CoinGecko no identifica al creador de este token.',
+        info: 'Coingecko no mandó la ficha del token.',
+        autoridades: 'Coingecko no indica si este token tiene autoridad para congelar o crear monedas.',
+        creador: 'Coingecko no identifica al creador de este token.',
         tradesDev: 'No pude ver las operaciones del creador.',
-        duenos: 'CoinGecko no publica cuánto tienen las 10 mayores billeteras.',
-        pools: 'CoinGecko no publica los datos de mercado de este token.',
-        trades: 'CoinGecko no publica datos de actividad.',
-        coin: 'CoinGecko no publica su historia.',
-        ficha: 'CoinGecko no publica su ficha.',
-        vida: 'CoinGecko no publica su historia.',
+        duenos: 'Coingecko no publica cuánto tienen las 10 mayores billeteras.',
+        pools: 'Coingecko no publica los datos de mercado de este token.',
+        trades: 'Coingecko no publica datos de actividad.',
+        coin: 'Coingecko no publica su historia.',
+        ficha: 'Coingecko no publica su ficha.',
+        vida: 'Coingecko no publica su historia.',
       },
       significa: {
         general: 'Tómalo como desconocido, nunca como seguro.',
@@ -299,7 +299,7 @@ export const MENSAJES = {
     carteraTipo: {
       lp: 'Reserva de liquidez (LP): el dinero del mercado del token, no una persona.',
       creador: 'El creador del token.',
-      etiquetada: (etiqueta) => `Etiqueta de CoinGecko: ${etiqueta}.`,
+      etiquetada: (etiqueta) => `Etiqueta de Coingecko: ${etiqueta}.`,
       desconocida: 'Sin etiqueta: puede ser una persona, una bóveda, una tesorería o un exchange.',
     },
     carteraQueEs: {
@@ -310,7 +310,7 @@ export const MENSAJES = {
     },
     memecoin: {
       textoSi: (senales) => `Parece una memecoin (${senales}). Las memecoin suben y bajan por moda: mira los peligros de abajo.`,
-      textoNo: 'Ninguna señal de memecoin en los datos de CoinGecko.',
+      textoNo: 'Ninguna señal de memecoin en los datos de Coingecko.',
       textoNull: 'No hay ficha ni información del token: no puedo decir si es una memecoin.',
       senal: { 'categoria-meme': 'categoría meme', 'pump-fun': 'creada en pump.fun', launchpad: 'salió de una launchpad' },
       noVe: 'No vemos snipers, bundlers ni si la liquidez está bloqueada; el GT Score sí los incluye.',
@@ -345,7 +345,7 @@ export const MENSAJES = {
     queMide: {
       reglas: {
         texto: 'Mira si alguien puede congelar tus monedas o crear más: las autoridades de freeze y mint del token.',
-        noVe: 'No vemos el código del token ni si la autoridad es una billetera humana: solo lo que CoinGecko publica.',
+        noVe: 'No vemos el código del token ni si la autoridad es una billetera humana: solo lo que Coingecko publica.',
       },
       creador: {
         texto: 'Mira cuánto tiene el creador y si vendió en sus últimas operaciones.',
@@ -353,7 +353,7 @@ export const MENSAJES = {
       },
       duenos: {
         texto: 'Mira qué parte del token está en las 10 billeteras más grandes.',
-        noVe: 'Puede incluir reservas de liquidez o exchanges; CoinGecko no los marca.',
+        noVe: 'Puede incluir reservas de liquidez o exchanges; Coingecko no los marca.',
       },
       mercado: {
         texto: 'Mira la liquidez real, la edad del mercado más serio y si el token sigue en una launchpad.',
@@ -553,7 +553,7 @@ export function ventasDelDev(mint, tradesDev = []) {
   return { ventas: ventas.length, usd: ventas.reduce((s, t) => s + (Number(t.volume_in_usd) || 0), 0), ultima: ventas.map((t) => t.block_timestamp).sort().at(-1) ?? null };
 }
 
-/** CoinGecko endpoints behind each area's bar (contract v5, queMide.fuentes). */
+/** Coingecko endpoints behind each area's bar (contract v5, queMide.fuentes). */
 const FUENTES_AREA = {
   reglas: ['/networks/solana/tokens/{mint}/info'],
   creador: ['/networks/solana/tokens/{mint}/info', '/networks/solana/wallets/{dir}/trades'],
@@ -594,7 +594,7 @@ export function informeProyecto({ mint, info, pools = null, trades = null, trade
   const memecoin = (creador, concentracion) => memecoinDe({ coin, info, pools, creador, concentracion, perfil, lang, ahora });
   if (!info) {
     // Contract v6: the areas still exist (grey, never a colour) so each one can say WHY it has no data and whether
-    // CoinGecko answered without it (sin-dato) or the call failed (no-se-pudo-preguntar).
+    // Coingecko answered without it (sin-dato) or the call failed (no-se-pudo-preguntar).
     const areas = ['reglas', 'creador', 'duenos', 'mercado', 'actividad'].map((id) => ({
       id, titulo: t.titulos[id], color: 'gris', razones: [t.sinFicha], puntos: null, detalle: t.sinFicha,
       queMide: { ...(t.queMide?.[id] ?? {}), fuentes: FUENTES_AREA[id] ?? [] },
@@ -781,7 +781,7 @@ export function signosVitales({ coin = null, dueños = null, volHaceUnAno = null
     if (horas > 24 * 7) { bajar('rojo'); razones.push(t.nadieOpera(Math.floor(horas / 24))); }
     else if (horas > 24) { bajar('amarillo'); razones.push(t.ultimaOperacion(Math.floor(horas / 24))); }
   }
-  // Tokenomics: how much is still to come out (dilution) - from supply only; no unlock calendar exists in CoinGecko.
+  // Tokenomics: how much is still to come out (dilution) - from supply only; no unlock calendar exists in Coingecko.
   const circ = m.circulating_supply, max = m.max_supply ?? m.total_supply;
   if (circ > 0 && max > 0 && max >= circ) {
     const falta = 100 * (1 - circ / max);

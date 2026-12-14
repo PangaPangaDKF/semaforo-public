@@ -367,7 +367,7 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
                     <AreaIcon areaId={area.id} tone={verdictTone(area.color)} />
                   </View>
                   <View className="flex-row items-center gap-2">
-                    <Text className="flex-1 font-texto-fuerte text-[13.5px] text-tinta">{area.titulo}</Text>
+                    <Text className="flex-1 font-titulo-semi text-base text-tinta">{area.titulo}</Text>
                     <VerdictBadge color={areaColor} points={points} size="sm" />
                   </View>
                   {hasPointsField ? (
@@ -391,7 +391,7 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
                     </View>
                   ) : null}
                   <Text
-                    className="font-texto text-[11.5px] leading-4 text-tinta-media"
+                    className="font-texto text-[13px] leading-[18px] text-tinta-media"
                     numberOfLines={isExpanded ? undefined : 2}
                   >
                     {detail}
@@ -429,7 +429,7 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
 
           {memecoin?.es === true ? (
             <View className="gap-2 rounded-2xl bg-tarjeta p-4">
-              <Text className="font-texto-semi text-xs text-tinta-suave">{t.project.memecoinTitle}</Text>
+              <Text className="font-titulo-semi text-base text-tinta">{t.project.memecoinTitle}</Text>
               {memecoin.texto ? (
                 <Text className="font-texto text-sm leading-5 text-tinta-media">{memecoin.texto}</Text>
               ) : null}
@@ -441,7 +441,9 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
               ))}
               {memecoin.noVe ? (
                 <View className="gap-1 rounded-xl bg-tarjeta-alta p-2.5">
-                  <Text className="font-texto-semi text-xs text-tinta-suave">{t.project.queMideNoVe}</Text>
+                  <Text className="font-texto-semi text-[11px] uppercase tracking-wider text-tinta-suave">
+                    {t.project.queMideNoVe}
+                  </Text>
                   <Text className="font-texto text-xs leading-4 text-tinta-media">{memecoin.noVe}</Text>
                 </View>
               ) : null}

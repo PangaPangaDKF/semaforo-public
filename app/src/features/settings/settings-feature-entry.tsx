@@ -159,7 +159,7 @@ export function SettingsFeatureEntry() {
         />
 
         <View className="gap-3">
-          <Text className="font-cuerpo-semi text-xs text-tinta-suave">{t.settings.themeTitle}</Text>
+          <Text className="font-titulo-semi text-base text-tinta">{t.settings.themeTitle}</Text>
           <ShellUiThemeSwitcher />
         </View>
 

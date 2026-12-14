@@ -76,14 +76,11 @@ export function etiquetaRed(red: ProyectoRed, repetido: boolean): string {
 function Fila({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
   return (
     <View className="flex-row items-center justify-between gap-3 border-b border-linea py-1.5 last:border-b-0">
-      <Text className="min-w-0 flex-1 font-texto text-[12.5px] text-tinta-media" numberOfLines={2}>
+      <Text className="min-w-0 flex-1 font-texto text-sm text-tinta-media" numberOfLines={2}>
         {label}
       </Text>
       <Text
-        className={cn(
-          'shrink-0 font-texto-semi text-[12.5px] tabular-nums',
-          warn ? 'text-veredicto-salir' : 'text-tinta',
-        )}
+        className={cn('shrink-0 font-texto-semi text-sm tabular-nums', warn ? 'text-veredicto-salir' : 'text-tinta')}
         numberOfLines={1}
       >
         {value}
@@ -125,7 +122,7 @@ export function TokenHistoryCard({
 
   return (
     <View className="gap-2 rounded-2xl bg-tarjeta p-4">
-      <Text className="font-texto-semi text-xs text-tinta-suave">{t.history.title}</Text>
+      <Text className="font-titulo-semi text-base text-tinta">{t.history.title}</Text>
       {storyLine ? <Text className="font-texto text-sm leading-5 text-tinta-media">{storyLine}</Text> : null}
 
       {d ? (
@@ -138,7 +135,7 @@ export function TokenHistoryCard({
           {d.duenosAntes != null && d.duenosAhora != null ? (
             <Fila
               label={t.history.holders.replace('{date}', mesAnio(d.duenosDesde, lang))}
-              value={`${Math.round(d.duenosAntes).toLocaleString()} → ${Math.round(d.duenosAhora).toLocaleString()}`}
+              value={`${Math.round(d.duenosAntes).toLocaleString('en-US')} → ${Math.round(d.duenosAhora).toLocaleString('en-US')}`}
               warn={d.duenosCambioPct != null && d.duenosCambioPct <= -50}
             />
           ) : null}
@@ -174,7 +171,9 @@ export function TokenHistoryCard({
 
       {links ? (
         <View className="gap-1.5 border-t border-linea pt-2">
-          <Text className="font-texto-semi text-[11.5px] text-tinta-suave">{t.history.socialsTitle}</Text>
+          <Text className="font-texto-semi text-[11px] uppercase tracking-wider text-tinta-suave">
+            {t.history.socialsTitle}
+          </Text>
           {links.length === 0 ? (
             <Text className="font-texto text-xs leading-4 text-tinta-suave">{t.history.noSocials}</Text>
           ) : (

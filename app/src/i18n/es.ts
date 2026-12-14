@@ -335,6 +335,8 @@ export const es: Translations = {
     connectError: 'No se pudo conectar la billetera',
     connectCanceledTitle: 'Conexión cancelada',
     connectCanceledBody: 'Cerraste la billetera antes de autorizar la conexión.',
+    connectNoWallet:
+      'Ninguna billetera de Solana de este teléfono respondió. Instala una compatible con Mobile Wallet Adapter (por ejemplo Solflare o Phantom), ábrela una vez y vuelve a intentar.',
     balanceTitle: 'Saldo',
     balanceRefreshA11y: 'Actualizar saldo',
     balanceUnavailable: 'No se pudo cargar',

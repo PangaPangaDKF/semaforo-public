@@ -24,7 +24,9 @@ export function QueMideSheet({ data, onClose }: { data: QueMidePreparado | null;
               <Text className="font-cuerpo text-sm leading-5 text-tinta-media">{data.texto}</Text>
               {data.fuentes.length > 0 ? (
                 <View className="gap-1.5">
-                  <Text className="font-texto-semi text-xs text-tinta-suave">{t.project.queMideFuentes}</Text>
+                  <Text className="font-texto-semi text-[11px] uppercase tracking-wider text-tinta-suave">
+                    {t.project.queMideFuentes}
+                  </Text>
                   <View className="flex-row flex-wrap gap-1.5">
                     {data.fuentes.map((fuente) => (
                       <View className="rounded-lg border border-linea bg-tarjeta-alta px-2 py-0.5" key={fuente}>
@@ -36,7 +38,9 @@ export function QueMideSheet({ data, onClose }: { data: QueMidePreparado | null;
               ) : null}
               {data.noVe ? (
                 <View className="gap-1 rounded-xl border border-dashed border-linea-fuerte p-2.5">
-                  <Text className="font-texto-semi text-xs text-tinta-suave">{t.project.queMideNoVe}</Text>
+                  <Text className="font-texto-semi text-[11px] uppercase tracking-wider text-tinta-suave">
+                    {t.project.queMideNoVe}
+                  </Text>
                   <Text className="font-texto text-xs leading-4 text-tinta-media">{data.noVe}</Text>
                 </View>
               ) : null}

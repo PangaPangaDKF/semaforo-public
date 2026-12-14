@@ -57,7 +57,7 @@ export function SemaforoTendencias() {
     <View className="gap-2">
       <View className="flex-row items-center gap-1.5">
         <TrendUp color={tintColor} size={15} weight="bold" />
-        <Text className="font-texto-semi text-xs text-tinta-media">{t.search.trendingTitle}</Text>
+        <Text className="font-titulo text-xl text-tinta">{t.search.trendingTitle}</Text>
       </View>
       <ScrollView contentContainerStyle={{ gap: 8 }} horizontal showsHorizontalScrollIndicator={false}>
         {items.map((item) => {

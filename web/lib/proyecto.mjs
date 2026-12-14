@@ -1,4 +1,4 @@
-// The project pipeline: CoinGecko calls -> the semaforo core. Every optional piece fails to grey (null), never to a crash.
+// The project pipeline: Coingecko calls -> the semaforo core. Every optional piece fails to grey (null), never to a crash.
 import { crearCliente } from '../core/precios.mjs';
 import { PERFILES, informeProyecto, notaCarteras, queEsDeCartera, signosVitales, tipoDeCartera, validarPerfil, ventasDelDev } from '../core/semaforo.mjs';
 import { alertaRug, historiaDetalle, redesDe } from '../core/historia.mjs';
@@ -13,7 +13,7 @@ const MINT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 export const esMint = (q) => MINT.test(String(q ?? ''));
 
 let compartido = null;
-/** One client (and its cache) per server process: one CoinGecko call serves every user this process answers. On a
+/** One client (and its cache) per server process: one Coingecko call serves every user this process answers. On a
  * serverless host each warm instance has its own cache, and a cold start begins empty. */
 export function clienteCompartido() {
   if (!compartido) compartido = crearCliente();
@@ -73,7 +73,7 @@ export async function estadoDeProyecto({ cliente, mint, perfil = PERFILES.normal
   return (await informeCompleto({ cliente, mint, perfil, lang, ahora })).informe;
 }
 
-/** The full screen: ficha + semaforo + story. Required fields are null when CoinGecko does not know the mint. */
+/** The full screen: ficha + semaforo + story. Required fields are null when Coingecko does not know the mint. */
 export async function informeCompleto({ cliente, mint, perfil = PERFILES.normal, lang = 'en', ahora = Date.now() }) {
   if (!esMint(mint)) throw entrada('invalid mint');
   const fallos = {};
@@ -122,7 +122,7 @@ export async function informeCompleto({ cliente, mint, perfil = PERFILES.normal,
     informe,
     historia: vida.historia ?? null,
     // Contract v8 (owner 2026-12-12): story numbers, rug-pull warning (null = no signal, never green; a red one caps
-    // informe.global at red) and the official links CoinGecko lists. All from data fetched above: no extra call.
+    // informe.global at red) and the official links Coingecko lists. All from data fetched above: no extra call.
     historiaDetalle: detalleHistoria,
     alertaRug: rug,
     redes: redesDe({ info, ficha }),
@@ -137,7 +137,7 @@ export async function informeCompleto({ cliente, mint, perfil = PERFILES.normal,
 export async function carteraDe({ cliente, dir, lang = 'en' }) {
   if (!esMint(dir)) throw entrada('invalid address');
   const saldos = await cliente.carteraSaldos(dir);
-  if (!saldos) throw proveedor('CoinGecko did not return the wallet balances.');
+  if (!saldos) throw proveedor('Coingecko did not return the wallet balances.');
   const filas = (saldos.balances ?? []).map((b) => ({ simbolo: b.symbol ?? null, mint: b.address ?? null, cantidad: b.balance ?? null, usd: b.value_usd ?? null }));
   const porMint = new Map(filas.map((f) => [f.mint, f.simbolo]));
   // Contract v6: a failed trades call is not «no trades»: queEs.tipo is null then.

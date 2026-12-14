@@ -152,7 +152,7 @@ export function SemaforoSearchScreen() {
           {searchQuery.data ? (
             <View>
               <View className="flex-row items-center justify-between gap-2 pb-1">
-                <Text className="font-texto-semi text-xs text-tinta-suave">
+                <Text className="font-titulo text-xl text-tinta">
                   {t.search.resultsCount} ({searchQuery.data.resultados.length})
                 </Text>
               </View>
@@ -221,7 +221,7 @@ export function SemaforoSearchScreen() {
 
       <View className="gap-2">
         <View className="flex-row items-center justify-between gap-2">
-          <Text className="font-texto-semi text-xs text-tinta-media">
+          <Text className="font-titulo text-xl text-tinta">
             {t.search.myWatchlist} · {watch.projects.length + watch.wallets.length}
           </Text>
           <Pressable

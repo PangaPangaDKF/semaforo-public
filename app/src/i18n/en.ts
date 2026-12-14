@@ -1,12 +1,12 @@
 export const en = {
   brand: {
-    name: 'Semáforo',
-    tagline: 'Traffic-light checks for Solana tokens, with your own rules',
+    name: 'Gecko Learn',
+    tagline: 'Learn to check Solana tokens and wallets with your own rules. No wallet needed to learn.',
     footerAttribution: 'Powered by Coingecko API',
     noFinancialAdvice: 'not financial advice',
-    errorTitle: 'Semáforo hit an error',
-    healthComputedBy: 'calculated by Semáforo',
-    nonAffiliated: 'Semáforo is not affiliated with Coingecko or the Solana Foundation.',
+    errorTitle: 'Gecko Learn hit an error',
+    healthComputedBy: 'calculated by Gecko Learn',
+    nonAffiliated: 'Gecko Learn is not affiliated with Coingecko or the Solana Foundation.',
     networkSolana: 'Solana network',
   },
   tabs: {
@@ -139,7 +139,7 @@ export const en = {
     alertsEnabledBadge: 'Background alerts active (every 15+ min)',
     notifExplainTitle: 'Local rule notifications',
     notifExplainBody:
-      'Semáforo checks your watchlist in the background every 15 minutes and notifies you locally when a token turns red or yellow. No Firebase, no tracking. Allow notifications?',
+      'Gecko Learn checks your watchlist in the background every 15 minutes and notifies you locally when a token turns red or yellow. No Firebase, no tracking. Allow notifications?',
     notifAllowBtn: 'Allow notifications',
     notifCancelBtn: 'Not now',
     notifDenied: 'Notification permission was not granted in Android settings.',
@@ -181,7 +181,7 @@ export const en = {
     healthTitle: 'Token health',
     healthBefore: 'before',
     healthNoData: 'No health data',
-    healthCalcBy: 'calculated by Semáforo',
+    healthCalcBy: 'calculated by Gecko Learn',
     sellMainnetOnly: 'Selling is only available on mainnet.',
     detailsNone: 'No extra numbers reported.',
     openWallet: 'Open wallet',
@@ -310,7 +310,8 @@ export const en = {
     themeSystem: 'System',
     themeDefault: 'default',
     aboutTitle: 'About',
-    aboutBody: 'Market data by Coingecko API. Verdicts, colors and labels are computed by Semáforo, not by Coingecko.',
+    aboutBody:
+      'Market data by Coingecko API. Verdicts, colors and labels are computed by Gecko Learn, not by Coingecko.',
     lastErrorTitle: 'Last error',
     lastErrorEmpty: 'No error recorded.',
     lastErrorCopyBtn: 'Copy error',
@@ -408,7 +409,7 @@ export const en = {
       },
       sell: {
         title: 'Sell only when you sign',
-        body: 'From an alert you can ask Jupiter for a quote here. Semáforo never holds your keys: your wallet always signs. On devnet it is only a simulation.',
+        body: 'From an alert you can ask Jupiter for a quote here. Gecko Learn never holds your keys: your wallet always signs. On devnet it is only a simulation.',
       },
     },
   },
@@ -440,7 +441,7 @@ export const en = {
       'These 5 wallets hold the most. When a few wallets own most of the supply, one of them selling can move the price on its own. Some are pools or exchanges, not people: tap the label to see which.',
     followTitle: 'Following is read-only',
     follow:
-      'No wallet connection, no signatures, no fees. Semáforo only watches its public trades and tells you when this address moves.',
+      'No wallet connection, no signatures, no fees. Gecko Learn only watches its public trades and tells you when this address moves.',
     walletTitle: 'Reading a wallet',
     wallet:
       'These are its Solana tokens today and its latest trades. A wallet that buys early and sells right after every price jump is one to keep an eye on.',
@@ -461,14 +462,26 @@ export const en = {
       'A steep fall from the peak with almost no money left in its pools makes it hard to get out. Check every signal, even if the price looks cheap.',
     socialsTitle: 'Official links (as Coingecko lists them)',
     noSocials: 'No links registered on Coingecko. A project with no public channels is harder to trust.',
-    openTitle: 'Leave Semáforo?',
+    openTitle: 'Leave Gecko Learn?',
     openBody:
-      'This link comes from Coingecko and Semáforo does not check it. Never share your secret phrase or sign requests you do not understand.',
+      'This link comes from Coingecko and Gecko Learn does not check it. Never share your secret phrase or sign requests you do not understand.',
     openBodyRug:
       'Careful: this token shows rug-pull signs. Scammers often keep their social accounts alive. Never connect your wallet or type your secret phrase there.',
     openBtn: 'Open',
     cancelBtn: 'Cancel',
     rugGecko: 'Review these signals before you touch this token.',
+  },
+  assistant: {
+    openA11y: 'Ask the Gecko',
+    title: 'Ask the Gecko',
+    subtitle: 'Any feature, any screen. I never tell you to buy or sell.',
+    hello:
+      'Hi! I am the Gecko. Tap a question below or type your own: I explain every feature and take you to the right screen.',
+    placeholder: 'Ask about any feature…',
+    send: 'Send',
+    noMatch:
+      'I do not have an answer for that yet. Try one of the questions above, or replay the tour to see every feature.',
+    disclaimer: 'Answers come from the app itself, not from AI. Not financial advice.',
   },
   errors: {
     entrada: 'Invalid input sent to server. Check the address or rule numbers.',
@@ -478,7 +491,7 @@ export const en = {
     providerTitle: 'Coingecko did not answer, try again',
     providerBody:
       'We give Coingecko up to 10 seconds per request. We never show old colours as if they were current: without data, the bar stays grey.',
-    network: 'Could not reach the Semáforo server. Check your connection or API URL.',
+    network: 'Could not reach the Gecko Learn server. Check your connection or API URL.',
     walletCanceled: 'Wallet request was cancelled.',
   },
 }

@@ -2,13 +2,13 @@ import type { Translations } from './en'
 
 export const es: Translations = {
   brand: {
-    name: 'Semáforo',
-    tagline: 'Semáforo para tokens de Solana, con tus propias reglas',
+    name: 'Gecko Learn',
+    tagline: 'Aprende a revisar tokens y carteras de Solana con tus propias reglas. Sin billetera para aprender.',
     footerAttribution: 'Powered by Coingecko API',
     noFinancialAdvice: 'no es consejo financiero',
-    errorTitle: 'Semáforo tuvo un error',
-    healthComputedBy: 'calculado por Semáforo',
-    nonAffiliated: 'Semáforo no está afiliado a Coingecko ni a la Solana Foundation.',
+    errorTitle: 'Gecko Learn tuvo un error',
+    healthComputedBy: 'calculado por Gecko Learn',
+    nonAffiliated: 'Gecko Learn no está afiliado a Coingecko ni a la Solana Foundation.',
     networkSolana: 'red Solana',
   },
   tabs: {
@@ -143,7 +143,7 @@ export const es: Translations = {
     alertsEnabledBadge: 'Avisos en segundo plano activos (cada 15+ min)',
     notifExplainTitle: 'Avisos locales de tus reglas',
     notifExplainBody:
-      'Semáforo revisa tus vigilancias cada 15 minutos en segundo plano y muestra una notificación local cuando un token pasa a rojo o amarillo. Sin Firebase ni rastreo. ¿Permitir notificaciones?',
+      'Gecko Learn revisa tus vigilancias cada 15 minutos en segundo plano y muestra una notificación local cuando un token pasa a rojo o amarillo. Sin Firebase ni rastreo. ¿Permitir notificaciones?',
     notifAllowBtn: 'Permitir avisos',
     notifCancelBtn: 'Ahora no',
     notifDenied: 'No se concedió el permiso de notificaciones en Android.',
@@ -160,7 +160,7 @@ export const es: Translations = {
     confirmSignBtn: 'Firmar y guardar',
   },
   project: {
-    headerTitle: 'Semáforo del proyecto',
+    headerTitle: 'Revisión del token',
     loading: 'Evaluando el proyecto con tus reglas…',
     yourAgent: 'Tu agente',
     price24h: '24h',
@@ -185,7 +185,7 @@ export const es: Translations = {
     healthTitle: 'Salud del token',
     healthBefore: 'antes',
     healthNoData: 'Sin datos de salud',
-    healthCalcBy: 'calculado por Semáforo',
+    healthCalcBy: 'calculado por Gecko Learn',
     sellMainnetOnly: 'Vender solo está disponible en mainnet.',
     detailsNone: 'Sin números adicionales reportados.',
     openWallet: 'Abrir cartera',
@@ -315,7 +315,7 @@ export const es: Translations = {
     themeDefault: 'por defecto',
     aboutTitle: 'Acerca de',
     aboutBody:
-      'Datos de mercado por Coingecko API. Los veredictos, colores y etiquetas los calcula Semáforo, no Coingecko.',
+      'Datos de mercado por Coingecko API. Los veredictos, colores y etiquetas los calcula Gecko Learn, no Coingecko.',
     lastErrorTitle: 'Último error',
     lastErrorEmpty: 'No hay errores guardados.',
     lastErrorCopyBtn: 'Copiar error',
@@ -413,7 +413,7 @@ export const es: Translations = {
       },
       sell: {
         title: 'Vende solo cuando firmas',
-        body: 'Desde una alerta puedes pedir aquí una cotización a Jupiter. Semáforo nunca guarda tus llaves: firma tu billetera. En devnet es solo una simulación.',
+        body: 'Desde una alerta puedes pedir aquí una cotización a Jupiter. Gecko Learn nunca guarda tus llaves: firma tu billetera. En devnet es solo una simulación.',
       },
     },
   },
@@ -468,12 +468,24 @@ export const es: Translations = {
     noSocials: 'No tiene enlaces registrados en Coingecko. Un proyecto sin canales públicos es más difícil de confiar.',
     openTitle: '¿Abrir un enlace externo?',
     openBody:
-      'Este enlace viene de Coingecko; Semáforo no lo revisa. Nunca conectes tu billetera ni escribas tu frase secreta en un sitio al que llegues desde aquí.',
+      'Este enlace viene de Coingecko; Gecko Learn no lo revisa. Nunca conectes tu billetera ni escribas tu frase secreta en un sitio al que llegues desde aquí.',
     openBodyRug:
       'Cuidado: este token tiene señales de estafa. Los estafadores suelen mantener vivas sus redes. Nunca conectes tu billetera ni escribas tu frase secreta ahí.',
     openBtn: 'Abrir',
     cancelBtn: 'Cancelar',
     rugGecko: 'Lee esto antes de comprarlo o quedártelo.',
+  },
+  assistant: {
+    openA11y: 'Pregúntale al Gecko',
+    title: 'Pregúntale al Gecko',
+    subtitle: 'Cualquier función, cualquier pantalla. Nunca te digo que compres o vendas.',
+    hello:
+      '¡Hola! Soy el Gecko. Toca una pregunta de abajo o escribe la tuya: te explico cada función y te llevo a la pantalla correcta.',
+    placeholder: 'Pregunta por cualquier función…',
+    send: 'Enviar',
+    noMatch:
+      'Todavía no tengo respuesta para eso. Prueba una de las preguntas de arriba, o repite el recorrido para ver todas las funciones.',
+    disclaimer: 'Las respuestas salen de la propia app, no de una IA. No es consejo financiero.',
   },
   errors: {
     entrada: 'Datos inválidos enviados al servidor. Revisa la dirección o los números de tus reglas.',
@@ -483,7 +495,7 @@ export const es: Translations = {
     providerTitle: 'Coingecko no respondió, intenta de nuevo',
     providerBody:
       'Le damos a Coingecko hasta 10 segundos por consulta. No mostramos colores viejos como si fueran de ahora: sin datos, la barra queda gris.',
-    network: 'No se pudo conectar con el servidor de Semáforo. Revisa tu conexión o la URL del servidor.',
+    network: 'No se pudo conectar con el servidor de Gecko Learn. Revisa tu conexión o la URL del servidor.',
     walletCanceled: 'Solicitud cancelada en la billetera.',
   },
 }

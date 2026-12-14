@@ -8,7 +8,7 @@ import { apkUrl, EnlaceGuia } from '../landing/Apk';
 
 export const metadata: Metadata = {
   title: 'Android APK',
-  description: 'Download the Semáforo Android APK.',
+  description: 'Download the Gecko Learn Android APK.',
 };
 
 export default async function Apk({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {

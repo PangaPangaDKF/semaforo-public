@@ -12,7 +12,7 @@ import { useAuroraVarianteActual } from '@/features/shell/data-access/use-aurora
 import { AuroraFondo } from '@/features/shell/ui/shell-ui-aurora'
 import { ShellUiThemeStatusBar } from '@/features/shell/ui/shell-ui-theme-status-bar'
 
-const identity: AppIdentity = { name: 'Semáforo', uri: 'https://semaforo.app' }
+const identity: AppIdentity = { name: 'Gecko Learn', uri: 'https://semaforo.app' }
 const queryClient = new QueryClient()
 const clusterConfig = createClusterProps()
 

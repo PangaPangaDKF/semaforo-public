@@ -3,6 +3,7 @@ import { Text, View } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { useCSSVariable } from 'uniwind'
 
+import { GeckoMascot } from '@/features/tour/gecko-mascot'
 import { useI18n } from '@/i18n'
 
 /**
@@ -37,17 +38,11 @@ export function BrandHairline({ className }: { className?: string }) {
   )
 }
 
-/** Marca decorativa: un semáforo pequeño (no es un veredicto, es el logo). */
-function TrafficMark() {
+/** Brand mark: the Gecko (Gecko Learn, 2026-12-13). Decorative, not a verdict. */
+function GeckoMark() {
   return (
-    <View
-      accessibilityElementsHidden
-      className="h-7 w-5 items-center justify-center gap-0.5 rounded-md border border-linea bg-tarjeta-alta p-0.5"
-      importantForAccessibility="no-hide-descendants"
-    >
-      <View className="h-1.5 w-1.5 rounded-full bg-veredicto-salir-relleno" />
-      <View className="h-1.5 w-1.5 rounded-full bg-veredicto-ojo-relleno" />
-      <View className="h-1.5 w-1.5 rounded-full bg-veredicto-ok-relleno" />
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <GeckoMascot size={30} still />
     </View>
   )
 }
@@ -58,7 +53,7 @@ export function BrandHeader({ subtitle, title }: { subtitle?: string; title?: st
   return (
     <View className="gap-2 pt-2">
       <View className="flex-row items-center gap-2">
-        <TrafficMark />
+        <GeckoMark />
         <Text className="font-titulo text-xl text-tinta">{title ?? t.brand.name}</Text>
       </View>
       <BrandHairline />

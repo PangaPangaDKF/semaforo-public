@@ -13,6 +13,7 @@ type ShellUiPageProps = PropsWithChildren<{
 export function ShellUiPage({ centered, contentClassName, contentContainerClassName, children }: ShellUiPageProps) {
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
   const offsetRef = useRef(0)
+  // pb-24: room under the last item for the floating Gecko assistant button.
   // Lets the gecko tour scroll a piece below the fold into view (features/tour/tour-target.tsx).
   const scroller = useMemo<TourScroller>(
     () => ({
@@ -35,7 +36,7 @@ export function ShellUiPage({ centered, contentClassName, contentContainerClassN
       className="flex-1"
       contentContainerStyle={{ flexGrow: 1 }}
       contentContainerClassName={cn(
-        'gap-6 px-4 py-2',
+        'gap-6 px-4 pt-2 pb-24',
         {
           'flex-grow justify-center ': centered,
         },

@@ -68,6 +68,7 @@ describe('i18n parity', () => {
 /** Names that are the same in every language (brands, networks, symbols). */
 const ALLOWED_TEXT = new Set([
   'Semáforo',
+  'Gecko Learn',
   'Solana',
   'Coingecko',
   'GeckoTerminal',

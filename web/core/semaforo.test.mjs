@@ -16,7 +16,7 @@ test('a clean project is green in every area and the agent says OK', () => {
   assert.equal(r.global, 'verde', JSON.stringify(r.areas));
   assert.equal(r.accion, 'OK');
   assert.equal(r.areas.length, 5);
-  assert.match(r.aviso, /los calcula Semáforo con TUS reglas, no Coingecko/);
+  assert.match(r.aviso, /los calcula Gecko Learn con TUS reglas, no Coingecko/);
   assert.match(r.aviso, /no es consejo financiero/);
 });
 
@@ -83,7 +83,7 @@ test('English (default): a clean project is green and the summary is English', (
   assert.equal(r.global, 'verde');
   assert.equal(r.accion, 'OK');
   assert.match(r.resumen, /Your agent \(Normal\) says: OK according to your rules\./);
-  assert.match(r.aviso, /computed by Semáforo with YOUR rules, not by Coingecko/);
+  assert.match(r.aviso, /computed by Gecko Learn with YOUR rules, not by Coingecko/);
   assert.match(r.aviso, /not financial advice/);
   assert.equal(r.areas.find((a) => a.id === 'reglas').titulo, 'Token rules');
 });

@@ -16,7 +16,7 @@ export function conIdioma(ruta: string, idioma: Idioma): string {
 
 const EN = {
   comun: {
-    marca: 'Semáforo',
+    marca: 'Gecko Learn',
     datos: 'Powered by Coingecko API',
     datosUrl: 'https://www.coingecko.com/en/api',
     noConsejo: 'Not financial advice',
@@ -25,8 +25,8 @@ const EN = {
     apkCorto: 'Get the APK',
     cambiarIdioma: 'ES',
     cambiarIdiomaEtiqueta: 'Ver en español',
-    noAfiliado: 'Semáforo is not affiliated with Coingecko or the Solana Foundation.',
-    calculado: 'Scores and colours are computed by Semáforo, not by Coingecko.',
+    noAfiliado: 'Gecko Learn is not affiliated with Coingecko or the Solana Foundation.',
+    calculado: 'Scores and colours are computed by Gecko Learn, not by Coingecko.',
     ejemplo: 'example',
     sinDatos: 'No data right now',
     abreMenu: 'Menu',
@@ -57,7 +57,7 @@ const EN = {
       proyecto: 'Project',
       perfil: 'Profile',
       salud: 'Token health',
-      calculado: 'computed by Semáforo',
+      calculado: 'computed by Gecko Learn',
       tabs: ['Search', 'Watches', 'My rules', 'Wallets', 'Settings'],
       sinFicha: 'No token data right now.',
       datos: 'Powered by Coingecko API',
@@ -109,7 +109,7 @@ const EN = {
       },
     },
     final: {
-      titulo: 'Try Semáforo on your phone.',
+      titulo: 'Try Gecko Learn on your phone.',
     },
   },
   jueces: {
@@ -215,7 +215,7 @@ export type Textos = typeof EN;
 
 const ES: Textos = {
   comun: {
-    marca: 'Semáforo',
+    marca: 'Gecko Learn',
     datos: 'Powered by Coingecko API',
     datosUrl: 'https://www.coingecko.com/en/api',
     noConsejo: 'No es consejo financiero',
@@ -224,8 +224,8 @@ const ES: Textos = {
     apkCorto: 'Bajar el APK',
     cambiarIdioma: 'EN',
     cambiarIdiomaEtiqueta: 'View in English',
-    noAfiliado: 'Semáforo no está afiliado a Coingecko ni a la Solana Foundation.',
-    calculado: 'Los puntajes y colores los calcula Semáforo, no Coingecko.',
+    noAfiliado: 'Gecko Learn no está afiliado a Coingecko ni a la Solana Foundation.',
+    calculado: 'Los puntajes y colores los calcula Gecko Learn, no Coingecko.',
     ejemplo: 'ejemplo',
     sinDatos: 'Sin datos ahora',
     abreMenu: 'Menú',
@@ -256,7 +256,7 @@ const ES: Textos = {
       proyecto: 'Proyecto',
       perfil: 'Perfil',
       salud: 'Salud del token',
-      calculado: 'calculado por Semáforo',
+      calculado: 'calculado por Gecko Learn',
       tabs: ['Buscar', 'Vigilancias', 'Mis reglas', 'Carteras', 'Ajustes'],
       sinFicha: 'No hay ficha del token ahora.',
       datos: 'Powered by Coingecko API',
@@ -308,7 +308,7 @@ const ES: Textos = {
       },
     },
     final: {
-      titulo: 'Prueba Semáforo en tu teléfono.',
+      titulo: 'Prueba Gecko Learn en tu teléfono.',
     },
   },
   jueces: {

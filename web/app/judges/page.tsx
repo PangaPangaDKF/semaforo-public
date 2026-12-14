@@ -7,7 +7,7 @@ import { ENDPOINTS } from '../landing/fuentes';
 import { apkUrl } from '../landing/Apk';
 
 export const metadata: Metadata = {
-  title: 'Judges: try Semáforo in 3 minutes',
+  title: 'Judges: try Gecko Learn in 3 minutes',
   description: 'Install the APK, search JUP with no wallet, read the 6 health bars, change a rule, follow a project wallet and optionally sign on mainnet.',
 };
 

@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 
-export const alt = 'Semáforo: know if a Solana token is healthy, with your rules';
+export const alt = 'Gecko Learn: know if a Solana token is healthy, with your rules';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -46,7 +46,7 @@ export default function OpengraphImage() {
             <div style={{ width: 14, height: 14, borderRadius: 999, background: '#EAB308' }} />
             <div style={{ width: 14, height: 14, borderRadius: 999, background: '#22C55E', opacity: 0.5 }} />
           </div>
-          <div style={{ fontSize: 84, fontWeight: 800, letterSpacing: -3 }}>Semáforo</div>
+          <div style={{ fontSize: 84, fontWeight: 800, letterSpacing: -3 }}>Gecko Learn</div>
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, fontSize: 46, lineHeight: 1.15, color: '#BECBDA' }}>

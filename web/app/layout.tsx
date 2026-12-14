@@ -24,7 +24,7 @@ const mono = JetBrains_Mono({
   display: 'swap',
 });
 
-const titulo = 'Semáforo: know if a Solana token is healthy';
+const titulo = 'Gecko Learn: know if a Solana token is healthy';
 const descripcion =
   'Search any Solana token, read 6 health bars, decide with your own agent rules, follow the creator and the top wallets, get alerts and sell with Jupiter. You sign; we never hold keys. Free, no subscription.';
 
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
     title: titulo,
     description: descripcion,
     type: 'website',
-    siteName: 'Semáforo',
+    siteName: 'Gecko Learn',
     locale: 'en_US',
   },
   twitter: {

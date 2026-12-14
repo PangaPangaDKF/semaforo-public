@@ -16,7 +16,7 @@ Both workers build against THIS file. Change it only through the director.
    personal wallets 30 min. The cache is in the memory of each server process (v7 correction): one CoinGecko call serves
    every user that the same warm instance answers; on Vercel each instance has its own cache and a cold start is empty.
 5. Every response with data carries `atribucion: "Powered by Coingecko API"` (v7: the exact string the code sends; brand spelling; the app links it to
-   `https://www.coingecko.com/en/api`). The verdict, colours and labels are computed by Semáforo, NOT by Coingecko:
+   `https://www.coingecko.com/en/api`). The verdict, colours and labels are computed by Gecko Learn (formerly Semáforo), NOT by Coingecko:
    `informe.aviso` says so in en/es. Missing data is grey or yellow, never green.
 8. Every upstream call (Coingecko, Jupiter, RPC) has a timeout (8 s) and answers `proveedor` (502) instead of hanging
    (PROVEN 2026-12-07: `/api/buscar` hung > 20 s on Vercel without a key).

@@ -20,7 +20,7 @@
     "ios": {
       "icon": "./assets/expo.icon"
     },
-    "name": "Semáforo",
+    "name": "Gecko Learn",
     "orientation": "portrait",
     "plugins": [
       "./plugins/with-crash-catcher",

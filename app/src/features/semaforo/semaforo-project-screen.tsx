@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useCSSVariable } from 'uniwind'
 
+import { setAssistantToken } from '@/features/assistant/assistant-store'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { semaforoApi } from '@/features/semaforo/data-access/api'
 import { useSemaforoRules, useSemaforoWatch } from '@/features/semaforo/data-access/semaforo-store'
@@ -120,6 +121,21 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
   const isWatched = watch.projects.some((p) => p.mint === mint.trim())
   const salud = typeof data?.informe?.salud === 'number' ? data.informe.salud : null
   const segundaOpinion = prepararSegundaOpinion(data?.informe?.segundaOpinion)
+
+  // Lets the Gecko assistant explain THIS verdict in plain words; built only from the server's report.
+  const informe = data?.informe
+  useEffect(() => {
+    if (!informe) return
+    setAssistantToken({
+      areas: (informe.areas ?? []).map((a) => ({ color: String(a.color ?? ''), titulo: String(a.titulo ?? '') })),
+      global: informe.global ?? null,
+      gtBajo: Boolean(segundaOpinion?.bajoTuMinimo),
+      nombre: data?.simbolo || data?.nombre || null,
+      rugRojo: data?.alertaRug?.nivel === 'rojo',
+      salud: typeof informe.salud === 'number' ? informe.salud : null,
+    })
+    return () => setAssistantToken(null)
+  }, [informe, segundaOpinion?.bajoTuMinimo, data?.simbolo, data?.nombre, data?.alertaRug?.nivel])
   const memecoin = prepararMemecoin(data?.informe?.memecoin)
   const previousHealth = watch.projects.find((p) => p.mint === mint.trim())?.salud ?? null
   const isRejudging = projectQuery.isPlaceholderData && projectQuery.isFetching

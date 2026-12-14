@@ -6,7 +6,7 @@ import { idiomaDe, textosDe } from '../landing/idioma';
 
 export const metadata: Metadata = {
   title: 'Privacy',
-  description: 'No accounts, no cookies, no trackers: the Semáforo server keeps no profile or history of you.',
+  description: 'No accounts, no cookies, no trackers: the Gecko Learn server keeps no profile or history of you.',
 };
 
 export default async function Privacy({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {

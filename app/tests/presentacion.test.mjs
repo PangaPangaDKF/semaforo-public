@@ -5,8 +5,13 @@ import { describe, it } from 'node:test'
 
 import {
   estadoCarteraVigilada,
+  formatCantidad,
+  formatImpacto,
   inicialesToken,
+  nivelImpacto,
+  parteCompras,
   resolverPreferenciaIdioma,
+  usdCompacto,
 } from '../src/features/semaforo/util/presentacion.mjs'
 
 describe('inicialesToken', () => {
@@ -76,5 +81,45 @@ describe('resolverPreferenciaIdioma', () => {
   it('respects an explicit choice', () => {
     assert.equal(resolverPreferenciaIdioma('en'), 'en')
     assert.equal(resolverPreferenciaIdioma('es'), 'es')
+  })
+})
+
+describe('sale quote numbers (owner photo 2026-12-14: the quote ran off the card)', () => {
+  it('the estimated output keeps at most 4 decimals', () => {
+    assert.equal(formatCantidad(2.026515), '2.0265')
+    assert.equal(formatCantidad('2.026515'), '2.0265')
+    assert.equal(formatCantidad(1234.5), '1,234.5')
+    assert.equal(formatCantidad(null), '—')
+    assert.equal(formatCantidad('abc'), '—')
+  })
+  it('the price impact keeps 2 decimals and never prints 14', () => {
+    assert.equal(formatImpacto(0.29617938756226), '0.30%')
+    assert.equal(formatImpacto('0.29617938756226'), '0.30%')
+    assert.equal(formatImpacto(0.004), '<0.01%')
+    assert.equal(formatImpacto(0), '0.00%')
+    assert.equal(formatImpacto(-3.456), '3.46%')
+    assert.equal(formatImpacto(undefined), '—')
+  })
+  it('impact warning tiers: >= 5 red, >= 2 yellow, else none', () => {
+    assert.equal(nivelImpacto(0.3), null)
+    assert.equal(nivelImpacto(2), 'amarillo')
+    assert.equal(nivelImpacto('4.99'), 'amarillo')
+    assert.equal(nivelImpacto(5), 'rojo')
+    assert.equal(nivelImpacto(null), null)
+  })
+})
+
+describe('dense search rows', () => {
+  it('compact dollars, and unknown stays hidden (never $0)', () => {
+    assert.equal(usdCompacto(324_000), '$324K')
+    assert.equal(usdCompacto(1_234_567), '$1.2M')
+    assert.equal(usdCompacto(3.4e9), '$3.4B')
+    assert.equal(usdCompacto(512), '$512')
+    assert.equal(usdCompacto(null), null)
+  })
+  it('buy share of the 24 h trades', () => {
+    assert.equal(parteCompras(1302, 1310), 1302 / 2612)
+    assert.equal(parteCompras(0, 0), null)
+    assert.equal(parteCompras(null, 3), null)
   })
 })

@@ -1,11 +1,19 @@
 import { useStore } from '@nanostores/react'
 import { usePathname, useRouter, type Href } from 'expo-router'
-import { PaperPlaneRight } from 'phosphor-react-native'
+import { MagnifyingGlassPlus, PaperPlaneRight } from 'phosphor-react-native'
 import { useRef, useState, type ComponentRef } from 'react'
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { $assistantOpen, $assistantToken, closeAssistant, openAssistant } from '@/features/assistant/assistant-store'
+import {
+  $assistantOpen,
+  $assistantResearch,
+  $assistantToken,
+  closeAssistant,
+  openAssistant,
+  startResearch,
+} from '@/features/assistant/assistant-store'
+import { GeckoResearch } from '@/features/assistant/gecko-research'
 import {
   accionesDe,
   buscarRespuesta,
@@ -15,6 +23,7 @@ import {
   type GeckoAction,
   type GeckoKbEntry,
 } from '@/features/assistant/gecko-kb'
+import { openLesson } from '@/features/glossary/glossary-store'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { GeckoMascot } from '@/features/tour/gecko-mascot'
 import { $tour, replayTour } from '@/features/tour/tour-store'
@@ -22,6 +31,8 @@ import { useI18n } from '@/i18n'
 
 const TAB_ROUTES = ['/', '/watch', '/rules', '/carteras', '/settings']
 const TAB_BAR_HEIGHT = 64
+/** Android native-stack title bar height (dp). */
+const HEADER_HEIGHT = 56
 
 interface Mensaje {
   id: number
@@ -30,7 +41,7 @@ interface Mensaje {
   acciones?: GeckoAction[]
 }
 
-/** The round gecko button, bottom right on every screen (above the tab bar on the tabs). Hidden during the tour. */
+/** The round gecko button: above the tab bar on the tabs, in the title bar elsewhere. Hidden during the tour. */
 export function GeckoAssistantButton() {
   const { t } = useI18n()
   const insets = useSafeAreaInsets()
@@ -40,25 +51,33 @@ export function GeckoAssistantButton() {
   const token = useStore($assistantToken)
   if (tour.active || open) return null
   const onTabs = TAB_ROUTES.some((r) => pathname === r || (r !== '/' && pathname.startsWith(`${r}/`)))
-  const bottom = insets.bottom + (onTabs ? TAB_BAR_HEIGHT + 10 : 16)
   const tono = pathname.startsWith('/proyecto/') && token ? resumenToken(token, 'en').tono : undefined
+  // Owner photos 2026-12-14: floating over the content it covered «Follow» rows. On pushed screens it now sits in the
+  // empty right corner of the title bar (nothing scrolls under it); on the tabs it stays above the tab bar.
+  const size = onTabs ? 52 : 42
+  const pos = onTabs
+    ? { bottom: insets.bottom + TAB_BAR_HEIGHT + 10, right: 14 }
+    : { right: 10, top: insets.top + Math.round((HEADER_HEIGHT - size) / 2) }
 
   return (
-    <View pointerEvents="box-none" style={{ bottom, position: 'absolute', right: 14 }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', ...pos }}>
       <Pressable
         accessibilityLabel={t.assistant.openA11y}
         accessibilityRole="button"
-        className="h-[58px] w-[58px] items-center justify-center rounded-full border-2 border-dato-borde bg-tarjeta-solida"
+        className="items-center justify-center rounded-full border-2 border-dato-borde bg-tarjeta-solida"
+        hitSlop={6}
         onPress={openAssistant}
         style={{
-          elevation: 6,
+          elevation: onTabs ? 6 : 2,
+          height: size,
           shadowColor: '#000',
           shadowOffset: { height: 3, width: 0 },
-          shadowOpacity: 0.22,
+          shadowOpacity: onTabs ? 0.22 : 0.12,
           shadowRadius: 6,
+          width: size,
         }}
       >
-        <GeckoMascot mood="happy" size={46} still tone={tono} />
+        <GeckoMascot mood="happy" size={size - 12} still tone={tono} />
       </Pressable>
     </View>
   )
@@ -77,6 +96,7 @@ export function GeckoAssistantSheet() {
   const pathname = usePathname()
   const open = useStore($assistantOpen)
   const token = useStore($assistantToken)
+  const research = useStore($assistantResearch)
   const [mensajes, setMensajes] = useState<Mensaje[]>([])
   const [texto, setTexto] = useState('')
   const nextId = useRef(1)
@@ -120,6 +140,12 @@ export function GeckoAssistantSheet() {
 
   function ejecutar(accion: GeckoAction) {
     cerrar()
+    if (accion.action === 'open_lesson' && accion.leccion) {
+      // One modal at a time on Android: the lesson opens once this sheet has closed.
+      const id = accion.leccion
+      requestAnimationFrame(() => openLesson(id))
+      return
+    }
     if (accion.action === 'replay_tour') {
       replayTour()
       return
@@ -166,6 +192,28 @@ export function GeckoAssistantSheet() {
             style={{ flexGrow: 0, flexShrink: 1 }}
           >
             <Burbuja texto={resumen ? resumen.texto : t.assistant.hello} />
+
+            {enToken && token?.mint ? (
+              research ? (
+                <GeckoResearch mint={token.mint} onAsk={(e) => responder(e.q[lang === 'es' ? 'es' : 'en'], e)} />
+              ) : (
+                <Pressable
+                  accessibilityRole="button"
+                  className="min-h-14 flex-row items-center gap-3 rounded-2xl border border-firma bg-firma-suave px-3 py-2"
+                  onPress={startResearch}
+                >
+                  <MagnifyingGlassPlus color={tintColor} size={22} weight="bold" />
+                  <View className="min-w-0 flex-1">
+                    <Text className="font-texto-semi text-[15px] text-tinta" maxFontSizeMultiplier={1.3}>
+                      {t.research.button}
+                    </Text>
+                    <Text className="font-texto text-[12px] text-tinta-media" maxFontSizeMultiplier={1.3}>
+                      {t.research.buttonHint}
+                    </Text>
+                  </View>
+                </Pressable>
+              )
+            ) : null}
 
             <View className="flex-row flex-wrap gap-1.5">
               {sugerencias.map((e) => (

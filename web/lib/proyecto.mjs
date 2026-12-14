@@ -2,6 +2,8 @@
 import { crearCliente } from '../core/precios.mjs';
 import { PERFILES, informeProyecto, notaCarteras, queEsDeCartera, signosVitales, tipoDeCartera, validarPerfil, ventasDelDev } from '../core/semaforo.mjs';
 import { alertaRug, historiaDetalle, redesDe } from '../core/historia.mjs';
+import { investigacion } from '../core/investigar.mjs';
+import { poolsDetalle, rankingDeBusqueda } from '../core/pools.mjs';
 import { entrada, proveedor } from './errores.mjs';
 
 // Contract v5: `atribucion` stays a STRING (older APKs render it as text) with the verbatim guide phrase, and
@@ -51,16 +53,38 @@ export async function buscarProyectos({ q, cliente }) {
     if (!c) return [];
     return [{ id: c.id ?? null, nombre: c.name ?? null, simbolo: c.symbol ?? null, mint: texto, imagen: c.image?.small ?? c.image?.thumb ?? null, rank: c.market_cap_rank ?? null }];
   }
-  const d = await cliente.buscar(texto);
+  // Contract v9: Coingecko's listed coins AND the onchain pool search, merged by mint and ranked by CREDIBLE liquidity,
+  // 24 h volume and trades (core/pools.mjs), so the real coin comes first and its clones and fake-reserve pools sink.
+  const [d, enPools] = await Promise.all([
+    opcional(() => cliente.buscar(texto)),
+    typeof cliente.buscarPools === 'function' ? opcional(() => cliente.buscarPools(texto)) : null,
+  ]);
+  const ranking = enPools ? rankingDeBusqueda(enPools.pools, enPools.incluidos) : [];
+  const porId = new Map(ranking.filter((r) => r.id).map((r) => [r.id, r]));
   const coins = (d?.coins ?? []).slice(0, 10);
-  const salida = [];
   for (const c of coins) {
-    const ficha = await opcional(() => cliente.moneda(c.id));
-    const mint = ficha?.platforms?.solana;
-    if (!mint) continue;
-    salida.push({ id: c.id, nombre: c.name ?? ficha?.name ?? null, simbolo: c.symbol ?? ficha?.symbol ?? null, mint, imagen: c.large ?? c.thumb ?? ficha?.image?.small ?? null, rank: c.market_cap_rank ?? null });
+    const r = porId.get(c.id);
+    if (r) {
+      r.rank = c.market_cap_rank ?? null;
+      if (!r.imagen) r.imagen = c.large ?? c.thumb ?? null;
+    }
   }
-  return salida;
+  // Listed coins the pool search missed: the coin page tells whether they live on Solana (max 5, in parallel).
+  const faltan = coins.filter((c) => !porId.has(c.id)).slice(0, 5);
+  const fichas = await Promise.all(faltan.map((c) => opcional(() => cliente.moneda(c.id))));
+  const vistos = new Set(ranking.map((r) => r.mint));
+  const extra = [];
+  faltan.forEach((c, i) => {
+    const ficha = fichas[i];
+    const mint = ficha?.platforms?.solana;
+    if (!mint || vistos.has(mint)) return;
+    vistos.add(mint);
+    extra.push({ id: c.id, nombre: c.name ?? ficha?.name ?? null, simbolo: c.symbol ?? ficha?.symbol ?? null, mint, imagen: c.large ?? c.thumb ?? ficha?.image?.small ?? null, rank: c.market_cap_rank ?? null });
+  });
+  // A listed coin with a market-cap rank beats unlisted pool matches; inside each group the pool ranking holds.
+  const listados = ranking.filter((r) => r.rank != null);
+  const resto = ranking.filter((r) => r.rank == null);
+  return [...listados, ...extra, ...resto].slice(0, 15);
 }
 
 /** The project color for alerts: 3 shared calls (info, pools, trades) + the dev wallet trades when there is a creator. */
@@ -126,9 +150,52 @@ export async function informeCompleto({ cliente, mint, perfil = PERFILES.normal,
     historiaDetalle: detalleHistoria,
     alertaRug: rug,
     redes: redesDe({ info, ficha }),
+    // Contract v9: where it trades (top 5 pools by credible liquidity), the slippage tier and a concentration note.
+    pools: poolsDetalle(pools, { ahora, lang }),
     actualizado: new Date(ahora).toISOString(),
     atribucion: ATRIBUCION_DATOS,
     atribucionOnchain: ATRIBUCION_ONCHAIN,
+    atribucionUrl: ATRIBUCION_URL,
+  };
+}
+
+/**
+ * Contract v9 — the Gecko research agent (owner 2026-12-14). Runs the verdict pipeline (cached calls), then reads the
+ * coin page, Coingecko news and guides, finds the official X account and plans what to learn. Each step that cannot
+ * run says so (`pasos[].estado` = «fallo»), it is never reported as «nothing found».
+ */
+export async function investigarToken({ cliente, mint, perfil = PERFILES.normal, lang = 'en', ahora = Date.now() }) {
+  const completo = await informeCompleto({ cliente, mint, perfil, lang, ahora });
+  const fallos = {};
+  const ficha = await opcional(() => cliente.monedaPorContrato(mint));
+  const coin = ficha?.id ? await conFallo(fallos, 'coin', () => cliente.moneda(ficha.id)) : null;
+  let noticias = null;
+  let guias = null;
+  if (coin && ficha?.id) {
+    if (cliente.plan === 'pro' && typeof cliente.noticias === 'function') {
+      [noticias, guias] = await Promise.all([
+        conFallo(fallos, 'noticias', () => cliente.noticias(ficha.id, 'news')),
+        conFallo(fallos, 'guias', () => cliente.noticias(ficha.id, 'guides')),
+      ]);
+    } else {
+      fallos.noticias = 'plan';
+      fallos.guias = 'plan';
+    }
+  }
+  const r = investigacion({
+    mint, nombre: completo.nombre, simbolo: completo.simbolo, coin, noticias, guias,
+    informe: completo.informe, alertaRug: completo.alertaRug, redes: completo.redes, historiaDetalle: completo.historiaDetalle,
+    fallos, lang,
+  });
+  return {
+    mint,
+    nombre: completo.nombre,
+    simbolo: completo.simbolo,
+    imagen: completo.imagen,
+    global: completo.informe?.global ?? null,
+    ...r,
+    actualizado: new Date(ahora).toISOString(),
+    atribucion: ATRIBUCION_DATOS,
     atribucionUrl: ATRIBUCION_URL,
   };
 }

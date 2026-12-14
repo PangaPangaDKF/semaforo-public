@@ -60,3 +60,69 @@ export function estadoCarteraVigilada(entrada) {
 export function resolverPreferenciaIdioma(guardada) {
   return guardada === 'es' ? 'es' : 'en'
 }
+
+const aNumero = (v) => {
+  const n = typeof v === 'string' ? Number(v) : v
+  return typeof n === 'number' && Number.isFinite(n) ? n : null
+}
+
+/**
+ * A token amount for a narrow row (owner photo 2026-12-14: «2.026515 USDC» ran off the card): at most `max`
+ * decimals, trailing zeros removed, thousands separated. null/garbage -> '—'.
+ * @param {unknown} valor @param {number} [max] @returns {string}
+ */
+export function formatCantidad(valor, max = 4) {
+  const n = aNumero(valor)
+  if (n == null) return '—'
+  return n.toLocaleString('en-US', { maximumFractionDigits: max, minimumFractionDigits: 0 })
+}
+
+/**
+ * Price impact in percent with at most 2 decimals («0.29617938756226» -> «0.30%»); a tiny non-zero impact reads
+ * «<0.01%». null/garbage -> '—'.
+ * @param {unknown} pct @returns {string}
+ */
+export function formatImpacto(pct) {
+  const n = aNumero(pct)
+  if (n == null) return '—'
+  const a = Math.abs(n)
+  if (a > 0 && a < 0.01) return '<0.01%'
+  return `${a.toFixed(2)}%`
+}
+
+/**
+ * Slippage warning tier of a Jupiter quote: >= 5 % red, >= 2 % yellow, else null (no warning).
+ * @param {unknown} pct @returns {'rojo' | 'amarillo' | null}
+ */
+export function nivelImpacto(pct) {
+  const n = aNumero(pct)
+  if (n == null) return null
+  const a = Math.abs(n)
+  if (a >= 5) return 'rojo'
+  if (a >= 2) return 'amarillo'
+  return null
+}
+
+/**
+ * Compact dollars for dense rows: $324K, $1.2M, $3.4B; null -> null (the row hides the metric, never «$0»).
+ * @param {unknown} valor @returns {string | null}
+ */
+export function usdCompacto(valor) {
+  const n = aNumero(valor)
+  if (n == null || n < 0) return null
+  if (n >= 1e9) return `$${(n / 1e9).toFixed(1)}B`
+  if (n >= 1e6) return `$${(n / 1e6).toFixed(1)}M`
+  if (n >= 1e3) return `$${Math.round(n / 1e3)}K`
+  return `$${Math.round(n)}`
+}
+
+/**
+ * Share of buys in the last 24 h trades (0-1), or null when there are no trades or the numbers are unknown.
+ * @param {unknown} compras @param {unknown} ventas @returns {number | null}
+ */
+export function parteCompras(compras, ventas) {
+  const b = aNumero(compras)
+  const s = aNumero(ventas)
+  if (b == null || s == null || b < 0 || s < 0 || b + s === 0) return null
+  return b / (b + s)
+}

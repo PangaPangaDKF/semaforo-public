@@ -6,6 +6,8 @@
 // Every human string lives in MENSAJES and is chosen by `lang` ('en' default, 'es'). The Spanish text is frozen: it is
 // what the seeded tests assert.
 
+import { motivoSospecha } from './pools.mjs';
+
 const yes = (v) => v === true || v === 'yes';
 const DIA = 86_400_000;
 const peor = (a, b) => (['rojo', 'amarillo', 'gris', 'verde'].indexOf(a) <= ['rojo', 'amarillo', 'gris', 'verde'].indexOf(b) ? a : b);
@@ -93,6 +95,8 @@ export const MENSAJES = {
     mercadoSinDatos: 'market data is missing',
     mercadoLaunchpad: (pct) => `still on a launchpad (${pct}% to graduate)`,
     mercadoReportes: (n) => `${n} suspicious-pool reports on GeckoTerminal`,
+    mercadoIgnorados: (n) => `Unverified pool liquidity ignored: ${n} pool(s) with impossible numbers`,
+    mercadoNoVerificada: (n) => `Pool liquidity could not be verified: its ${n} pool(s) show impossible numbers`,
     mercadoDetalle: (liq, dias, lp) => `liquidity ${liq} USD${dias != null ? ` · market ${dias} days` : ''}${lp != null ? ` · launchpad ${lp}%` : ''}`,
     actividadVentas: (pct) => `${pct}% of the latest volume were sells`,
     actividadGt: (gt) => `GT Score (GeckoTerminal) ${gt}/100`,
@@ -245,6 +249,8 @@ export const MENSAJES = {
     mercadoSinDatos: 'faltan los datos de mercado',
     mercadoLaunchpad: (pct) => `todavía en launchpad (${pct}% para graduarse)`,
     mercadoReportes: (n) => `${n} reportes de pool sospechoso en GeckoTerminal`,
+    mercadoIgnorados: (n) => `Liquidez no verificable ignorada: ${n} pool(s) con números imposibles`,
+    mercadoNoVerificada: (n) => `No se pudo verificar la liquidez: sus ${n} pool(s) muestran números imposibles`,
     mercadoDetalle: (liq, dias, lp) => `liquidez ${liq} USD${dias != null ? ` · mercado ${dias} días` : ''}${lp != null ? ` · launchpad ${lp}%` : ''}`,
     actividadVentas: (pct) => `${pct}% de lo último operado fueron ventas`,
     actividadGt: (gt) => `GT Score (GeckoTerminal) ${gt}/100`,
@@ -480,8 +486,11 @@ export function memecoinDe({ coin = null, info = null, pools = null, creador = n
     else if (concentracion > perfil.top10Amarillo) peligros.push({ id: 'concentracion', color: 'amarillo', texto: p.concentracion(concentracion.toFixed(1), perfil.top10Amarillo) });
     else peligros.push({ id: 'concentracion', color: 'verde', texto: p.concentracionVerde(concentracion.toFixed(1)) });
     // 4. liquidity of the main pool
-    const mejor = Array.isArray(pools) && pools.length ? pools.reduce((a, x) => (x.liquidezUsd > (a?.liquidezUsd ?? -1) ? x : a), null) : null;
-    const liq = Array.isArray(pools) ? (mejor?.liquidezUsd ?? 0) : null;
+    // Only CREDIBLE pools count (web/core/pools.mjs): a fake $318M pool must not read as deep liquidity (2026-12-14).
+    const creiblesM = Array.isArray(pools) ? pools.filter((x) => !motivoSospecha(x)) : null;
+    const soloFalsos = Array.isArray(pools) && pools.length > 0 && creiblesM.length === 0;
+    const mejor = creiblesM && creiblesM.length ? creiblesM.reduce((a, x) => (x.liquidezUsd > (a?.liquidezUsd ?? -1) ? x : a), null) : null;
+    const liq = Array.isArray(pools) && !soloFalsos ? (mejor?.liquidezUsd ?? 0) : null;
     if (liq == null) peligros.push({ id: 'liquidez', color: 'gris', texto: p.liquidezGris });
     else if (liq < perfil.liquidezRoja) peligros.push({ id: 'liquidez', color: 'rojo', texto: p.liquidez(miles(Math.round(liq), lang), miles(perfil.liquidezRoja, lang)) });
     else if (liq < perfil.liquidezAmarilla) peligros.push({ id: 'liquidez', color: 'amarillo', texto: p.liquidez(miles(Math.round(liq), lang), miles(perfil.liquidezAmarilla, lang)) });
@@ -669,11 +678,21 @@ export function informeProyecto({ mint, info, pools = null, trades = null, trade
   let c4 = 'gris'; const r4 = [];
   let liq = null, dias = null, mejor = null;
   if (Array.isArray(pools)) {
-    mejor = pools.reduce((a, p) => (p.liquidezUsd > (a?.liquidezUsd ?? -1) ? p : a), null);
-    liq = mejor?.liquidezUsd ?? 0;
-    c4 = liq < perfil.liquidezRoja ? 'rojo' : liq < perfil.liquidezAmarilla ? 'amarillo' : 'verde';
-    r4.push(t.mercadoLiquidez(miles(Math.round(liq), lang)));
-    const serios = pools.filter((p) => p.liquidezUsd >= perfil.liquidezRoja && p.creado).map((p) => Date.parse(p.creado)).filter(Number.isFinite);
+    // Only CREDIBLE pools count (web/core/pools.mjs, 2026-12-14): a pool claiming more than the token is worth, or a
+    // big pot with almost no traders, is ignored. Only impossible pools = unverifiable: yellow, never green.
+    const creibles = pools.filter((p) => !motivoSospecha(p));
+    const ignorados = pools.length - creibles.length;
+    if (pools.length > 0 && creibles.length === 0) {
+      c4 = 'amarillo';
+      r4.push(t.mercadoNoVerificada(ignorados));
+    } else {
+      mejor = creibles.reduce((a, p) => (p.liquidezUsd > (a?.liquidezUsd ?? -1) ? p : a), null);
+      liq = mejor?.liquidezUsd ?? 0;
+      c4 = liq < perfil.liquidezRoja ? 'rojo' : liq < perfil.liquidezAmarilla ? 'amarillo' : 'verde';
+      r4.push(t.mercadoLiquidez(miles(Math.round(liq), lang)));
+      if (ignorados > 0) r4.push(t.mercadoIgnorados(ignorados));
+    }
+    const serios = creibles.filter((p) => p.liquidezUsd >= perfil.liquidezRoja && p.creado).map((p) => Date.parse(p.creado)).filter(Number.isFinite);
     dias = serios.length ? (ahora - Math.min(...serios)) / DIA : null;
     if (dias != null && dias < perfil.edadMinDias) { c4 = peor(c4, 'amarillo'); r4.push(t.mercadoEdad(dias < 1 ? 0 : Math.floor(dias), perfil.edadMinDias)); }
     // Contract v5: the community's suspicious-pool reports on the main pool are a yellow reason.

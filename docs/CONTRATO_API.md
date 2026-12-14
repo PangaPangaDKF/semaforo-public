@@ -168,6 +168,31 @@ nothing seen (never a green banner).
   `/coins/solana/contract/{mint}` `links`. Only `https:` URLs with a real host; handles must look like handles. `[]` =
   CoinGecko lists none. The app opens a link only after a caution prompt (stronger when `alertaRug.nivel` is red).
 
+**v9 — the Gecko research agent (owner 2026-12-14: «¿dónde está la parte agéntica?»; new route, nothing removed).**
+`POST /api/investigar` with the body of `/api/proyecto` (`{ mint, perfil, lang }`). It runs the verdict pipeline
+(cached), then reads the coin page, `GET /news?coin_id=&type=news` and `type=guides` (Analyst plan and up, English
+articles, cached 30 min) and plans the report in `web/core/investigar.mjs`. Answer:
+`{ mint, nombre, simbolo, imagen, global, pasos: [{ id: "ficha"|"noticias"|"guias"|"x"|"aprender", estado: "ok"|"vacio"|"fallo", texto }],
+historia: null | { descripcion, categorias[], lanzamiento, maximoFecha, desdeMaximoPct, seguidores, votosPositivosPct },
+noticias: [{ titulo, url, fuente, fecha, tipo: "noticia", sobreEste }], guias: [... tipo: "guia"],
+x: [{ id: "cuenta"|"cashtag"|"mint", etiqueta, url }], aprender: [topic id of the app's Q&A base], consejos: [string],
+actualizado, atribucion, atribucionUrl }`. Rules: only `https:` article links; X links are the official account or
+live `x.com/search` pages (no X key: the user reads real posts there); a step whose call failed is `fallo`, never
+reported as «nothing found»; `sobreEste` = the headline names the token (round-ups that only tag it sort last);
+`consejos` teach how to check, they never say buy or sell. A token with no Coingecko page still gets `x` and `aprender`.
+- v9 search: `GET /api/buscar` merges Coingecko `/search` with `/onchain/search/pools?network=solana&include=base_token,dex`,
+  one row per mint, ranked in `web/core/pools.mjs` by CREDIBLE liquidity + 24 h volume + trades (a pool whose reserve
+  exceeds the token's value, or a pot ≥ $50,000 with < 10 traders, counts 0: PROVEN 2026-12-14, «ansem» had a $318M
+  pool with 2 traders). Listed coins with a market-cap rank come first. Rows add (optional, older APKs ignore them):
+  `liquidezUsd, volumen24hUsd, compras24h, ventas24h, precioUsd, cambio24h, capUsd, dex, edadDias, pools`; `imagen`
+  is the onchain `image_url` (https only) or the coin thumb. Max 15 rows.
+- v9 pools: `POST /api/proyecto` adds `pools: null | { lista: [{ dex, par, direccion, reservaUsd, volumen24hUsd,
+  compras24h, ventas24h, edadDias, partePct, sospecha: null|"mayor-que-valor"|"pocos-operadores", sospechaTexto }] (max 5),
+  totalCreibleUsd, mejorUsd, slippage: { nivel: "rojo"|"amarillo"|"verde"|"gris", impactoPct, ventaUsd, nota }, reparto,
+  sospechosos }` from the SAME pools call (now with `include=dex`). Tier from the best credible pool: < $10,000 red,
+  < $50,000 yellow, else green; no credible pool = grey (never green). `impactoPct` = estimated price move of a $500
+  sale in a simple 50/50 pool (concentrated pools differ). Education only: it does not change the verdict.
+
 Profile numbers (custom profile; same keys as the server's `PERFILES`): `top10Rojo, top10Amarillo, liquidezRoja,
 liquidezAmarilla, edadMinDias, devMaxPct, gtMin, ventaMaxPct` (each validated: a number within a sane range, else 400).
 

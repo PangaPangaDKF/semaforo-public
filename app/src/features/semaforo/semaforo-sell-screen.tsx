@@ -14,11 +14,14 @@ import { BrandHairline } from '@/features/semaforo/ui/brand-header'
 import { ConfirmSignSheet } from '@/features/semaforo/ui/confirm-sign-sheet'
 import { TokenAvatar } from '@/features/semaforo/ui/token-avatar'
 import { hasTooManyDecimals, shortAddress, toRawTokenAmount } from '@/features/semaforo/util/formatters'
+import { formatCantidad, formatImpacto, nivelImpacto } from '@/features/semaforo/util/presentacion'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { useAuroraVariante } from '@/features/shell/data-access/use-aurora-variante'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
+import { GeckoMascot } from '@/features/tour/gecko-mascot'
 import { TourTarget } from '@/features/tour/tour-target'
 import { useI18n } from '@/i18n'
+import { LearnTerm } from '@/features/glossary/learn-term'
 
 const PLACEHOLDER_DEVNET_DIRECCION = '11111111111111111111111111111111'
 
@@ -141,6 +144,10 @@ export function SemaforoSellScreen({ mint, symbol }: { mint: string; symbol?: st
       ? String(quote.cotizacion.ruta)
       : 'Jupiter'
 
+  const salidaTexto = formatCantidad(quote?.cotizacion?.salidaUsdc, 4)
+  const impactoTexto = formatImpacto(quote?.cotizacion?.impactoPct ?? 0)
+  const impactoNivel = nivelImpacto(quote?.cotizacion?.impactoPct)
+
   const canSign = Boolean(quote) && isMainnet && !quote?.simulacion && Boolean(quote?.tx)
 
   return (
@@ -208,19 +215,54 @@ export function SemaforoSellScreen({ mint, symbol }: { mint: string; symbol?: st
             <Text className="flex-1 font-texto-fuerte text-base text-tinta">{t.sell.quoteTitle}</Text>
           </View>
 
-          <View className="flex-row items-center justify-between border-b border-linea pb-2">
-            <Text className="font-cuerpo text-sm text-tinta-suave">{t.sell.estimatedOut}</Text>
-            <Text className="font-titulo text-lg text-veredicto-ok tabular-nums">
-              {quote.cotizacion.salidaUsdc} USDC
+          {/* flex-wrap + shrink-0 (owner photo 2026-12-14): with big fonts the label wraps, the number never clips. */}
+          <View className="flex-row flex-wrap items-center justify-between gap-x-3 border-b border-linea pb-2">
+            <Text className="min-w-0 flex-1 font-cuerpo text-sm text-tinta-suave">{t.sell.estimatedOut}</Text>
+            <Text
+              className="shrink-0 font-titulo text-lg text-veredicto-ok tabular-nums"
+              maxFontSizeMultiplier={1.3}
+              numberOfLines={1}
+            >
+              {salidaTexto} USDC
             </Text>
           </View>
 
-          <View className="flex-row items-center justify-between border-b border-linea pb-2">
-            <Text className="font-cuerpo text-sm text-tinta-suave">{t.sell.priceImpact}</Text>
-            <Text className="font-cuerpo-semi text-sm text-tinta tabular-nums">
-              {quote.cotizacion.impactoPct ?? '0'}%
+          <View className="flex-row flex-wrap items-center justify-between gap-x-3 border-b border-linea pb-2">
+            <LearnTerm className="min-w-0 flex-1" id="slippage">
+              <Text className="shrink font-cuerpo text-sm text-tinta-suave">{t.sell.priceImpact}</Text>
+            </LearnTerm>
+            <Text
+              className={`shrink-0 font-cuerpo-semi text-sm tabular-nums ${impactoNivel === 'rojo' ? 'text-veredicto-salir' : impactoNivel === 'amarillo' ? 'text-veredicto-ojo' : 'text-tinta'}`}
+              maxFontSizeMultiplier={1.3}
+              numberOfLines={1}
+            >
+              {impactoTexto}
             </Text>
           </View>
+
+          {impactoNivel ? (
+            <View
+              className={`flex-row gap-3 rounded-2xl border p-3 ${impactoNivel === 'rojo' ? 'border-veredicto-salir bg-veredicto-salir-suave' : 'border-veredicto-ojo bg-veredicto-ojo-suave'}`}
+            >
+              <GeckoMascot
+                mood={impactoNivel === 'rojo' ? 'alert' : 'happy'}
+                size={40}
+                still
+                tone={impactoNivel === 'rojo' ? 'salir' : 'ojo'}
+              />
+              <View className="min-w-0 flex-1 gap-1">
+                <Text className="font-cuerpo-semi text-sm text-tinta">
+                  {impactoNivel === 'rojo' ? t.sell.impactHighTitle : t.sell.impactMidTitle}
+                </Text>
+                <Text className="font-cuerpo text-xs leading-5 text-tinta-media">
+                  {(impactoNivel === 'rojo' ? t.sell.impactHigh : t.sell.impactMid).replace(
+                    '{n}',
+                    impactoTexto.replace('%', ''),
+                  )}
+                </Text>
+              </View>
+            </View>
+          ) : null}
 
           <View className="flex-row items-center justify-between gap-3">
             <Text className="font-cuerpo text-sm text-tinta-suave">{t.sell.routeLabel}</Text>
@@ -269,8 +311,8 @@ export function SemaforoSellScreen({ mint, symbol }: { mint: string; symbol?: st
         onConfirm={() => void handleSignSwap()}
         rows={[
           { label: t.sell.amountLabel, value: amount },
-          { label: t.sell.estimatedOut, value: `${quote?.cotizacion?.salidaUsdc ?? '—'} USDC` },
-          { label: t.sell.priceImpact, value: `${quote?.cotizacion?.impactoPct ?? '0'}%` },
+          { label: t.sell.estimatedOut, value: `${salidaTexto} USDC` },
+          { label: t.sell.priceImpact, value: impactoTexto },
           { label: t.sell.routeLabel, value: routeDisplay },
           { label: t.sell.networkFee, value: t.rules.networkFeeHint },
           { label: t.sell.quoteSource, value: 'Jupiter · Solana' },

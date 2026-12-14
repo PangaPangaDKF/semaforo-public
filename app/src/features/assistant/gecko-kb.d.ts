@@ -8,16 +8,20 @@ export interface GeckoKbEntry {
   a: Record<GeckoLang, string>
   kw: string[]
   acciones: string[]
+  /** Glossary lesson id (glossary-data.mjs) this answer can open. */
+  leccion?: string
 }
 
 export interface GeckoAction {
   id: string
   label: string
   route: string | null
-  action: 'replay_tour' | null
+  action: 'replay_tour' | 'open_lesson' | null
+  leccion?: string
 }
 
 export interface GeckoTokenContext {
+  mint?: string | null
   nombre?: string | null
   global?: string | null
   salud?: number | null

@@ -11,6 +11,7 @@ import { useTheme } from '@/features/shell/data-access/use-theme'
 import { useAuroraVariante } from '@/features/shell/data-access/use-aurora-variante'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { useI18n } from '@/i18n'
+import { LearnTerm } from '@/features/glossary/learn-term'
 
 export function SettingsFeatureCluster() {
   useAuroraVariante(8)
@@ -29,7 +30,9 @@ export function SettingsFeatureCluster() {
         <View className="gap-1">
           <View className="flex-row items-center gap-2">
             <AppIcon color={tintColor} name="server-outline" size={20} />
-            <Text className="font-cuerpo-fuerte text-lg text-tinta">{t.cluster.title}</Text>
+            <LearnTerm id="devnet">
+              <Text className="font-cuerpo-fuerte text-lg text-tinta">{t.cluster.title}</Text>
+            </LearnTerm>
           </View>
           <Text className="font-cuerpo text-sm text-tinta-media">{t.cluster.desc}</Text>
         </View>

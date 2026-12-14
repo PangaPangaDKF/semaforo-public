@@ -9,6 +9,7 @@ import { formatUsd } from '@/features/semaforo/util/formatters'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { GeckoTip } from '@/features/tour/gecko-tip'
 import { useI18n } from '@/i18n'
+import { LearnTerm } from '@/features/glossary/learn-term'
 
 const NIVEL_COLOR = { amarillo: 'yellow', gris: 'grey', rojo: 'red' } as const
 
@@ -32,7 +33,9 @@ export function RugWarningBanner({ alerta }: { alerta: ProyectoAlertaRug | null 
     <View accessibilityRole="alert" className={cn('gap-2 rounded-2xl border p-3.5', box)}>
       <View className="flex-row items-center gap-2">
         <VerdictBadge color={NIVEL_COLOR[alerta.nivel]} size="sm" />
-        <Text className={cn('min-w-0 flex-1 font-texto-fuerte text-sm', titleColor)}>{alerta.titulo}</Text>
+        <LearnTerm className="min-w-0 flex-1" id="rugpull">
+          <Text className={cn('min-w-0 shrink font-texto-fuerte text-sm', titleColor)}>{alerta.titulo}</Text>
+        </LearnTerm>
       </View>
       {alerta.senales.map((s) => (
         <View className="flex-row items-start gap-1.5" key={s.id}>
@@ -73,12 +76,21 @@ export function etiquetaRed(red: ProyectoRed, repetido: boolean): string {
   return ruta.length > 0 ? `${base} @${ruta[ruta.length - 1]}` : `${base} ${m[1]}`
 }
 
-function Fila({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
+function Fila({ label, leccionId, value, warn }: { label: string; leccionId?: string; value: string; warn?: boolean }) {
+  const etiqueta = (
+    <Text className="min-w-0 shrink font-texto text-sm text-tinta-media" numberOfLines={2}>
+      {label}
+    </Text>
+  )
   return (
     <View className="flex-row items-center justify-between gap-3 border-b border-linea py-1.5 last:border-b-0">
-      <Text className="min-w-0 flex-1 font-texto text-sm text-tinta-media" numberOfLines={2}>
-        {label}
-      </Text>
+      {leccionId ? (
+        <LearnTerm className="min-w-0 flex-1" id={leccionId}>
+          {etiqueta}
+        </LearnTerm>
+      ) : (
+        <View className="min-w-0 flex-1">{etiqueta}</View>
+      )}
       <Text
         className={cn('shrink-0 font-texto-semi text-sm tabular-nums', warn ? 'text-veredicto-salir' : 'text-tinta')}
         numberOfLines={1}
@@ -129,6 +141,7 @@ export function TokenHistoryCard({
         <View>
           <Fila
             label={t.history.fromAth}
+            leccionId="ath"
             value={caida != null ? `${caida.toFixed(1)}%` : t.history.unknown}
             warn={caida != null && caida <= -90}
           />

@@ -8,6 +8,8 @@
  * exactly like this, and missing data is described as grey, never green.
  */
 
+import { GLOSARIO } from '../glossary/glossary-data.mjs'
+
 /** Screens an answer may open. Nothing outside this list can be navigated to from an answer. */
 export const RUTAS = {
   buscar: '/',
@@ -427,6 +429,7 @@ export const KB = [
   },
   {
     id: 'gt-score',
+    leccion: 'gt_score',
     feature: 'verdict',
     q: { en: 'What is the GT Score?', es: '¿Qué es el GT Score?' },
     a: {
@@ -438,17 +441,19 @@ export const KB = [
   },
   {
     id: 'liquidez',
+    leccion: 'liquidity_pool',
     feature: 'verdict',
     q: { en: 'What is a liquidity pool (LP)?', es: '¿Qué es un pool de liquidez (LP)?' },
     a: {
       en: 'It is real money locked in a market so people can buy and sell the token. The more money in the pools, the easier it is to get out without moving the price. An LP wallet in the top holders is that pool, not a person.',
       es: 'Es dinero real puesto en un mercado para que la gente pueda comprar y vender el token. Cuanto más dinero hay en los pools, más fácil es salir sin mover el precio. Una cartera LP entre los mayores dueños es ese pool, no una persona.',
     },
-    kw: ['liquidez', 'liquidity', 'pool', 'pools', 'lp', 'slippage', 'salir', 'exit'],
+    kw: ['liquidez', 'liquidity', 'pool', 'pools', 'lp', 'liquidity pool', 'pool de liquidez', 'salir', 'exit'],
     acciones: ['abrir_ejemplo'],
   },
   {
     id: 'rugpull',
+    leccion: 'rugpull',
     feature: 'history',
     q: { en: 'What is the rug-pull warning?', es: '¿Qué es el aviso de rugpull?' },
     a: {
@@ -460,6 +465,7 @@ export const KB = [
   },
   {
     id: 'memecoin',
+    leccion: 'memecoin',
     feature: 'history',
     q: { en: 'What is the Memecoin chip?', es: '¿Qué es la etiqueta Memecoin?' },
     a: {
@@ -815,6 +821,38 @@ export const KB = [
 ]
 
 /** Lower case, no accents, only letters, digits and spaces. */
+/**
+ * Tap-to-Learn (owner 2026-12-14): every glossary lesson is also a question the Gecko answers, from the SAME text
+ * (glossary-data.mjs), so the lesson sheet and the chat never contradict each other. Appended last: on a keyword tie
+ * the app-feature answer above wins.
+ */
+for (const g of GLOSARIO) {
+  KB.push({
+    id: `g-${g.id}`,
+    feature: 'glossary',
+    leccion: g.id,
+    q: { en: `What is ${g.term.en}?`, es: `¿Qué es ${g.term.es}?` },
+    a: { en: `${g.summary.en} ${g.why.en}`, es: `${g.summary.es} ${g.why.es}` },
+    // «what is X» / «qué es X» beats the generic «what is Gecko Learn» answer (a phrase scores 3, a word 2).
+    kw: [
+      ...g.kw,
+      ...g.kw
+        .slice(0, 3)
+        .flatMap((k) => [
+          `what is ${k}`,
+          `what is a ${k}`,
+          `what is an ${k}`,
+          `que es ${k}`,
+          `que es el ${k}`,
+          `que es la ${k}`,
+          `que es un ${k}`,
+          `que es una ${k}`,
+        ]),
+    ],
+    acciones: ['abrir_ejemplo'],
+  })
+}
+
 export function normalizar(texto) {
   return String(texto ?? '')
     .toLowerCase()
@@ -868,10 +906,24 @@ export function entradaPorId(id) {
 /** The buttons of an entry, in the given language. Unknown ids are dropped (the route list is closed). */
 export function accionesDe(entrada, lang) {
   const l = lang === 'es' ? 'es' : 'en'
-  return (entrada?.acciones ?? [])
-    .map((id) => ({ id, ...ACCIONES[id] }))
-    .filter((a) => a.route || a.action)
-    .map((a) => ({ id: a.id, label: a.label[l], route: a.route ?? null, action: a.action ?? null }))
+  const leccionBtn = entrada?.leccion
+    ? [
+        {
+          id: 'leccion',
+          label: l === 'es' ? 'Abrir la lección' : 'Open the lesson',
+          route: null,
+          action: 'open_lesson',
+          leccion: entrada.leccion,
+        },
+      ]
+    : []
+  return [
+    ...leccionBtn,
+    ...(entrada?.acciones ?? [])
+      .map((id) => ({ id, ...ACCIONES[id] }))
+      .filter((a) => a.route || a.action)
+      .map((a) => ({ id: a.id, label: a.label[l], route: a.route ?? null, action: a.action ?? null })),
+  ]
 }
 
 /** Suggested questions for the screen the user is on. */

@@ -1,0 +1,238 @@
+import { useQuery } from '@tanstack/react-query'
+import { CheckCircle, MinusCircle, XCircle } from 'phosphor-react-native'
+import type { ReactNode } from 'react'
+import { ActivityIndicator, Alert, Linking, Pressable, Text, View } from 'react-native'
+
+import { entradaPorId, type GeckoKbEntry } from '@/features/assistant/gecko-kb'
+import { semaforoApi, type InvestigarArticulo } from '@/features/semaforo/data-access/api'
+import { useSemaforoRules } from '@/features/semaforo/data-access/semaforo-store'
+import { resolveApiPerfil } from '@/features/semaforo/util/rules'
+import { useTheme } from '@/features/shell/data-access/use-theme'
+import { useI18n } from '@/i18n'
+
+const MAX_FONT = 1.3
+
+/**
+ * The Gecko research agent on the phone (contract v9, owner 2026-12-14: «¿dónde está la parte agéntica?»). The
+ * server reads the coin page, Coingecko news and guides, finds the official X account and plans what to learn; this
+ * panel shows each step it took, then the findings. Every outside link opens only after a caution prompt.
+ */
+export function GeckoResearch({ mint, onAsk }: { mint: string; onAsk: (entrada: GeckoKbEntry) => void }) {
+  const { lang, t } = useI18n()
+  const { mutedColor, tintColor } = useTheme()
+  const { rules } = useSemaforoRules()
+  const perfil = resolveApiPerfil(rules.selectedProfile, rules.customNumbers)
+  const l = lang === 'es' ? 'es' : 'en'
+
+  const q = useQuery({
+    queryFn: () => semaforoApi.investigar({ lang, mint, perfil }),
+    queryKey: ['gecko-investigar', mint, JSON.stringify(perfil), lang],
+    retry: 0,
+    staleTime: 10 * 60_000,
+  })
+
+  function abrir(url: string) {
+    Alert.alert(t.research.openTitle, t.research.openBody, [
+      { style: 'cancel', text: t.research.cancelBtn },
+      { onPress: () => void Linking.openURL(url).catch(() => {}), text: t.research.openBtn },
+    ])
+  }
+
+  if (q.isPending) {
+    return (
+      <View className="gap-2 rounded-2xl border border-dato-borde bg-dato-suave p-3">
+        <View className="flex-row items-center gap-2">
+          <ActivityIndicator color={tintColor} size="small" />
+          <Text className="font-texto-semi text-sm text-tinta" maxFontSizeMultiplier={MAX_FONT}>
+            {t.research.working}
+          </Text>
+        </View>
+        {[t.research.plan1, t.research.plan2, t.research.plan3, t.research.plan4].map((p) => (
+          <Text className="pl-7 font-texto text-[13px] text-tinta-media" key={p} maxFontSizeMultiplier={MAX_FONT}>
+            {p}
+          </Text>
+        ))}
+      </View>
+    )
+  }
+
+  if (q.isError || !q.data) {
+    return (
+      <View className="gap-2 rounded-2xl border border-veredicto-ojo bg-veredicto-ojo-suave p-3">
+        <Text className="font-texto text-[13px] text-tinta" maxFontSizeMultiplier={MAX_FONT}>
+          {t.research.failed}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          className="min-h-10 items-center justify-center self-start rounded-xl border border-linea-fuerte bg-tarjeta px-3"
+          onPress={() => void q.refetch()}
+        >
+          <Text className="font-texto-semi text-sm text-tinta">{t.research.retry}</Text>
+        </Pressable>
+      </View>
+    )
+  }
+
+  const d = q.data
+  const h = d.historia
+  const aprender = d.aprender.map((id) => entradaPorId(id)).filter((e): e is GeckoKbEntry => e !== null)
+
+  return (
+    <View className="gap-3">
+      <Bloque titulo={t.research.stepsTitle}>
+        {d.pasos.map((p) => (
+          <View className="flex-row gap-2" key={p.id}>
+            {p.estado === 'ok' ? (
+              <CheckCircle color={tintColor} size={17} weight="fill" />
+            ) : p.estado === 'vacio' ? (
+              <MinusCircle color={mutedColor} size={17} />
+            ) : (
+              <XCircle color={mutedColor} size={17} />
+            )}
+            <Text
+              className="min-w-0 flex-1 font-texto text-[13px] leading-[19px] text-tinta"
+              maxFontSizeMultiplier={MAX_FONT}
+            >
+              {p.texto}
+            </Text>
+          </View>
+        ))}
+      </Bloque>
+
+      {h && (h.descripcion || h.categorias.length > 0 || h.maximoFecha) ? (
+        <Bloque titulo={t.research.storyTitle}>
+          {h.descripcion ? (
+            <Text className="font-texto text-[13.5px] leading-5 text-tinta" maxFontSizeMultiplier={MAX_FONT}>
+              {h.descripcion}
+            </Text>
+          ) : null}
+          {h.categorias.length > 0 ? (
+            <View className="flex-row flex-wrap gap-1.5">
+              {h.categorias.map((c) => (
+                <View className="rounded-full border border-linea bg-tarjeta px-2.5 py-1" key={c}>
+                  <Text className="font-texto text-[11.5px] text-tinta-media" maxFontSizeMultiplier={MAX_FONT}>
+                    {c}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+          {h.maximoFecha ? (
+            <Text className="font-texto text-[12.5px] text-tinta-media" maxFontSizeMultiplier={MAX_FONT}>
+              {t.research.athDate}: {h.maximoFecha}
+              {typeof h.desdeMaximoPct === 'number'
+                ? ` · ${t.research.fromAth.replace('{n}', String(h.desdeMaximoPct))}`
+                : ''}
+            </Text>
+          ) : null}
+          {typeof h.seguidores === 'number' ? (
+            <Text className="font-texto text-[12.5px] text-tinta-media" maxFontSizeMultiplier={MAX_FONT}>
+              {t.research.watchers.replace('{n}', h.seguidores.toLocaleString('en-US'))}
+            </Text>
+          ) : null}
+        </Bloque>
+      ) : null}
+
+      {d.noticias.length > 0 ? (
+        <Bloque titulo={t.research.newsTitle}>
+          {d.noticias.map((a) => (
+            <Articulo
+              a={a}
+              etiqueta={a.sobreEste ? t.research.aboutThis : t.research.mentions}
+              key={a.url}
+              onPress={() => abrir(a.url)}
+            />
+          ))}
+        </Bloque>
+      ) : null}
+
+      {d.guias.length > 0 ? (
+        <Bloque titulo={t.research.guidesTitle}>
+          {d.guias.map((a) => (
+            <Articulo a={a} etiqueta={null} key={a.url} onPress={() => abrir(a.url)} />
+          ))}
+        </Bloque>
+      ) : null}
+
+      {d.x.length > 0 ? (
+        <Bloque titulo={t.research.xTitle}>
+          <View className="flex-row flex-wrap gap-1.5">
+            {d.x.map((x) => (
+              <Pressable
+                accessibilityRole="link"
+                className="min-h-9 justify-center rounded-xl border border-linea-fuerte bg-tarjeta px-3"
+                key={x.id}
+                onPress={() => abrir(x.url)}
+              >
+                <Text className="font-texto-semi text-xs text-tinta" maxFontSizeMultiplier={MAX_FONT}>
+                  {x.etiqueta} ↗
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </Bloque>
+      ) : null}
+
+      {aprender.length > 0 ? (
+        <Bloque titulo={t.research.learnTitle}>
+          <View className="flex-row flex-wrap gap-1.5">
+            {aprender.map((e) => (
+              <Pressable
+                accessibilityRole="button"
+                className="min-h-9 justify-center rounded-full border border-dato-borde bg-dato-suave px-3"
+                key={e.id}
+                onPress={() => onAsk(e)}
+              >
+                <Text className="font-texto-semi text-xs text-dato" maxFontSizeMultiplier={MAX_FONT}>
+                  {e.q[l]}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </Bloque>
+      ) : null}
+
+      {d.consejos.length > 0 ? (
+        <Bloque titulo={t.research.tipsTitle}>
+          {d.consejos.map((c) => (
+            <Text className="font-texto text-[13px] leading-[19px] text-tinta" key={c} maxFontSizeMultiplier={MAX_FONT}>
+              • {c}
+            </Text>
+          ))}
+        </Bloque>
+      ) : null}
+
+      <Text className="font-texto text-[10.5px] text-tinta-suave" maxFontSizeMultiplier={1.2}>
+        {t.research.source}
+      </Text>
+    </View>
+  )
+}
+
+function Bloque({ children, titulo }: { children: ReactNode; titulo: string }) {
+  return (
+    <View className="gap-2 rounded-2xl border border-linea bg-tarjeta p-3">
+      <Text className="font-titulo-semi text-[15px] text-tinta" maxFontSizeMultiplier={MAX_FONT}>
+        {titulo}
+      </Text>
+      {children}
+    </View>
+  )
+}
+
+function Articulo({ a, etiqueta, onPress }: { a: InvestigarArticulo; etiqueta: string | null; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="link" className="gap-0.5 border-b border-linea pb-2" onPress={onPress}>
+      <Text
+        className="font-texto-semi text-[13.5px] leading-[19px] text-tinta"
+        maxFontSizeMultiplier={MAX_FONT}
+        numberOfLines={3}
+      >
+        {a.titulo}
+      </Text>
+      <Text className="font-texto text-[11.5px] text-tinta-suave" maxFontSizeMultiplier={MAX_FONT} numberOfLines={1}>
+        {[a.fuente, a.fecha, etiqueta].filter(Boolean).join(' · ')} ↗
+      </Text>
+    </Pressable>
+  )
+}

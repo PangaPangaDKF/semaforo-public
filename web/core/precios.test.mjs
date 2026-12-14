@@ -124,7 +124,7 @@ test('v5 poolsMint asks for GT community data in the SAME call and keeps reports
   const ps = await crearCliente({ env: {}, fetchImpl, cache: crearCache() }).poolsMint('M');
   assert.equal(urls.length, 1, 'one call');
   assert.match(urls[0], /include_gt_community_data=true/);
-  assert.deepEqual(ps[0], { nombre: 'A / SOL', liquidezUsd: 1000, creado: '2026-01-01T00:00:00Z', reportes: 3, compradores24h: 12, vendedores24h: 7 });
+  assert.deepEqual(ps[0], { nombre: 'A / SOL', liquidezUsd: 1000, creado: '2026-01-01T00:00:00Z', reportes: 3, compradores24h: 12, vendedores24h: 7, direccion: null, dexId: null, dexNombre: null, volumen24hUsd: null, compras24h: null, ventas24h: null, operadores24h: null, capUsd: null });
   assert.equal(ps[1].reportes, 0);
 });
 

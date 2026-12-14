@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useCSSVariable } from 'uniwind'
 
-import { setAssistantToken } from '@/features/assistant/assistant-store'
+import { openResearch, setAssistantToken } from '@/features/assistant/assistant-store'
+import { LearnTerm } from '@/features/glossary/learn-term'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { semaforoApi } from '@/features/semaforo/data-access/api'
 import { useSemaforoRules, useSemaforoWatch } from '@/features/semaforo/data-access/semaforo-store'
@@ -20,6 +21,7 @@ import { staggerDelay } from '@/features/semaforo/ui/motion'
 import { QueMideSheet } from '@/features/semaforo/ui/que-mide-sheet'
 import { SemaforoFooter } from '@/features/semaforo/ui/semaforo-footer'
 import { ProfileSwitcher } from '@/features/semaforo/ui/profile-switcher'
+import { PoolsCard } from '@/features/semaforo/ui/pools-card'
 import { RugWarningBanner, TokenHistoryCard } from '@/features/semaforo/ui/token-history'
 import { ProjectSkeleton } from '@/features/semaforo/ui/skeleton'
 import { TourTarget } from '@/features/tour/tour-target'
@@ -51,6 +53,16 @@ const AREA_SOURCE: Record<string, { endpoint: string; code: string }> = {
   mercado: { code: 'reserve_in_usd', endpoint: 'pools' },
   reglas: { code: 'mint / freeze authority', endpoint: 'token info' },
   vida: { code: 'holders_chart', endpoint: 'market_chart' },
+}
+
+/** Area id -> its Tap-to-Learn lesson (glossary-data.mjs). */
+const LECCION_DE_AREA: Record<string, string> = {
+  actividad: 'sell_pressure',
+  creador: 'creator_wallet',
+  duenos: 'top_holders',
+  mercado: 'liquidity',
+  reglas: 'mint_freeze',
+  vida: 'ath',
 }
 
 /** Dot colour of a memecoin danger: the same verdict colours used everywhere else. */
@@ -128,6 +140,7 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
     if (!informe) return
     setAssistantToken({
       areas: (informe.areas ?? []).map((a) => ({ color: String(a.color ?? ''), titulo: String(a.titulo ?? '') })),
+      mint: data?.mint ?? null,
       global: informe.global ?? null,
       gtBajo: Boolean(segundaOpinion?.bajoTuMinimo),
       nombre: data?.simbolo || data?.nombre || null,
@@ -135,7 +148,7 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
       salud: typeof informe.salud === 'number' ? informe.salud : null,
     })
     return () => setAssistantToken(null)
-  }, [informe, segundaOpinion?.bajoTuMinimo, data?.simbolo, data?.nombre, data?.alertaRug?.nivel])
+  }, [informe, segundaOpinion?.bajoTuMinimo, data?.simbolo, data?.nombre, data?.alertaRug?.nivel, data?.mint])
   const memecoin = prepararMemecoin(data?.informe?.memecoin)
   const previousHealth = watch.projects.find((p) => p.mint === mint.trim())?.salud ?? null
   const isRejudging = projectQuery.isPlaceholderData && projectQuery.isFetching
@@ -304,21 +317,22 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
             <View className="flex-row flex-wrap items-center gap-2">
               <VerdictBadge color={globalColor} size="sm" />
               {memecoin?.es === true ? (
-                <View className="rounded-full bg-tarjeta-alta px-2 py-0.5">
+                <LearnTerm className="rounded-full bg-tarjeta-alta px-2 py-0.5" iconSize={11} id="memecoin">
                   <Text className="font-texto-semi text-[10px] text-tinta-media">{t.project.memecoinChip}</Text>
-                </View>
+                </LearnTerm>
               ) : null}
               {segundaOpinion ? (
-                <View className="flex-row items-center gap-1 rounded-full bg-tarjeta-alta px-2 py-0.5">
+                <LearnTerm className="flex-wrap rounded-full bg-tarjeta-alta px-2 py-0.5" iconSize={11} id="gt_score">
                   <Text className="font-texto-semi text-[10px] text-tinta-media">{segundaOpinion.chip}</Text>
                   {segundaOpinion.banda ? (
                     <Text className="font-texto text-[10px] text-tinta-suave">
                       · {t.project.gtBands[segundaOpinion.banda]}
                     </Text>
                   ) : null}
-                </View>
+                </LearnTerm>
               ) : null}
             </View>
+            <DataButton icon="search-outline" label={t.research.button} onPress={openResearch} />
             <TourTarget id="project-profile">
               <ProfileSwitcher />
             </TourTarget>
@@ -367,7 +381,13 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
                     <AreaIcon areaId={area.id} tone={verdictTone(area.color)} />
                   </View>
                   <View className="flex-row items-center gap-2">
-                    <Text className="flex-1 font-titulo-semi text-base text-tinta">{area.titulo}</Text>
+                    {LECCION_DE_AREA[area.id] ? (
+                      <LearnTerm className="min-w-0 flex-1" id={LECCION_DE_AREA[area.id]}>
+                        <Text className="shrink font-titulo-semi text-base text-tinta">{area.titulo}</Text>
+                      </LearnTerm>
+                    ) : (
+                      <Text className="flex-1 font-titulo-semi text-base text-tinta">{area.titulo}</Text>
+                    )}
                     <VerdictBadge color={areaColor} points={points} size="sm" />
                   </View>
                   {hasPointsField ? (
@@ -429,7 +449,9 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
 
           {memecoin?.es === true ? (
             <View className="gap-2 rounded-2xl bg-tarjeta p-4">
-              <Text className="font-titulo-semi text-base text-tinta">{t.project.memecoinTitle}</Text>
+              <LearnTerm id="memecoin">
+                <Text className="shrink font-titulo-semi text-base text-tinta">{t.project.memecoinTitle}</Text>
+              </LearnTerm>
               {memecoin.texto ? (
                 <Text className="font-texto text-sm leading-5 text-tinta-media">{memecoin.texto}</Text>
               ) : null}
@@ -456,6 +478,8 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
             redes={data.redes}
             storyLine={storyLine}
           />
+
+          <PoolsCard pools={data.pools} />
 
           {data.actualizado ? (
             <Text className="font-texto text-[11px] text-tinta-suave">{formatUpdatedAgo(data.actualizado, lang)}</Text>

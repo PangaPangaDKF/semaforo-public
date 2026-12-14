@@ -83,7 +83,9 @@ describe('Gecko Q&A base', () => {
       for (const a of accionesDe(e, 'en')) {
         assert.ok(a.label, `${e.id} action without label`)
         assert.ok(
-          a.route ? rutasPermitidas().has(a.route) : a.action === 'replay_tour',
+          a.route
+            ? rutasPermitidas().has(a.route)
+            : a.action === 'replay_tour' || (a.action === 'open_lesson' && typeof a.leccion === 'string'),
           `${e.id} action is not allowed`,
         )
       }

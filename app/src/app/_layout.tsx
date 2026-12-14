@@ -14,6 +14,7 @@ import { ActivityIndicator, Text, View } from 'react-native'
 import { useCSSVariable } from 'uniwind'
 
 import { GeckoAssistantButton, GeckoAssistantSheet } from '@/features/assistant/gecko-assistant'
+import { GlossarySheet } from '@/features/glossary/glossary-sheet'
 import { TourOverlay } from '@/features/tour/tour-overlay'
 import { useRulesRejudge } from '@/features/semaforo/data-access/watch-sync'
 import { AppProviders } from '@/features/core/data-access/app-providers'
@@ -139,6 +140,7 @@ function RootStack() {
       </Stack>
       <GeckoAssistantButton />
       <GeckoAssistantSheet />
+      <GlossarySheet />
       <TourOverlay />
     </>
   )

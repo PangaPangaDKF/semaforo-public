@@ -6,6 +6,8 @@
 //   pools, dueños (holders chart), trades, creator sales.
 // The warning NEVER changes the traffic-light verdict and is never green: no signals = no banner; no data = grey.
 
+import { motivoSospecha } from './pools.mjs';
+
 const TEXTOS = {
   en: {
     tituloRojo: 'This token looks rugged or abandoned',
@@ -44,7 +46,9 @@ const miles = (n) => Math.round(n).toLocaleString('en-US');
  */
 function mejorLiquidez(pools) {
   if (!Array.isArray(pools)) return null;
-  const vals = pools.map((p) => num(p?.liquidezUsd)).filter((v) => v != null);
+  // Only CREDIBLE pools (web/core/pools.mjs, 2026-12-14): a fake $318M pool must not mark a scam's pools as deep and
+  // remove its red rug-pull banner. Only impossible pools = unknown (null).
+  const vals = pools.filter((p) => !motivoSospecha(p)).map((p) => num(p?.liquidezUsd)).filter((v) => v != null);
   return vals.length ? Math.max(...vals) : null;
 }
 

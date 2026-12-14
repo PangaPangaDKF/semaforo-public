@@ -17,6 +17,7 @@ import { prepararTipoCartera } from '@/features/semaforo/util/semaforo-v6'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { GeckoTip } from '@/features/tour/gecko-tip'
 import { useI18n } from '@/i18n'
+import { LearnTerm } from '@/features/glossary/learn-term'
 
 const anchoBarra = (pct: number | null | undefined) => `${Math.max(0, Math.min(100, pct ?? 0))}%`
 
@@ -111,7 +112,9 @@ export function SemaforoProjectWallets({
         ) : null}
       </View>
 
-      <Text className="font-titulo-semi text-base text-tinta">{t.carteras.creatorTitle}</Text>
+      <LearnTerm id="creator_wallet">
+        <Text className="shrink font-titulo-semi text-base text-tinta">{t.carteras.creatorTitle}</Text>
+      </LearnTerm>
       <GeckoTip mood="alert" text={t.gecko.creator} title={t.gecko.creatorTitle} />
       {creador?.direccion ? (
         <Pressable
@@ -172,7 +175,9 @@ export function SemaforoProjectWallets({
         </View>
       )}
 
-      <Text className="mt-1 font-titulo-semi text-base text-tinta">{t.carteras.topTitle}</Text>
+      <LearnTerm className="mt-1" id="top_holders">
+        <Text className="shrink font-titulo-semi text-base text-tinta">{t.carteras.topTitle}</Text>
+      </LearnTerm>
       <GeckoTip mood="think" text={t.gecko.holders} title={t.gecko.holdersTitle} />
       {mayores.length === 0 ? (
         <Text className="font-texto text-xs text-tinta-suave">{t.carteras.noHolders}</Text>

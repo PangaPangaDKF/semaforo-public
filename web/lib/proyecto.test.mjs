@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buscarProyectos, informeCompleto, estadoDeProyecto, carteraDe, resolverPerfil, esMint, tendenciasDeMercado, ATRIBUCION_DATOS, ATRIBUCION_ONCHAIN, ATRIBUCION_URL } from './proyecto.mjs';
+import { buscarProyectos, informeCompleto, investigarToken, estadoDeProyecto, carteraDe, resolverPerfil, esMint, tendenciasDeMercado, ATRIBUCION_DATOS, ATRIBUCION_ONCHAIN, ATRIBUCION_URL } from './proyecto.mjs';
 import { PERFILES } from '../core/semaforo.mjs';
 import { crearCliente, crearCache, ttlDeClave, TTL } from '../core/precios.mjs';
 
@@ -326,4 +326,28 @@ test('a red rug-pull warning caps the verdict at red on the page AND in alerts (
   assert.ok(r.informe.salud == null || r.informe.salud <= 39);
   assert.match(r.informe.resumen, /rugged|abandoned/);
   assert.equal((await estadoDeProyecto({ cliente: clienteFalso(o), mint: MINT, ahora })).global, 'rojo');
+});
+
+test('contract v9: the research agent reads news and guides with the coin id and reports every step', async () => {
+  const pedidas = [];
+  const cliente = clienteFalso({ coin: { name: 'X', symbol: 'xx', description: { en: 'X is a test coin. It exists.' }, links: { twitter_screen_name: 'xcoin' }, market_data: {} } });
+  cliente.plan = 'pro';
+  cliente.noticias = async (id, tipo) => { pedidas.push([id, tipo]); return tipo === 'news' ? [{ title: 'XX rallies', url: 'https://n.example/1', source_name: 'N', posted_at: '2026-12-13T00:00:00Z', type: 'news' }] : []; };
+  const r = await investigarToken({ cliente, mint: MINT, lang: 'en', ahora: Date.parse('2026-12-14T12:00:00Z') });
+  assert.deepEqual(pedidas.sort(), [['coin-x', 'guides'], ['coin-x', 'news']]);
+  assert.equal(r.mint, MINT);
+  assert.equal(r.atribucion, ATRIBUCION_DATOS);
+  assert.ok(['verde', 'amarillo', 'rojo', 'gris'].includes(r.global));
+  assert.equal(r.historia.descripcion, 'X is a test coin. It exists.');
+  assert.equal(r.noticias[0].sobreEste, true);
+  assert.equal(r.x[0].url, 'https://x.com/xcoin');
+  assert.deepEqual(r.pasos.map((p) => p.estado), ['ok', 'ok', 'vacio', 'ok', 'ok']);
+});
+
+test('contract v9: without the Analyst key the news steps say «fallo», never «nothing found»', async () => {
+  const cliente = clienteFalso({ coin: { name: 'X', symbol: 'xx', market_data: {} } });
+  cliente.plan = 'publica';
+  const r = await investigarToken({ cliente, mint: MINT, lang: 'en' });
+  assert.deepEqual(r.pasos.filter((p) => p.estado === 'fallo').map((p) => p.id), ['noticias', 'guias']);
+  await assert.rejects(investigarToken({ cliente, mint: 'nope', lang: 'en' }), /invalid mint/);
 });

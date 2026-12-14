@@ -29,6 +29,7 @@ import { useAuroraVariante } from '@/features/shell/data-access/use-aurora-varia
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { TourTarget } from '@/features/tour/tour-target'
 import { useI18n } from '@/i18n'
+import { LearnTerm } from '@/features/glossary/learn-term'
 
 const PROFILE_TABS: readonly RuleProfileId[] = ['prudente', 'normal', 'arriesgado', 'mio']
 
@@ -42,6 +43,18 @@ const ORDERED_RULE_FIELDS: readonly ProfileNumberKey[] = [
   'gtMin',
   'ventaMaxPct',
 ]
+
+/** Rule field -> its Tap-to-Learn lesson (glossary-data.mjs). */
+const LECCION_DE_REGLA: Partial<Record<string, string>> = {
+  devMaxPct: 'creator_wallet',
+  edadMinDias: 'market_age',
+  gtMin: 'gt_score',
+  liquidezAmarilla: 'liquidity',
+  liquidezRoja: 'liquidity',
+  top10Amarillo: 'top_holders',
+  top10Rojo: 'top_holders',
+  ventaMaxPct: 'sell_pressure',
+}
 
 export function SemaforoRulesScreen() {
   useAuroraVariante(5)
@@ -225,7 +238,13 @@ export function SemaforoRulesScreen() {
               key={fieldKey}
             >
               <View className="flex-row items-center gap-2">
-                <Text className="flex-1 font-texto text-[12.5px] text-tinta-media">{t.rules.fields[fieldKey]}</Text>
+                {LECCION_DE_REGLA[fieldKey] ? (
+                  <LearnTerm className="min-w-0 flex-1" id={LECCION_DE_REGLA[fieldKey]}>
+                    <Text className="shrink font-texto text-[12.5px] text-tinta-media">{t.rules.fields[fieldKey]}</Text>
+                  </LearnTerm>
+                ) : (
+                  <Text className="flex-1 font-texto text-[12.5px] text-tinta-media">{t.rules.fields[fieldKey]}</Text>
+                )}
                 {/* Wider box: big fonts clipped «959200» on the left. */}
                 <View className="w-32">
                   <Input
@@ -325,7 +344,9 @@ export function SemaforoRulesScreen() {
       <View className="gap-3 rounded-2xl border border-firma bg-tarjeta p-4">
         <View className="flex-row items-center gap-2">
           <AppIcon color={tintColor} name="shield-checkmark-outline" size={20} />
-          <Text className="flex-1 font-cuerpo-fuerte text-base text-tinta">{t.rules.saveOnchainBtn}</Text>
+          <LearnTerm className="min-w-0 flex-1" id="onchain_memo">
+            <Text className="shrink font-cuerpo-fuerte text-base text-tinta">{t.rules.saveOnchainBtn}</Text>
+          </LearnTerm>
         </View>
 
         <Text className="font-texto text-[11px] leading-4 text-tinta-suave">{t.rules.memoExplain}</Text>

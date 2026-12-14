@@ -48,6 +48,15 @@ export interface BuscarItem {
   /* v3 optional extras: only rendered when the server sends them. */
   precioUsd?: number | null
   cambio24h?: number | null
+  /* v9 (credible pool numbers; null = unknown, never «$0»). */
+  liquidezUsd?: number | null
+  volumen24hUsd?: number | null
+  compras24h?: number | null
+  ventas24h?: number | null
+  capUsd?: number | null
+  dex?: string | null
+  edadDias?: number | null
+  pools?: number | null
 }
 
 export interface BuscarResponse {
@@ -169,6 +178,67 @@ export interface ProyectoResponse {
   /* null = no warning signs (never a green banner). */
   alertaRug?: ProyectoAlertaRug | null
   redes?: ProyectoRed[] | null
+  /* v9: where it trades and the slippage tier. Absent on older servers. */
+  pools?: ProyectoPools | null
+}
+
+export type PoolSlippageNivel = 'rojo' | 'amarillo' | 'verde' | 'gris'
+
+export interface ProyectoPool {
+  dex: string | null
+  par: string | null
+  direccion: string | null
+  reservaUsd: number | null
+  volumen24hUsd: number | null
+  compras24h: number | null
+  ventas24h: number | null
+  edadDias: number | null
+  partePct: number | null
+  sospecha: 'mayor-que-valor' | 'pocos-operadores' | null
+  sospechaTexto: string | null
+}
+
+export interface ProyectoPools {
+  lista: ProyectoPool[]
+  totalCreibleUsd: number | null
+  mejorUsd: number | null
+  slippage: { nivel: PoolSlippageNivel; impactoPct: number | null; ventaUsd: number; nota: string }
+  reparto: string | null
+  sospechosos: number
+}
+
+/* Contract v9: the Gecko research agent (POST /api/investigar). */
+export interface InvestigarArticulo {
+  titulo: string
+  url: string
+  fuente: string | null
+  fecha: string | null
+  tipo: 'noticia' | 'guia'
+  sobreEste: boolean
+}
+
+export interface InvestigarResponse {
+  mint: string
+  nombre: string | null
+  simbolo: string | null
+  imagen?: string | null
+  global: string | null
+  pasos: { id: string; estado: 'ok' | 'vacio' | 'fallo'; texto: string }[]
+  historia: {
+    descripcion: string | null
+    categorias: string[]
+    lanzamiento: string | null
+    maximoFecha: string | null
+    desdeMaximoPct: number | null
+    seguidores: number | null
+    votosPositivosPct: number | null
+  } | null
+  noticias: InvestigarArticulo[]
+  guias: InvestigarArticulo[]
+  x: { id: string; etiqueta: string; url: string }[]
+  aprender: string[]
+  consejos: string[]
+  atribucion: string
 }
 
 /* Contract v8 (owner 2026-12-12): story numbers, rug-pull warning and official links. Absent on older servers. */
@@ -357,6 +427,14 @@ export const semaforoApi = {
     return requestJson<ProyectoResponse>('/api/proyecto', {
       method: 'POST',
       body: payload,
+    })
+  },
+
+  investigar(payload: { mint: string; perfil: PresetProfileId | CustomProfileNumbers; lang: AppLang }) {
+    return requestJson<InvestigarResponse>('/api/investigar', {
+      method: 'POST',
+      body: payload,
+      timeoutMs: 30_000,
     })
   },
 

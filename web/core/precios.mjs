@@ -45,6 +45,8 @@ export function ttlDeClave(clave) {
   // Contract v5: the trending list is cached 10 min, shared by every user (same TTL as market data).
   if (/trending_pools/.test(clave)) return TTL.mercado;
   if (/holders_chart|market_chart/.test(clave)) return TTL.historia;
+  // Contract v9: news and guides of one coin, 30 min (they change slowly and every investigation reads them).
+  if (/\/news\?/.test(clave)) return TTL.cartera;
   if (/\/wallets\/[^/]+\/(balances|pnl)/.test(clave)) return TTL.cartera;
   if (/\/wallets\/[^/]+\/trades/.test(clave)) return TTL.dev;
   return TTL.mercado;
@@ -178,18 +180,36 @@ export function crearCliente({ env = process.env, fetchImpl = fetch, cache = cre
      * Contract v5: the SAME call asks for GT community data (community_sus_report) and keeps the 24 h unique traders
      * of each pool (transactions.h24.buyers/sellers), PROVEN live 2026-12-07. */
     async poolsMint(mint) {
-      const d = await pedir(`${c.onchain}/networks/solana/tokens/${mint}/pools?page=1&include_gt_community_data=true`);
+      // Contract v9: include=dex on the SAME call names each pool's exchange (Raydium, Meteora, Orca…) for the pools card.
+      const d = await pedir(`${c.onchain}/networks/solana/tokens/${mint}/pools?page=1&include_gt_community_data=true&include=dex`);
+      const dexes = new Map((d?.included ?? []).filter((i) => i?.type === 'dex').map((i) => [i.id, i.attributes?.name ?? null]));
       return (d?.data ?? []).map((p) => {
         const a = p.attributes ?? {};
+        const tx = a.transactions?.h24 ?? {};
+        const dexId = p.relationships?.dex?.data?.id ?? null;
         return {
           nombre: a.name,
           liquidezUsd: Number(a.reserve_in_usd ?? 0),
           creado: a.pool_created_at ?? null,
           reportes: numeroONulo(a.community_sus_report),
-          compradores24h: numeroONulo(a.transactions?.h24?.buyers),
-          vendedores24h: numeroONulo(a.transactions?.h24?.sellers),
+          compradores24h: numeroONulo(tx.buyers),
+          vendedores24h: numeroONulo(tx.sellers),
+          direccion: typeof a.address === 'string' ? a.address : null,
+          dexId,
+          dexNombre: dexId ? dexes.get(dexId) ?? null : null,
+          volumen24hUsd: numeroONulo(a.volume_usd?.h24),
+          compras24h: numeroONulo(tx.buys),
+          ventas24h: numeroONulo(tx.sells),
+          operadores24h: numeroONulo(tx.unique_traders),
+          capUsd: numeroONulo(a.market_cap_usd) ?? numeroONulo(a.fdv_usd),
         };
       });
+    },
+    /** Contract v9: pools whose name matches the query, Solana only, with their base token (name, symbol, image_url,
+     * coingecko_coin_id) and dex included (PROVEN live 2026-12-14 for «ansem»: 20 pools, 28 included). */
+    async buscarPools(q) {
+      const d = await pedir(`${c.onchain}/search/pools?query=${encodeURIComponent(q)}&network=solana&include=base_token,dex&page=1`);
+      return { pools: d?.data ?? [], incluidos: d?.included ?? [] };
     },
     /** The biggest holders of a mint (contract v4; PROVEN 2026-12-07: fields address, label (mostly null),
      * percentage, value). Contract v5: include_pnl_details=true on the SAME call; `vendiendo` is true/false from
@@ -239,6 +259,14 @@ export function crearCliente({ env = process.env, fetchImpl = fetch, cache = cre
     /** Project story and vitals (PROVEN 2026-12-07): coin page (ath, supply, volume), holder history, volume a year ago. */
     async moneda(id) {
       return pedir(`${c.base}/coins/${encodeURIComponent(id)}?localization=false&tickers=false&market_data=true&community_data=false&developer_data=false`);
+    },
+    /** Contract v9: Coingecko news (type news) or guides (type guides) tagged with one coin. Analyst plan and up
+     * (PROVEN live 2026-12-14 with our key: HTTP 200 for jupiter-exchange-solana and bonk). English articles. */
+    async noticias(id, tipo = 'news') {
+      if (c.plan !== 'pro') throw new Error('news needs the Analyst key (COINGECKO_PRO_KEY)');
+      const t = tipo === 'guides' ? 'guides' : 'news';
+      const d = await pedir(`${c.base}/news?coin_id=${encodeURIComponent(id)}&type=${t}&per_page=10&language=en`);
+      return Array.isArray(d) ? d : (Array.isArray(d?.data) ? d.data : []);
     },
     async duenosHistoria(mint) {
       if (c.plan !== 'pro') throw new Error('holder history needs the Analyst key (COINGECKO_PRO_KEY)');

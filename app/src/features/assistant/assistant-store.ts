@@ -11,12 +11,26 @@ export const $assistantOpen = atom(false)
  */
 export const $assistantToken = atom<GeckoTokenContext | null>(null)
 
+/** True while the sheet shows the research agent for the open token (contract v9). Reset when the sheet closes. */
+export const $assistantResearch = atom(false)
+
 export function openAssistant() {
   $assistantOpen.set(true)
 }
 
+/** Opens the sheet and starts researching the token page the user is on. */
+export function openResearch() {
+  $assistantResearch.set(true)
+  $assistantOpen.set(true)
+}
+
+export function startResearch() {
+  $assistantResearch.set(true)
+}
+
 export function closeAssistant() {
   $assistantOpen.set(false)
+  $assistantResearch.set(false)
 }
 
 export function setAssistantToken(ctx: GeckoTokenContext | null) {

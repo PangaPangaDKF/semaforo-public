@@ -65,7 +65,7 @@ describe('L in the verdict: «Activity» names the wallet, and red reaches the g
     assert.match(actividad(en).razones[0], /^One wallet \(Dump…1111\) sold 70,000 USD in the last hour: 35% of the best pool$/);
     assert.equal(en.global, 'rojo');
     const es = informeProyecto({ mint: 'M', info, pools, trades, perfil: PERFILES.normal, ahora: AHORA, lang: 'es' });
-    assert.match(actividad(es).razones[0], /^Una billetera \(Dump…1111\) vendió 70\.000 USD en la última hora: 35% del mejor pool$/);
+    assert.match(actividad(es).razones[0], /^Una billetera \(Dump…1111\) vendió 70,000 USD en la última hora: 35% del mejor pool$/);
   });
 
   it('ordinary trading keeps Activity as before', () => {

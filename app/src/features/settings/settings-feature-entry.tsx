@@ -107,7 +107,13 @@ export function SettingsFeatureEntry() {
         <SectionCard icon="server-outline" title={t.settings.networkTitle}>
           <View className="flex-row items-center justify-between gap-3">
             <Text className="flex-1 font-cuerpo text-sm text-tinta-media">{t.settings.devnetSwitch}</Text>
-            <Switch isSelected={isDevnet} onSelectedChange={handleToggleDevnet} />
+            {/* Border: in dark mode the off track blended into the card (emulator 2026-12-14); green only when on (v30
+                review: a green outline made the off switch read as on). */}
+            <Switch
+              className={isDevnet ? 'border border-dato-borde' : 'border border-tinta-suave'}
+              isSelected={isDevnet}
+              onSelectedChange={handleToggleDevnet}
+            />
           </View>
           <Link asChild href="/settings/cluster">
             <Pressable accessibilityRole="button" className="min-h-11 flex-row items-center justify-between gap-2">
@@ -148,6 +154,8 @@ export function SettingsFeatureEntry() {
             })}
           </View>
         </SectionCard>
+
+        <DataButton icon="school-outline" label={t.learn.open} onPress={() => router.push('/aprender' as Href)} />
 
         <DataButton
           icon="hand-left-outline"

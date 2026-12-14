@@ -5,6 +5,7 @@ import { Pie } from '../landing/Pie';
 import { idiomaDe, textosDe } from '../landing/idioma';
 import { ENDPOINTS } from '../landing/fuentes';
 import { apkUrl } from '../landing/Apk';
+import { MascotaPagina } from '../landing/Marca';
 
 export const metadata: Metadata = {
   title: 'Judges: try Gecko Learn in 3 minutes',
@@ -23,8 +24,13 @@ export default async function Judges({ searchParams }: { searchParams: Promise<{
     <div className={styles.pagina} lang={idioma}>
       <Cabecera idioma={idioma} />
       <main className={`${styles.contenedor} ${styles.angosto} ${styles.seccionPagina}`}>
-        <h1 className={styles.tituloPagina}>{j.titulo}</h1>
-        <p className={styles.entradilla}>{j.intro}</p>
+        <div className={styles.tituloConMascota}>
+          <div>
+            <h1 className={styles.tituloPagina}>{j.titulo}</h1>
+            <p className={styles.entradilla}>{j.intro}</p>
+          </div>
+          <MascotaPagina archivo="pose-professor.png" alt={j.mascotaAlt} />
+        </div>
         <h2 className={styles.subtituloBloque}>{j.pasosTitulo}</h2>
         <ol className={styles.pasos}>
           {pasos.map((paso, i) => (

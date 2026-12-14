@@ -246,7 +246,8 @@
       --default-foreground: #0d1217;
       --accent: #9945ff;
       --accent-foreground: #ffffff;
-      --field-background: rgba(255, 255, 255, 0.86);
+      /* Opaque: a translucent field plus Android elevation showed its shadow as a box inside (emulator 2026-12-14). */
+      --field-background: #ffffff;
       --field-foreground: #0d1217;
       --field-placeholder: #56657a;
       --field-border: #7a8699;

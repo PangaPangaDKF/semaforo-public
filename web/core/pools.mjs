@@ -6,6 +6,12 @@
 export const MIN_OPERADORES = 10;
 export const VENTA_EJEMPLO_USD = 500;
 export const SLIPPAGE = { alto: 10_000, moderado: 50_000 };
+// PROVEN live 2026-12-14 (SOL pools): «USOV / SOL» claimed $120,289,224 one day after it was created, with 117 traders
+// (2 buyers, 116 sellers) — over $1M per trader — and passed both rules above, so it was 71% of SOL's «credible»
+// liquidity. Real pools of that size are old or busy (Orca SOL/USDC: $14M, 6,703 traders, ~$2,100 each). A YOUNG pool
+// with a big pot and too few traders for it is not counted. Checked on 9 tokens: it removes USOV/SOL, CC/SOL,
+// MONERO/USDC ($802M, 5 days) and YTK/USDT ($193M, 7 days) and no pool of JUP, BONK, WIF, ANSEM, POPCAT or HAWKTUAH.
+export const POOL_JOVEN = { dias: 30, minUsd: 1_000_000, maxUsdPorOperador: 50_000 };
 
 const num = (v) => {
   const n = typeof v === 'string' ? Number(v) : v;
@@ -13,13 +19,26 @@ const num = (v) => {
 };
 
 /** Why a pool's reserve cannot be trusted, or null. Unknown traders never make it suspicious on their own. */
-export function motivoSospecha(p) {
+/**
+ * GeckoTerminal has no creation date before 2026-05-01 for old pools: it reports 2026-05-01T00:00:0xZ (PROVEN
+ * 2026-12-14 on the public API: SOL's Orca SOL/USDC and Raydium pools, live since 2021-2022). A date inside that first
+ * minute means «at least this old»: shown as «over N days», never as the pool's real age.
+ */
+export const PISO_FECHA_POOLS = Date.parse('2026-05-01T00:00:00Z');
+export const esFechaPiso = (ms) => Number.isFinite(ms) && ms >= PISO_FECHA_POOLS && ms < PISO_FECHA_POOLS + 60_000;
+
+export function motivoSospecha(p, ahora = Date.now()) {
   const res = num(p?.liquidezUsd);
   if (res == null || res <= 0) return null;
   const valor = num(p?.capUsd);
   if (valor != null && valor > 0 && res > valor) return 'mayor-que-valor';
   const op = num(p?.operadores24h);
   if (op != null && op < MIN_OPERADORES && res >= SLIPPAGE.moderado) return 'pocos-operadores';
+  const creado = typeof p?.creado === 'string' ? Date.parse(p.creado) : NaN;
+  const dias = Number.isFinite(creado) ? (ahora - creado) / 86_400_000 : null;
+  const porOperador = op != null && op > 0 ? res / op : null;
+  if (dias != null && dias < POOL_JOVEN.dias && res >= POOL_JOVEN.minUsd && porOperador != null && porOperador > POOL_JOVEN.maxUsdPorOperador)
+    return 'joven-sin-operadores';
   return null;
 }
 
@@ -55,20 +74,20 @@ const T = {
   en: {
     alto: (m, pct) => `Thin pool (${m}): selling even $${VENTA_EJEMPLO_USD} could move the price about ${pct}% against you.`,
     moderado: (m, pct) => `Small pool (${m}): a $${VENTA_EJEMPLO_USD} sale could move the price about ${pct}%. Bigger sales cost more.`,
-    bajo: (m, pct) => `Lower slippage (${m} pool): a $${VENTA_EJEMPLO_USD} sale moves the price about ${pct}%. Bigger sales move it more.`,
+    bajo: (m, pct) => `Lower slippage (${m} pool): a $${VENTA_EJEMPLO_USD} sale moves the price ${Number(pct) < 0.1 ? 'less than 0.1%' : `about ${pct}%`}. Bigger sales move it more.`,
     gris: 'No pool with real traders was found: the price you see may not be the price you get.',
-    concentrada: (pct) => `${pct}% of its credible liquidity sits in ONE pool: if it empties, selling gets hard.`,
+    concentrada: (pct) => `${pct}% of its credible liquidity sits in a single pool: if it empties, selling gets hard.`,
     repartida: (n) => `Liquidity is spread over ${n} pools: a sale can be routed through several.`,
-    sospecha: { 'mayor-que-valor': 'Claims more money than the whole token is worth: not counted.', 'pocos-operadores': `Big pot but fewer than ${MIN_OPERADORES} traders today: not counted.` },
+    sospecha: { 'mayor-que-valor': 'Claims more money than the whole token is worth: not counted.', 'pocos-operadores': `Big pot but fewer than ${MIN_OPERADORES} traders today: not counted.`, 'joven-sin-operadores': 'Created under 30 days ago with over $50,000 per trader today: its price may come from an unproven token, not counted.' },
   },
   es: {
     alto: (m, pct) => `Pool delgado (${m}): vender apenas $${VENTA_EJEMPLO_USD} podría mover el precio cerca de ${pct}% en tu contra.`,
     moderado: (m, pct) => `Pool pequeño (${m}): una venta de $${VENTA_EJEMPLO_USD} podría mover el precio cerca de ${pct}%. Ventas más grandes cuestan más.`,
-    bajo: (m, pct) => `Menos slippage (pool de ${m}): una venta de $${VENTA_EJEMPLO_USD} mueve el precio cerca de ${pct}%. Ventas más grandes lo mueven más.`,
+    bajo: (m, pct) => `Menos slippage (pool de ${m}): una venta de $${VENTA_EJEMPLO_USD} mueve el precio ${Number(pct) < 0.1 ? 'menos de 0.1%' : `cerca de ${pct}%`}. Ventas más grandes lo mueven más.`,
     gris: 'No hay ningún pool con operadores reales: el precio que ves puede no ser el que recibes.',
-    concentrada: (pct) => `El ${pct}% de su liquidez creíble está en UN solo pool: si se vacía, vender se vuelve difícil.`,
+    concentrada: (pct) => `El ${pct}% de su liquidez creíble está en un solo pool: si se vacía, vender se vuelve difícil.`,
     repartida: (n) => `La liquidez está repartida en ${n} pools: una venta puede pasar por varios.`,
-    sospecha: { 'mayor-que-valor': 'Dice tener más dinero que lo que vale todo el token: no se cuenta.', 'pocos-operadores': `Mucho dinero pero menos de ${MIN_OPERADORES} operadores hoy: no se cuenta.` },
+    sospecha: { 'mayor-que-valor': 'Dice tener más dinero que lo que vale todo el token: no se cuenta.', 'pocos-operadores': `Mucho dinero pero menos de ${MIN_OPERADORES} operadores hoy: no se cuenta.`, 'joven-sin-operadores': 'Creado hace menos de 30 días y con más de $50,000 por operador hoy: su precio puede venir de un token sin historial, no se cuenta.' },
   },
 };
 
@@ -100,6 +119,7 @@ export function poolsDetalle(pools, { ahora = Date.now(), lang = 'en' } = {}) {
       compras24h: num(p?.compras24h),
       ventas24h: num(p?.ventas24h),
       edadDias: Number.isFinite(creado) ? Math.max(0, Math.floor((ahora - creado) / 86_400_000)) : null,
+      edadMinima: esFechaPiso(creado),
       creible: liquidezCreible(p),
       sospecha,
       sospechaTexto: sospecha ? t.sospecha[sospecha] : null,

@@ -36,3 +36,8 @@ export function closeAssistant() {
 export function setAssistantToken(ctx: GeckoTokenContext | null) {
   $assistantToken.set(ctx)
 }
+
+/** Clears the token only if it is still this page's (another page may already have written its own). */
+export function clearAssistantToken(mint: string) {
+  if ($assistantToken.get()?.mint === mint) $assistantToken.set(null)
+}

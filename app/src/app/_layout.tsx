@@ -124,6 +124,20 @@ function RootStack() {
           }}
         />
         <Stack.Screen
+          name="aprender"
+          options={{
+            headerTitle: () => (
+              <ShellUiHeaderTitle
+                foregroundColor={foregroundColor}
+                icon="school-outline"
+                tintColor={tintColor}
+                title={t.learn.title}
+              />
+            ),
+            title: t.learn.title,
+          }}
+        />
+        <Stack.Screen
           name="vender/[mint]"
           options={{
             headerTitle: () => (

@@ -147,31 +147,74 @@ export function conteoAreas(areas) {
 }
 
 /**
- * Why the overall colour is what it is, in one line (the app maps `tipo` to its text). null for green.
+ * Why the overall colour is what it is, in one line (the app maps `tipo` to its text). null for an all-data green;
+ * a green with grey checks says which ones had no data (emulator review 2026-12-14: SOL green with «2 no data» looked
+ * like it broke «missing data is never green»). Every coloured area is named (it named only 2 of 4).
  * Order: a red rug-pull warning, red areas, a GT Score under the user's minimum (caps at yellow), yellow areas,
  * grey (not enough data).
  * @param {{ global?: unknown, areas?: Array<{ color?: unknown, titulo?: unknown }>, rugRojo?: boolean, gtBajo?: boolean }} p
- * @returns {{ tipo: 'rug' | 'rojo' | 'gt' | 'amarillo' | 'gris', n: number, nombres: string[] } | null}
+ * @returns {{ tipo: 'rug' | 'rojo' | 'gt' | 'amarillo' | 'gris' | 'verdeGris', n: number, nombres: string[] } | null}
  */
 export function motivoVeredicto({ areas = [], global, gtBajo = false, rugRojo = false } = {}) {
   const g = COLOR_GRUPO[String(global ?? '').toLowerCase()] ?? 'gris'
   const lista = Array.isArray(areas) ? areas : []
   const de = (grupo) =>
     lista.filter((a) => COLOR_GRUPO[String(a?.color ?? '').toLowerCase()] === grupo).map((a) => String(a?.titulo ?? ''))
-  if (g === 'ok') return null
+  if (g === 'ok') {
+    // Grey is «anything that is not a known colour» (conteoAreas): missing, null or 'gris'.
+    const grises = lista
+      .filter((a) => !COLOR_GRUPO[String(a?.color ?? '').toLowerCase()])
+      .map((a) => String(a?.titulo ?? ''))
+    return grises.length ? { n: grises.length, nombres: grises, tipo: 'verdeGris' } : null
+  }
   if (g === 'salir') {
     if (rugRojo) return { n: 1, nombres: [], tipo: 'rug' }
     const rojas = de('salir')
-    return { n: rojas.length, nombres: rojas.slice(0, 2), tipo: 'rojo' }
+    return { n: rojas.length, nombres: rojas, tipo: 'rojo' }
   }
   if (g === 'ojo') {
     if (gtBajo && de('ojo').length === 0) return { n: 0, nombres: [], tipo: 'gt' }
     const amarillas = de('ojo')
     return {
       n: amarillas.length,
-      nombres: amarillas.slice(0, 2),
+      nombres: amarillas,
       tipo: gtBajo && amarillas.length === 0 ? 'gt' : 'amarillo',
     }
   }
   return { n: 0, nombres: [], tipo: 'gris' }
+}
+
+/**
+ * Token history rows (Gemini 2026-12-14: «Holders since Oct 2024» broke into «Hol / ders» next to
+ * «723,460 → 3,929,129»). A wide value, or a long label + value pair, goes on its own line under the label.
+ */
+export function apilarFila(label, value) {
+  const l = String(label ?? '').length
+  const v = String(value ?? '').length
+  return v >= 14 || l + v >= 34
+}
+
+/**
+ * A list read aloud: «A», «A y B», «A, B y C» (en: «A and B», «A, B and C»). The verdict line used «A, B», which read
+ * like a cut sentence on the emulator (2026-12-14).
+ * @param {string[]} nombres
+ * @param {'en' | 'es'} lang
+ * @returns {string}
+ */
+export function listaNatural(nombres, lang) {
+  const xs = (Array.isArray(nombres) ? nombres : []).filter((x) => typeof x === 'string' && x.length > 0)
+  if (xs.length <= 1) return xs.join('')
+  const y = lang === 'es' ? ' y ' : ' and '
+  return `${xs.slice(0, -1).join(', ')}${y}${xs[xs.length - 1]}`
+}
+
+/**
+ * How full the health bar is: the share of checks that are OK, so it always agrees with the «X/6 OK» beside it (v29
+ * review: 5/6 and 3/6 both filled ~69% because the bar showed the capped 0-100 score). null when nothing was checked.
+ * @param {{ ok: number, total: number }} conteo
+ * @returns {number | null}
+ */
+export function rellenoConteo(conteo) {
+  if (!conteo || !(conteo.total > 0)) return null
+  return Math.round((100 * conteo.ok) / conteo.total)
 }

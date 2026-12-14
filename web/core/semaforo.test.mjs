@@ -55,7 +55,7 @@ test('signos vitales: shapes of the live SAMO answer (2026-12-07) read as a proj
   const coin = { market_data: { total_volume: { usd: 8948.91 }, circulating_supply: 5736218213, total_supply: 5736218213, max_supply: null, ath_date: { usd: '2021-10-28T00:00:00Z' }, ath_change_percentage: { usd: -99.9 }, atl_date: { usd: '2026-07-28T00:00:00Z' } } };
   const v = signosVitales({ coin, dueños: [['2024-10-07T00:00:00.000Z', 94484], ['2026-12-07T00:00:00.000Z', 70237]], volHaceUnAno: 129784, ultimaOperacion: '2026-12-07T03:38:13Z', ahora: Date.parse('2026-12-07T04:00:00Z'), lang: 'es' });
   assert.equal(v.color, 'amarillo');
-  assert.match(v.razones.join(' | '), /94\.484 → 70\.237 \(-26% desde 2024-10\)/);
+  assert.match(v.razones.join(' | '), /94,484 → 70,237 \(-26% desde 2024-10\)/);
   assert.match(v.razones.join(' | '), /-93% en un año/);
   assert.match(v.historia, /2021-10-28; hoy está 99\.9% por debajo/);
 });
@@ -93,7 +93,7 @@ test('English: the developer sold reads with en-US thousands and the English act
   const r = informeProyecto({ mint: M, info: info(), pools, trades, tradesDev, ahora: AHORA });
   assert.equal(r.global, 'rojo');
   assert.equal(r.accion, 'EXIT / DO NOT ENTER');
-  assert.match(r.areas.find((a) => a.id === 'creador').razones[0], /SOLD 1 time\(s\) \(1,234 USD\)/);
+  assert.match(r.areas.find((a) => a.id === 'creador').razones[0], /SOLD 1 time \(1,234 USD\)/);
 });
 
 test('English: no info waits, in English', () => {
@@ -217,15 +217,15 @@ test('detalle: one line per area with the real numbers, and «quién lo tiene» 
   }
   const dEs = es.areas.find((a) => a.id === 'duenos').detalle;
   assert.match(dEs, /10 billeteras tienen el 30%/);
-  assert.match(dEs, /5\.000 dueños/);
+  assert.match(dEs, /5,000 dueños/);
   assert.match(dEs, /puede incluir reservas de liquidez o exchanges; Coingecko no las marca/);
   const dEn = en.areas.find((a) => a.id === 'duenos').detalle;
   assert.match(dEn, /10 wallets hold 30%/);
   assert.match(dEn, /5,000 owners/);
   assert.match(dEn, /may include liquidity reserves or exchanges; Coingecko does not mark them/);
-  assert.match(es.areas.find((a) => a.id === 'mercado').detalle, /liquidez 500\.000 USD/);
-  assert.match(es.areas.find((a) => a.id === 'actividad').detalle, /40% ventas · GT Score 70\/100/);
-  assert.match(es.areas.find((a) => a.id === 'creador').detalle, /el creador tiene 0\.0% · tu límite 15% · 0 venta\(s\)/);
+  assert.match(es.areas.find((a) => a.id === 'mercado').detalle, /pool principal 500,000 USD/);
+  assert.equal(es.areas.find((a) => a.id === 'actividad').detalle, '40% ventas');
+  assert.match(es.areas.find((a) => a.id === 'creador').detalle, /el creador tiene 0\.0% · tu límite 15% · 0 ventas/);
   const seis = informeProyecto({ mint: M, info: info(), pools, trades, tradesDev: [], vida: signosVitales({ lang: 'es', ahora: AHORA }), ahora: AHORA, lang: 'es' });
   assert.equal(seis.areas.length, 6);
   assert.ok(seis.areas.find((a) => a.id === 'vida').detalle);
@@ -291,7 +291,7 @@ test('v5 actividad: unique buyers and sellers in 24 h are one informative reason
   const antes = sin.areas.find((x) => x.id === 'actividad');
   const ahora = con.areas.find((x) => x.id === 'actividad');
   assert.equal(ahora.color, antes.color);
-  assert.ok(ahora.razones.some((x) => /1\.234 compradores/.test(x) && /567 vendedores/.test(x)), JSON.stringify(ahora.razones));
+  assert.ok(ahora.razones.some((x) => /1,234 compradores/.test(x) && /567 vendedores/.test(x)), JSON.stringify(ahora.razones));
 });
 
 test('v5 queMide: every area explains what it measures, its sources and what it cannot see, in both languages', () => {
@@ -429,4 +429,88 @@ test('v6 porQueFalta: token info present without authorities names the authoriti
   assert.equal(reglas.porQueFalta.causa, 'sin-dato');
   assert.match(reglas.porQueFalta.texto, /autoridad para congelar o crear/);
   assert.doesNotMatch(reglas.porQueFalta.texto, /no mandó la ficha/);
+});
+
+test('v10 reports vs traffic: lifetime reports on a very busy main pool are noise; on a quiet pool they stay yellow (SOL, 2026-12-14)', () => {
+  const base = { mint: M, info: info(), trades, tradesDev: [], ahora: AHORA, lang: 'en' };
+  const mercadoDe = (o) => informeProyecto({ ...base, pools: [poolV5({ liquidezUsd: 14_206_000, ...o })] }).areas.find((a) => a.id === 'mercado');
+  // Orca SOL/USDC live shape: 13 lifetime reports, 6,609 unique traders today -> stays green, the reports are shown.
+  const sol = mercadoDe({ reportes: 13, operadores24h: 6609 });
+  assert.equal(sol.color, 'verde', JSON.stringify(sol.razones));
+  assert.ok(sol.razones.some((x) => /13 suspicious-pool reports/.test(x) && /6,609/.test(x)), JSON.stringify(sol.razones));
+  // WIF live shape: 10 reports, 89 traders -> yellow. Unknown traders -> yellow (the old rule).
+  assert.equal(mercadoDe({ reportes: 10, operadores24h: 89 }).color, 'amarillo');
+  assert.equal(mercadoDe({ reportes: 13 }).color, 'amarillo');
+  // The edge: exactly 1 report per 200 traders is yellow.
+  assert.equal(mercadoDe({ reportes: 2, operadores24h: 400 }).color, 'amarillo');
+  assert.equal(mercadoDe({ reportes: 2, operadores24h: 401 }).color, 'verde');
+});
+
+test('subq review: in the memecoin block freeze is red and mint alone is yellow, like the «Token rules» area', () => {
+  const coin = { categories: ['Meme'] };
+  const base = { coin, creador: { direccion: 'Dev1', pct: 1, ventas: 0 }, concentracion: 20, perfil: PERFILES.normal, lang: 'en' };
+  const auth = (i) => memecoinDe({ ...base, info: i }).peligros.find((p) => p.id === 'autoridades');
+  assert.equal(auth({ freeze_authority: 'yes', mint_authority: 'no' }).color, 'rojo');
+  const soloMint = auth({ freeze_authority: 'no', mint_authority: 'yes' });
+  assert.equal(soloMint.color, 'amarillo');
+  assert.match(soloMint.texto, /mint more coins/);
+  assert.equal(auth({ freeze_authority: 'no', mint_authority: 'no' }).color, 'verde');
+});
+
+test('v29 review: one lifetime report is not a signal; reports that colour «Market» are named in its line (JUP 1/160)', () => {
+  const base = { mint: M, info: info(), trades, tradesDev: [], ahora: AHORA, lang: 'en' };
+  const mercadoDe = (o) => informeProyecto({ ...base, pools: [poolV5({ liquidezUsd: 1_360_000, ...o })] }).areas.find((a) => a.id === 'mercado');
+  const jup = mercadoDe({ reportes: 1, operadores24h: 160 });
+  assert.equal(jup.color, 'verde', JSON.stringify(jup.razones));
+  assert.ok(jup.razones.some((x) => /a single report is not a signal/.test(x)), JSON.stringify(jup.razones));
+  assert.equal(mercadoDe({ reportes: 1 }).color, 'verde');
+  const wif = mercadoDe({ reportes: 10, operadores24h: 89 });
+  assert.equal(wif.color, 'amarillo');
+  assert.match(wif.detalle, /^main pool 1,360,000 USD.* · 10 user reports on GeckoTerminal \(suspicious pool\)$/);
+});
+
+test('v29 review: the GT Score is not an «Activity» reason (its own chip and the global cap judge it)', () => {
+  const r = informeProyecto({ mint: M, info: info({ gt_score: 40 }), pools, trades, tradesDev: [], ahora: AHORA, lang: 'en' });
+  const act = r.areas.find((a) => a.id === 'actividad');
+  assert.ok(!act.razones.some((x) => /GT Score/.test(x)), JSON.stringify(act.razones));
+  assert.doesNotMatch(act.detalle, /GT Score/);
+});
+
+test('v29 review: the memecoin GT line uses YOUR minimum, like the header (Cautious 70, Risky 30)', () => {
+  const base = { coin: { categories: ['Meme'] }, info: { freeze_authority: 'no', mint_authority: 'no', gt_score: 60 }, creador: { direccion: 'Dev1', pct: 1, ventas: 0 }, concentracion: 20, lang: 'en' };
+  const gtDe = (perfil) => memecoinDe({ ...base, perfil }).peligros.find((p) => p.id === 'gtScore');
+  assert.equal(gtDe(PERFILES.prudente).color, 'amarillo');
+  assert.match(gtDe(PERFILES.prudente).texto, /below your minimum \(70\)/);
+  assert.equal(gtDe(PERFILES.normal).color, 'verde');
+});
+
+test('v29 review P2: «last trade today», no «0 days ago», singular day', () => {
+  assert.equal(MENSAJES.en.ultimaOperacion(0), 'last trade today');
+  assert.equal(MENSAJES.es.ultimaOperacion(0), 'última operación hoy');
+  assert.equal(MENSAJES.en.ultimaOperacion(1), 'last trade 1 day ago');
+  assert.equal(MENSAJES.es.ultimaOperacion(3), 'última operación hace 3 días');
+});
+
+test('v30 review: GeckoTerminal floor date reads «N+ days»; the memecoin age uses the same oldest pool as Market', () => {
+  const piso = '2026-05-01T00:00:03Z';
+  const base = { mint: M, info: info(), trades, tradesDev: [], ahora: AHORA, lang: 'en' };
+  const sol = informeProyecto({ ...base, pools: [poolV5({ liquidezUsd: 14_000_000, creado: piso }), poolV5({ liquidezUsd: 9_000_000, creado: piso })] });
+  assert.match(sol.areas.find((a) => a.id === 'mercado').detalle, /oldest pool 220\+ days/);
+  const bonkPools = [poolV5({ liquidezUsd: 180_000, creado: piso }), poolV5({ liquidezUsd: 60_000, creado: '2023-06-01T10:00:00Z' })];
+  const bonk = informeProyecto({ ...base, pools: bonkPools });
+  const mercado = bonk.areas.find((a) => a.id === 'mercado').detalle.match(/oldest pool (\d+) days/)[1];
+  const meme = memecoinDe({ coin: { categories: ['Meme'] }, info: { freeze_authority: 'no', mint_authority: 'no' }, pools: bonkPools, creador: { direccion: 'Dev1', pct: 1, ventas: 0 }, concentracion: 20, ahora: AHORA, lang: 'en' });
+  assert.equal(meme.peligros.find((p) => p.id === 'edad').texto, `Its market is ${mercado} days old.`);
+});
+
+test('v30 review P2: real plurals for ignored pools, never «pool(s)»', () => {
+  for (const lang of ['en', 'es']) {
+    const m = MENSAJES[lang];
+    for (const n of [1, 13]) {
+      assert.doesNotMatch(m.mercadoIgnorados(n), /\(s\)/);
+      assert.doesNotMatch(m.mercadoNoVerificada(n), /\(s\)/);
+    }
+  }
+  assert.match(MENSAJES.en.mercadoIgnorados(13), /13 pools with/);
+  assert.match(MENSAJES.es.mercadoNoVerificada(1), /su único pool muestra/);
 });

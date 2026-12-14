@@ -25,13 +25,13 @@ import {
 } from '@/features/assistant/gecko-kb'
 import { openLesson } from '@/features/glossary/glossary-store'
 import { useTheme } from '@/features/shell/data-access/use-theme'
-import { GeckoMascot } from '@/features/tour/gecko-mascot'
+import { tokenDeLaRuta } from '@/features/assistant/token-ruta'
+import { GeckoMascot, type GeckoTone } from '@/features/tour/gecko-mascot'
 import { $tour, replayTour } from '@/features/tour/tour-store'
 import { SheetCloseButton, sheetFooterPadding } from '@/features/shell/ui/sheet-close-button'
 import { useI18n } from '@/i18n'
 
 const TAB_ROUTES = ['/', '/watch', '/rules', '/carteras', '/settings']
-const TAB_BAR_HEIGHT = 64
 /** Android native-stack title bar height (dp). */
 const HEADER_HEIGHT = 56
 
@@ -42,44 +42,51 @@ interface Mensaje {
   acciones?: GeckoAction[]
 }
 
-/** The round gecko button: above the tab bar on the tabs, in the title bar elsewhere. Hidden during the tour. */
-export function GeckoAssistantButton() {
+/**
+ * The round gecko face that opens the assistant. On the tabs it sits in the page's title row (BrandHeader), on pushed
+ * screens in the empty right corner of the title bar: it never floats over content (v29 review: above the tab bar it
+ * still covered the Watch empty text, a Rules line and the «System» theme tile).
+ */
+export function AssistantFaceButton({ size = 42, tone }: { size?: number; tone?: GeckoTone }) {
   const { t } = useI18n()
+  return (
+    <Pressable
+      accessibilityLabel={t.assistant.openA11y}
+      accessibilityRole="button"
+      className="items-center justify-center rounded-full border-2 border-dato-borde bg-tarjeta-solida"
+      hitSlop={6}
+      onPress={openAssistant}
+      style={{
+        elevation: 2,
+        height: size,
+        shadowColor: '#000',
+        shadowOffset: { height: 3, width: 0 },
+        shadowOpacity: 0.12,
+        shadowRadius: 6,
+        width: size,
+      }}
+    >
+      <GeckoMascot face mood="happy" size={size - 12} still tone={tone} />
+    </Pressable>
+  )
+}
+
+/** On pushed screens: the face in the title bar. On the tabs it lives in BrandHeader instead. Hidden during the tour. */
+export function GeckoAssistantButton() {
   const insets = useSafeAreaInsets()
   const pathname = usePathname()
   const tour = useStore($tour)
   const open = useStore($assistantOpen)
-  const token = useStore($assistantToken)
-  if (tour.active || open) return null
+  const token = tokenDeLaRuta(pathname, useStore($assistantToken))
   const onTabs = TAB_ROUTES.some((r) => pathname === r || (r !== '/' && pathname.startsWith(`${r}/`)))
+  if (tour.active || open || onTabs) return null
   const tono = pathname.startsWith('/proyecto/') && token ? resumenToken(token, 'en').tono : undefined
-  // Owner photos 2026-12-14: floating over the content it covered «Follow» rows. On pushed screens it now sits in the
-  // empty right corner of the title bar (nothing scrolls under it); on the tabs it stays above the tab bar.
-  const size = onTabs ? 52 : 42
-  const pos = onTabs
-    ? { bottom: insets.bottom + TAB_BAR_HEIGHT + 10, right: 14 }
-    : { right: 10, top: insets.top + Math.round((HEADER_HEIGHT - size) / 2) }
+  const size = 42
+  const pos = { right: 10, top: insets.top + Math.round((HEADER_HEIGHT - size) / 2) }
 
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', ...pos }}>
-      <Pressable
-        accessibilityLabel={t.assistant.openA11y}
-        accessibilityRole="button"
-        className="items-center justify-center rounded-full border-2 border-dato-borde bg-tarjeta-solida"
-        hitSlop={6}
-        onPress={openAssistant}
-        style={{
-          elevation: onTabs ? 6 : 2,
-          height: size,
-          shadowColor: '#000',
-          shadowOffset: { height: 3, width: 0 },
-          shadowOpacity: onTabs ? 0.22 : 0.12,
-          shadowRadius: 6,
-          width: size,
-        }}
-      >
-        <GeckoMascot mood="happy" size={size - 12} still tone={tono} />
-      </Pressable>
+      <AssistantFaceButton size={size} tone={tono} />
     </View>
   )
 }
@@ -96,7 +103,7 @@ export function GeckoAssistantSheet() {
   const router = useRouter()
   const pathname = usePathname()
   const open = useStore($assistantOpen)
-  const token = useStore($assistantToken)
+  const token = tokenDeLaRuta(pathname, useStore($assistantToken))
   const research = useStore($assistantResearch)
   const [mensajes, setMensajes] = useState<Mensaje[]>([])
   const [texto, setTexto] = useState('')
@@ -171,7 +178,12 @@ export function GeckoAssistantSheet() {
         >
           <View className="h-1 w-10 self-center rounded-full bg-linea" />
           <View className="flex-row items-center gap-3">
-            <GeckoMascot mood={resumen?.tono === 'salir' ? 'alert' : 'happy'} size={52} tone={resumen?.tono} />
+            <GeckoMascot
+              mood={resumen?.tono === 'salir' ? 'alert' : 'happy'}
+              pose={resumen?.tono ? undefined : 'assistant'}
+              size={52}
+              tone={resumen?.tono}
+            />
             <View className="min-w-0 flex-1">
               <Text className="font-titulo text-base text-tinta" maxFontSizeMultiplier={1.3}>
                 {t.assistant.title}

@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, Linking, Pressable, Text, View } from 'react-
 
 import { entradaPorId, type GeckoKbEntry } from '@/features/assistant/gecko-kb'
 import { LearnTerm } from '@/features/glossary/learn-term'
+import { GeckoPose, type GeckoPoseName } from '@/features/tour/gecko-pose'
 import { semaforoApi, type InvestigarArticulo, type InvestigarCadena } from '@/features/semaforo/data-access/api'
 import { useSemaforoRules } from '@/features/semaforo/data-access/semaforo-store'
 import { resolveApiPerfil } from '@/features/semaforo/util/rules'
@@ -43,6 +44,7 @@ export function GeckoResearch({ mint, onAsk }: { mint: string; onAsk: (entrada: 
     return (
       <View className="gap-2 rounded-2xl border border-dato-borde bg-dato-suave p-3">
         <View className="flex-row items-center gap-2">
+          <GeckoPose pose="researcher" size={40} />
           <ActivityIndicator color={tintColor} size="small" />
           <Text className="font-texto-semi text-sm text-tinta" maxFontSizeMultiplier={MAX_FONT}>
             {t.research.working}
@@ -80,7 +82,7 @@ export function GeckoResearch({ mint, onAsk }: { mint: string; onAsk: (entrada: 
 
   return (
     <View className="gap-3">
-      <Bloque titulo={t.research.stepsTitle}>
+      <Bloque pose="researcher" titulo={t.research.stepsTitle}>
         {d.pasos.map((p) => (
           <View className="flex-row gap-2" key={p.id}>
             {p.estado === 'ok' ? (
@@ -317,12 +319,15 @@ function BloqueCadena({ cadena }: { cadena: InvestigarCadena }) {
   )
 }
 
-function Bloque({ children, titulo }: { children: ReactNode; titulo: string }) {
+function Bloque({ children, pose, titulo }: { children: ReactNode; pose?: GeckoPoseName; titulo: string }) {
   return (
     <View className="gap-2 rounded-2xl border border-linea bg-tarjeta p-3">
-      <Text className="font-titulo-semi text-[15px] text-tinta" maxFontSizeMultiplier={MAX_FONT}>
-        {titulo}
-      </Text>
+      <View className="flex-row items-center gap-2">
+        <Text className="min-w-0 flex-1 font-titulo-semi text-[15px] text-tinta" maxFontSizeMultiplier={MAX_FONT}>
+          {titulo}
+        </Text>
+        {pose ? <GeckoPose pose={pose} size={44} /> : null}
+      </View>
       {children}
     </View>
   )

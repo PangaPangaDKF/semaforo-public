@@ -39,7 +39,11 @@ export function ProfileSwitcher({ className }: { className?: string }) {
             key={profile}
             onPress={() => select(profile)}
           >
-            <Text className={cn('font-texto-semi text-[11px]', selected ? 'text-dato' : 'text-tinta-media')}>
+            {/* One line: Android measured «Risky» a hair short and broke it as «Risk/y» (owner photo 2026-12-14). */}
+            <Text
+              className={cn('font-texto-semi text-[11px]', selected ? 'text-dato' : 'text-tinta-media')}
+              numberOfLines={1}
+            >
               {t.profiles[profile]}
             </Text>
           </Pressable>

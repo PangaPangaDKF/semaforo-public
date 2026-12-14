@@ -947,11 +947,22 @@ export function sugerenciasPara(ruta) {
   if (r.startsWith('/watch'))
     return ['avisos', 'g-feature_watch', 'g-feature_follow_wallet', 'g-feature_prepare_sale', 'gratis']
   if (r.startsWith('/carteras') || r.startsWith('/cartera/'))
-    return ['seguir-cartera', 'seguir-seguro', 'mayores', 'ver-cartera']
-  if (r.startsWith('/vender/')) return ['g-feature_prepare_sale', 'vender', 'g-slippage', 'billetera', 'devnet']
+    return ['seguir-cartera', 'seguir-seguro', 'mayores', 'g-liquidity_pool', 'g-wrapped_token', 'ver-cartera']
+  if (r.startsWith('/vender/'))
+    return ['g-feature_prepare_sale', 'vender', 'g-slippage', 'g-dex_vs_cex', 'billetera', 'devnet']
   if (r.startsWith('/settings'))
-    return ['ajustes', 'billetera', 'g-wallet_seed', 'g-sol_gas', 'devnet', 'privacidad', 'recorrido']
-  return ['g-how_gecko_learn_works', 'g-gecko_chameleon', 'g-solana', 'empezar', 'buscar', 'g-wallet_seed', 'consejo']
+    return ['ajustes', 'billetera', 'g-wallet_seed', 'g-sol_gas', 'g-staking', 'devnet', 'privacidad', 'recorrido']
+  return [
+    'g-how_gecko_learn_works',
+    'g-gecko_chameleon',
+    'g-solana',
+    'g-staking',
+    'g-dex_vs_cex',
+    'empezar',
+    'buscar',
+    'g-wallet_seed',
+    'consejo',
+  ]
 }
 
 /** Every route an answer can open (for the whitelist check). */

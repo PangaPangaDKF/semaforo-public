@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import s from './semaforo.module.css';
 import { conIdioma, TEXTOS, type Idioma } from './idioma';
+import { LogoGecko } from './Marca';
 
 export function Pie({ idioma }: { idioma: Idioma }) {
   const t = TEXTOS[idioma];
@@ -9,7 +10,13 @@ export function Pie({ idioma }: { idioma: Idioma }) {
     <footer className={s.pie}>
       <div className={`${s.contenedor} ${s.pieFila}`}>
         <div className={s.pieMarca}>
-          <span className={s.pieNombre}>{t.comun.marca}</span>
+          <span className={s.pieLogo}>
+            <LogoGecko ancho={34} />
+            <span>
+              <span className={s.pieNombre}>{t.comun.marca}</span>
+              <span className={s.pieLema}>{t.comun.lema}</span>
+            </span>
+          </span>
           <span>{t.comun.noConsejo}</span>
           <a className={s.pieDatos} href={t.comun.datosUrl} rel="noopener">
             {t.comun.datos}

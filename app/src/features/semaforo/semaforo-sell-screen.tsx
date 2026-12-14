@@ -20,6 +20,7 @@ import { useAuroraVariante } from '@/features/shell/data-access/use-aurora-varia
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { GeckoMascot } from '@/features/tour/gecko-mascot'
 import { TourTarget } from '@/features/tour/tour-target'
+import { GeckoPose } from '@/features/tour/gecko-pose'
 import { useI18n } from '@/i18n'
 import { LearnHow, LearnTerm } from '@/features/glossary/learn-term'
 
@@ -156,7 +157,7 @@ export function SemaforoSellScreen({ mint, symbol }: { mint: string; symbol?: st
 
       <TourTarget className="gap-2 rounded-2xl border border-firma bg-firma-suave p-4" id="sell-quote-area">
         <View className="flex-row items-center gap-2">
-          <AppIcon color={tintColor} name="hand-left-outline" size={20} />
+          <GeckoPose pose="signer" size={46} />
           <Text className="flex-1 font-cuerpo-semi text-sm leading-5 text-tinta">{t.sell.neverAloneBanner}</Text>
         </View>
         <LearnHow className="self-start" id="feature_prepare_sale" />

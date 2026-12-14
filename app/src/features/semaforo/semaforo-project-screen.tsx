@@ -1,12 +1,12 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import * as Linking from 'expo-linking'
-import { useRouter, type Href } from 'expo-router'
-import { Info, Heart, TrendUp } from 'phosphor-react-native'
-import { useEffect, useRef, useState } from 'react'
+import { useFocusEffect, useRouter, type Href } from 'expo-router'
+import { Info, Heart, TrendDown, TrendUp } from 'phosphor-react-native'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useCSSVariable } from 'uniwind'
 
-import { openResearch, setAssistantToken } from '@/features/assistant/assistant-store'
+import { clearAssistantToken, openResearch, setAssistantToken } from '@/features/assistant/assistant-store'
 import { LearnHow, LearnTerm } from '@/features/glossary/learn-term'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { semaforoApi } from '@/features/semaforo/data-access/api'
@@ -35,7 +35,7 @@ import {
   normalizeTrafficColor,
   shortAddress,
 } from '@/features/semaforo/util/formatters'
-import { conteoAreas, motivoVeredicto } from '@/features/semaforo/util/presentacion'
+import { conteoAreas, listaNatural, motivoVeredicto, rellenoConteo } from '@/features/semaforo/util/presentacion'
 import { resolveApiPerfil } from '@/features/semaforo/util/rules'
 import { prepararQueMide, prepararSegundaOpinion, type QueMidePreparado } from '@/features/semaforo/util/semaforo-v5'
 import { prepararMemecoin, prepararPorQueFalta } from '@/features/semaforo/util/semaforo-v6'
@@ -48,7 +48,7 @@ const COINGECKO_API_URL = 'https://www.coingecko.com/en/api'
 
 /** The Coingecko endpoint behind each area (the mockup's «¿de dónde sale?» line). */
 const AREA_SOURCE: Record<string, { endpoint: string; code: string }> = {
-  actividad: { code: 'gt_score', endpoint: 'trades' },
+  actividad: { code: 'kind / volume_in_usd', endpoint: 'trades' },
   creador: { code: 'developer', endpoint: 'token info' },
   duenos: { code: 'supply', endpoint: 'top_holders' },
   mercado: { code: 'reserve_in_usd', endpoint: 'pools' },
@@ -82,7 +82,9 @@ function SourceLine({ areaId }: { areaId: string }) {
   return (
     <Pressable
       accessibilityRole="link"
-      className="min-h-11 flex-row flex-wrap items-center gap-1"
+      className="flex-row flex-wrap items-center gap-1 py-1"
+      // Invisible touch margin instead of a 44-point box: the box left a blank band above «What does it measure?».
+      hitSlop={10}
       onPress={() => {
         void Linking.openURL(COINGECKO_API_URL).catch(() => {})
       }}
@@ -135,21 +137,26 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
   const salud = typeof data?.informe?.salud === 'number' ? data.informe.salud : null
   const segundaOpinion = prepararSegundaOpinion(data?.informe?.segundaOpinion)
 
-  // Lets the Gecko assistant explain THIS verdict in plain words; built only from the server's report.
+  // Lets the Gecko assistant explain THIS verdict in plain words; built only from the server's report. Written only
+  // while this page is in front: a page left loading under another one must not paint its colour there (v30 review:
+  // SOL's late report turned JUP's header gecko green). The mint is the address's, which the readers compare.
   const informe = data?.informe
-  useEffect(() => {
-    if (!informe) return
-    setAssistantToken({
-      areas: (informe.areas ?? []).map((a) => ({ color: String(a.color ?? ''), titulo: String(a.titulo ?? '') })),
-      mint: data?.mint ?? null,
-      global: informe.global ?? null,
-      gtBajo: Boolean(segundaOpinion?.bajoTuMinimo),
-      nombre: data?.simbolo || data?.nombre || null,
-      rugRojo: data?.alertaRug?.nivel === 'rojo',
-      salud: typeof informe.salud === 'number' ? informe.salud : null,
-    })
-    return () => setAssistantToken(null)
-  }, [informe, segundaOpinion?.bajoTuMinimo, data?.simbolo, data?.nombre, data?.alertaRug?.nivel, data?.mint])
+  const mintRuta = mint.trim()
+  useFocusEffect(
+    useCallback(() => {
+      if (!informe) return
+      setAssistantToken({
+        areas: (informe.areas ?? []).map((a) => ({ color: String(a.color ?? ''), titulo: String(a.titulo ?? '') })),
+        mint: mintRuta,
+        global: informe.global ?? null,
+        gtBajo: Boolean(segundaOpinion?.bajoTuMinimo),
+        nombre: data?.simbolo || data?.nombre || null,
+        rugRojo: data?.alertaRug?.nivel === 'rojo',
+        salud: typeof informe.salud === 'number' ? informe.salud : null,
+      })
+      return () => clearAssistantToken(mintRuta)
+    }, [informe, segundaOpinion?.bajoTuMinimo, data?.simbolo, data?.nombre, data?.alertaRug?.nivel, mintRuta]),
+  )
   // «4 of 6 checks OK» replaces the opaque «69/100» (a cap keeps that number at 69 or 39); the bar stays.
   const conteo = conteoAreas(informe?.areas)
   const motivo = informe
@@ -166,13 +173,35 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
       ? t.project.flagRug
       : motivo.tipo === 'rojo'
         ? motivo.nombres.length
-          ? t.project.flagRed.replace('{areas}', motivo.nombres.join(', '))
+          ? t.project.flagRed.replace(
+              '{areas}',
+              listaNatural(
+                motivo.nombres.map((n) => `«${n}»`),
+                lang,
+              ),
+            )
           : t.project.flagRedRules
         : motivo.tipo === 'gt'
           ? t.project.flagGt
           : motivo.tipo === 'amarillo'
-            ? t.project.flagYellow.replace('{n}', String(motivo.n)).replace('{areas}', motivo.nombres.join(', '))
-            : t.project.flagGrey
+            ? (motivo.n === 1 ? t.project.flagYellowOne : t.project.flagYellow)
+                .replace('{n}', String(motivo.n))
+                .replace(
+                  '{areas}',
+                  listaNatural(
+                    motivo.nombres.map((n) => `«${n}»`),
+                    lang,
+                  ),
+                )
+            : motivo.tipo === 'verdeGris'
+              ? t.project.flagGreenGrey.replace(
+                  '{areas}',
+                  listaNatural(
+                    motivo.nombres.map((n) => `«${n}»`),
+                    lang,
+                  ),
+                )
+              : t.project.flagGrey
   const memecoin = prepararMemecoin(data?.informe?.memecoin)
   const previousHealth = watch.projects.find((p) => p.mint === mint.trim())?.salud ?? null
   const isRejudging = projectQuery.isPlaceholderData && projectQuery.isFetching
@@ -297,14 +326,18 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
                 <Text className="font-titulo text-lg text-tinta" numberOfLines={1}>
                   {data.nombre}
                 </Text>
-                <Text className="font-texto text-sm text-tinta-suave">{data.simbolo}</Text>
+                <Text className="font-texto text-sm text-tinta-suave">{data.simbolo?.toUpperCase()}</Text>
               </View>
               <Text className="font-mono text-[11px] text-tinta-suave">{shortAddress(data.mint, 6)}</Text>
               <View className="flex-row flex-wrap items-center gap-2">
                 <Text className="font-titulo text-2xl text-tinta tabular-nums">{formatUsd(data.precioUsd)}</Text>
                 {data.cambio24h !== null && data.cambio24h !== undefined ? (
                   <View className="flex-row items-center gap-0.5">
-                    <TrendUp color={data.cambio24h >= 0 ? tintColor : mutedColor} size={14} weight="bold" />
+                    {data.cambio24h >= 0 ? (
+                      <TrendUp color={tintColor} size={14} weight="bold" />
+                    ) : (
+                      <TrendDown color={mutedColor} size={14} weight="bold" />
+                    )}
                     <Text
                       className={
                         data.cambio24h >= 0
@@ -343,7 +376,12 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
                 </Text>
               </Text>
             </View>
-            <HealthBar accessibilityLabel={t.project.healthTitle} color={globalColor} size="lg" value={salud} />
+            <HealthBar
+              accessibilityLabel={t.project.healthTitle}
+              color={globalColor}
+              size="lg"
+              value={rellenoConteo(conteo) ?? salud}
+            />
             {conteo.total ? (
               <Text className="font-texto text-xs text-tinta-media" maxFontSizeMultiplier={1.4}>
                 {t.project.checksOk.replace('{ok}', String(conteo.ok)).replace('{total}', String(conteo.total))}
@@ -375,13 +413,14 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
                 </LearnTerm>
               ) : null}
               {segundaOpinion ? (
-                <LearnTerm className="flex-wrap rounded-full bg-tarjeta-alta px-2 py-0.5" iconSize={11} id="gt_score">
-                  <Text className="font-texto-semi text-[10px] text-tinta-media">{segundaOpinion.chip}</Text>
-                  {segundaOpinion.banda ? (
-                    <Text className="font-texto text-[10px] text-tinta-suave">
-                      · {t.project.gtBands[segundaOpinion.banda]}
-                    </Text>
-                  ) : null}
+                <LearnTerm className="max-w-full rounded-full bg-tarjeta-alta px-2 py-0.5" iconSize={11} id="gt_score">
+                  {/* One text: two side by side split the chip over two lines (owner photo 2026-12-14). */}
+                  <Text className="shrink font-texto-semi text-[10px] text-tinta-media">
+                    {segundaOpinion.chip}
+                    {segundaOpinion.banda ? (
+                      <Text className="font-texto text-tinta-suave"> · {t.project.gtBands[segundaOpinion.banda]}</Text>
+                    ) : null}
+                  </Text>
                 </LearnTerm>
               ) : null}
             </View>
@@ -431,15 +470,18 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
                   <View className="absolute top-2 left-0">
                     <AreaIcon areaId={area.id} tone={verdictTone(area.color)} />
                   </View>
-                  <View className="flex-row items-center gap-2">
+                  {/* Wraps: with a big font the badge drops under the title instead of squeezing it to «The / developer». */}
+                  <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
                     {LECCION_DE_AREA[area.id] ? (
-                      <LearnTerm className="min-w-0 flex-1" id={LECCION_DE_AREA[area.id]}>
-                        <Text className="shrink font-titulo-semi text-base text-tinta">{area.titulo}</Text>
+                      <LearnTerm className="max-w-full" id={LECCION_DE_AREA[area.id]}>
+                        <Text className="font-titulo-semi text-base text-tinta">{area.titulo}</Text>
                       </LearnTerm>
                     ) : (
-                      <Text className="flex-1 font-titulo-semi text-base text-tinta">{area.titulo}</Text>
+                      <Text className="max-w-full font-titulo-semi text-base text-tinta">{area.titulo}</Text>
                     )}
-                    <VerdictBadge color={areaColor} points={points} size="sm" />
+                    <View className="ml-auto">
+                      <VerdictBadge color={areaColor} points={points} size="sm" />
+                    </View>
                   </View>
                   {hasPointsField ? (
                     <HealthBar
@@ -463,7 +505,7 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
                   ) : null}
                   <Text
                     className="font-texto text-[13px] leading-[18px] text-tinta-media"
-                    numberOfLines={isExpanded ? undefined : 2}
+                    numberOfLines={isExpanded ? undefined : 3}
                   >
                     {detail}
                   </Text>
@@ -541,6 +583,8 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
             carteras={data.carteras}
             creatorLabel={`${t.project.creatorWalletName} ${data.simbolo || data.nombre}`}
             mint={mint.trim()}
+            nativo={data.nativo === true}
+            simbolo={data.simbolo || data.nombre}
           />
 
           <TourTarget className="gap-3" id="project-follow">
@@ -550,8 +594,9 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
               onPress={handleToggleWatchProject}
             />
             <LearnHow className="-mt-2" id="feature_watch" />
-            {fromAlert ? null : sellAction}
           </TourTarget>
+          {/* Outside the «follow» spotlight: Sell is its own tour step (emulator 2026-12-14, tour step 5 lit both). */}
+          {fromAlert ? null : sellAction}
 
           {watchFeedback ? <Text className="font-texto text-xs text-veredicto-ojo">{watchFeedback}</Text> : null}
 

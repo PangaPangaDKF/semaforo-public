@@ -22,4 +22,7 @@ export function motivoVeredicto(p: {
   areas?: { color?: unknown; titulo?: unknown }[]
   rugRojo?: boolean
   gtBajo?: boolean
-}): { tipo: 'rug' | 'rojo' | 'gt' | 'amarillo' | 'gris'; n: number; nombres: string[] } | null
+}): { tipo: 'rug' | 'rojo' | 'gt' | 'amarillo' | 'gris' | 'verdeGris'; n: number; nombres: string[] } | null
+export function apilarFila(label: unknown, value: unknown): boolean
+export function listaNatural(nombres: string[], lang: 'en' | 'es'): string
+export function rellenoConteo(conteo: { ok: number; total: number }): number | null

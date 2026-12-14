@@ -10,6 +10,7 @@ import { TelefonoAvisos } from './landing/TelefonoAvisos';
 import { Icono } from './landing/Iconos';
 import { BotonApk } from './landing/Apk';
 import { Movimiento } from './landing/Movimiento';
+import { Insignias, LogoGecko, SeccionCamaleon, SeccionCapturas, SeccionEnsena } from './landing/Marca';
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
   const { lang } = await searchParams;
@@ -31,6 +32,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
       <main id="contenido" className={s.contenedor}>
         <section className={s.hero}>
           <div className={s.heroTexto}>
+            <p className={s.heroLema}>
+              <LogoGecko ancho={26} />
+              {t.comun.lema}
+            </p>
             <h1 className={s.heroTitulo}>{inicio.hero.titulo}</h1>
             <p className={s.heroLinea}>{inicio.hero.linea}</p>
             <div className={s.heroBotones}>
@@ -39,6 +44,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
                 {inicio.hero.jueces}
               </Link>
             </div>
+            <Insignias t={t} />
           </div>
           <div className={s.heroFono}>
             <div className={s.fonoGrupo}>
@@ -51,6 +57,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
             </div>
           </div>
         </section>
+
+        <SeccionCamaleon t={t} />
+
+        <SeccionEnsena t={t} />
 
         <section className={s.funciones}>
           <article className={s.funcion}>
@@ -83,6 +93,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
             </div>
           </article>
         </section>
+
+        {/* Real app screenshots: drop them into CAPTURAS_APP (landing/capturas.ts); hidden while empty. */}
+        <SeccionCapturas t={t} />
 
         <section className={s.franja}>
           <article className={s.franjaCol}>

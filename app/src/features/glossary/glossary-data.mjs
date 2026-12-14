@@ -51,8 +51,8 @@ export const GLOSARIO = [
       es: 'El dinero de los pools es lo que te permite salir. Una cartera LP entre los mayores dueños es ese pool, no una persona.',
     },
     redFlag: {
-      en: 'Under $10,000 in its best pool, or a pool that claims more money than the whole token is worth (Gecko Learn does not count those).',
-      es: 'Menos de $10,000 en su mejor pool, o un pool que dice tener más dinero que lo que vale todo el token (Gecko Learn no los cuenta).',
+      en: 'Little money in its best pool (red under $10,000 with the Normal profile; Cautious $50,000, Risky $2,000), or a pool that claims more money than the whole token is worth (Gecko Learn does not count those).',
+      es: 'Poco dinero en su mejor pool (rojo bajo $10,000 con el perfil Normal; Prudente $50,000, Arriesgado $2,000), o un pool que dice tener más dinero que lo que vale todo el token (Gecko Learn no los cuenta).',
     },
     url: `${CG}liquidity-pools-crypto-defi`,
     // «liquidity pool» / «LP» questions reach the app answer `liquidez`, which opens this same lesson.
@@ -67,8 +67,8 @@ export const GLOSARIO = [
       es: 'La diferencia entre el precio que ves y el precio que recibes. Cuanto más grande es tu operación comparada con el pool, mayor la diferencia.',
     },
     how: {
-      en: 'Each token you sell into a pool makes the next one cheaper. In a $14,000 pool a $500 sale moves the price about 6.5%; in a $1.4M pool it moves it about 0.1%.',
-      es: 'Cada token que vendes en un pool abarata el siguiente. En un pool de $14,000 una venta de $500 mueve el precio cerca de 6.5%; en uno de $1.4M lo mueve cerca de 0.1%.',
+      en: 'Each token you sell into a pool makes the next one cheaper. In a $14,000 pool a $500 sale moves the price about 6.7%; in a $1.4M pool it moves it about 0.1%.',
+      es: 'Cada token que vendes en un pool abarata el siguiente. En un pool de $14,000 una venta de $500 mueve el precio cerca de 6.7%; en uno de $1.4M lo mueve cerca de 0.1%.',
     },
     why: {
       en: 'Thin pools mean you receive much less USDC than the screen price suggests. It is a hidden cost of getting out.',
@@ -98,8 +98,8 @@ export const GLOSARIO = [
       es: 'Cuando ocurre normalmente ya no queda a quién venderle. Las primeras señales se ven on-chain antes del final.',
     },
     redFlag: {
-      en: 'The rug-pull banner: a fall of 90%+ from its peak, under $10,000 in pools, 7+ days without trades, the creator selling, or holders halving.',
-      es: 'El aviso de rugpull: caída de 90%+ desde su máximo, menos de $10,000 en pools, 7+ días sin operar, el creador vendiendo o la mitad de los dueños yéndose.',
+      en: 'The rug-pull banner looks for a fall of 90%+ from its peak, under $10,000 in pools, 7+ days without trades, the creator selling, or holders halving. One sign is yellow; red needs a decisive sign (under $1,000 in pools, or a 98%+ fall with thin pools) or several strong ones. An old fall alone, on a coin with deep pools that still trades, shows no banner.',
+      es: 'El aviso de rugpull busca una caída de 90%+ desde su máximo, menos de $10,000 en pools, 7+ días sin operar, el creador vendiendo o la mitad de los dueños yéndose. Una señal es amarillo; rojo pide una señal decisiva (menos de $1,000 en pools, o una caída de 98%+ con pools delgados) o varias fuertes. Una caída vieja sola, en una moneda con pools hondos que sigue operando, no muestra aviso.',
     },
     url: `${CG}how-to-identify-and-protect-from-rug-pull-crypto-scam`,
     kw: ['rugpull', 'rug pull', 'rug', 'scam', 'estafa'],
@@ -136,8 +136,8 @@ export const GLOSARIO = [
       es: 'La nota de salud de GeckoTerminal, de 0 a 100, para un token. Gecko Learn la muestra como segunda opinión.',
     },
     how: {
-      en: 'It weighs pool activity (liquidity, volume, traders) and token safety signals; strength in one part can offset weakness in another. 70–100 reads healthy, 50–70 needs a closer look, under 50 is low.',
-      es: 'Pondera la actividad de los pools (liquidez, volumen, operadores) y señales de seguridad del token; lo fuerte en una parte puede compensar lo débil en otra. 70–100 es sano, 50–70 pide mirar mejor, menos de 50 es bajo.',
+      en: 'It weighs pool activity (liquidity, volume, traders) and token safety signals; strength in one part can offset weakness in another. 70–100 is high, 50–69 medium, under 50 low (high is not a guarantee).',
+      es: 'Pondera la actividad de los pools (liquidez, volumen, operadores) y señales de seguridad del token; lo fuerte en una parte puede compensar lo débil en otra. 70–100 es alto, 50–69 medio, menos de 50 bajo (alto no es una garantía).',
     },
     why: {
       en: 'It includes signals our checks do not see. It never predicts the price and is not a guarantee either way.',
@@ -586,17 +586,7 @@ export const GLOSARIO = [
       es: 'Un token llamado «SOL» o «Solana» con otro mint: es una copia.',
     },
     url: `${CG}what-is-solana-sol-and-how-does-it-work`,
-    kw: [
-      'solana',
-      'sol',
-      'blockchain',
-      'layer 1',
-      'wsol',
-      'wrapped sol',
-      'sol envuelto',
-      'native coin',
-      'moneda nativa',
-    ],
+    kw: ['solana', 'sol', 'blockchain', 'layer 1', 'native coin', 'moneda nativa'],
   },
   {
     id: 'sol_gas',
@@ -731,8 +721,8 @@ export const GLOSARIO = [
       es: 'Cuando una billetera grande vende todo de golpe, el precio puede desplomarse en minutos, sea un hackeo o una salida de alguien de adentro.',
     },
     how: {
-      en: '«Activity» turns yellow when one wallet sold 15% of the best pool (or 40% of all sells) in the last hour, and red from 30% of the pool. Follow wallet tracks the creator and big holders read-only.',
-      es: '«Actividad» se pone amarilla cuando una billetera vendió el 15% del mejor pool (o el 40% de todas las ventas) en la última hora, y roja desde el 30% del pool. Seguir cartera vigila al creador y a los dueños grandes en solo lectura.',
+      en: '«Activity» turns yellow when one wallet sold at least $10,000 in the last hour and that is 15% of the best pool (or 40% of the sells in that hour, if it is also 1% of the pool), and red from 30% of the pool. Follow wallet tracks the creator and big holders read-only.',
+      es: '«Actividad» se pone amarilla cuando una billetera vendió al menos $10,000 en la última hora y eso es el 15% del mejor pool (o el 40% de las ventas de esa hora, si además es el 1% del pool), y roja desde el 30% del pool. Seguir cartera vigila al creador y a los dueños grandes en solo lectura.',
     },
     why: {
       en: 'On 24 Nov 2026 a wallet linked to Ansem sold its ANSEM and the price fell about 50–60% in an hour. He reported a hack through a trading app where he had imported a private key; some on-chain analysts doubt it.',
@@ -759,8 +749,8 @@ export const GLOSARIO = [
       es: 'Verde (OK): ninguna señal amarilla ni roja con tus reglas. Amarillo (Vigilar): una señal de cuidado, como pools delgados, mucha presión de venta, un GT Score bajo tu mínimo o caídas fuertes. Rojo (Salir): un peligro claro, como el creador vendiendo, liquidez muy baja para salir, un aviso de rugpull o una billetera descargando. Gris (Sin datos): faltan datos o no aplica, como el creador de SOL.',
     },
     why: {
-      en: 'One colour lets a beginner spot danger before opening the 6 checks. The worst area decides it, so one red area keeps the whole token red.',
-      es: 'Un solo color deja ver el peligro antes de abrir las 6 áreas. El área peor lo decide, así que un área roja deja todo el token en rojo.',
+      en: 'One colour lets a beginner spot danger before opening the 6 checks. One red area makes the whole token red; otherwise one yellow area makes it yellow. A grey area (no data) does not pull it down: the token is grey only when every area is grey.',
+      es: 'Un solo color deja ver el peligro antes de abrir las 6 áreas. Un área roja pone todo el token en rojo; si no, un área amarilla lo pone amarillo. Un área gris (sin datos) no lo baja: el token queda gris solo si todas las áreas son grises.',
     },
     redFlag: {
       en: 'Missing data is never painted green. And green is not a promise that the price will rise: grey areas can still be there, so open them.',
@@ -814,7 +804,173 @@ export const GLOSARIO = [
       'por que gecko learn',
     ],
   },
+  // Gemini «interconnected learning» pass (2026-12-14). Guides verified by web search: Coingecko Learn pages, and
+  // Solana's own docs for wrapped SOL (Coingecko has no general wrapped-token guide).
+  {
+    id: 'dex_vs_cex',
+    tone: 'ok',
+    term: { en: 'DEX vs. CEX', es: 'DEX vs. CEX' },
+    summary: {
+      en: 'A DEX (decentralized exchange) is a program on Solana: you trade from your own wallet against liquidity pools. A CEX (centralized exchange) is a company: you deposit your money with it and it matches buyers and sellers in an order book.',
+      es: 'Un DEX (exchange descentralizado) es un programa en Solana: operas desde tu propia billetera contra pools de liquidez. Un CEX (exchange centralizado) es una empresa: le depositas tu dinero y ella junta compradores y vendedores en un libro de órdenes.',
+    },
+    how: {
+      en: 'On a DEX (Raydium, Orca, Meteora, or Jupiter routing between them) nobody holds your coins, you need no account and anyone can create a pool for any token. On a CEX you open an account with ID checks (KYC), you can buy with dollars or pesos, and the company reviews which tokens it lists.',
+      es: 'En un DEX (Raydium, Orca, Meteora, o Jupiter repartiendo entre ellos) nadie guarda tus monedas, no necesitas cuenta y cualquiera puede crear un pool para cualquier token. En un CEX abres una cuenta con verificación de identidad (KYC), puedes comprar con dólares o pesos, y la empresa revisa qué tokens lista.',
+    },
+    why: {
+      en: 'Most new Solana tokens live only in DEX pools, so their price and your way out depend on those pools. On a DEX your keys are your responsibility; on a CEX the company holds your coins, and an exchange can be hacked or pause withdrawals.',
+      es: 'La mayoría de los tokens nuevos de Solana viven solo en pools de DEX, así que su precio y tu salida dependen de esos pools. En un DEX tus llaves son tu responsabilidad; en un CEX la empresa guarda tus monedas, y un exchange puede ser hackeado o pausar los retiros.',
+    },
+    redFlag: {
+      en: 'A token that exists only in one tiny DEX pool, or a site that asks for your seed phrase to «connect» to an exchange: no real exchange ever asks for it.',
+      es: 'Un token que solo existe en un pool diminuto de un DEX, o un sitio que te pide tu frase semilla para «conectarte» a un exchange: ningún exchange real te la pide.',
+    },
+    url: `${CG}cexs-dexs-which-one-is-right`,
+    ask: {
+      en: 'What is the difference between a DEX and a CEX?',
+      es: '¿Qué diferencia hay entre un DEX y un CEX?',
+    },
+    kw: [
+      'dex vs cex',
+      'cex vs dex',
+      'cex',
+      'centralized exchange',
+      'exchange centralizado',
+      'order book',
+      'libro de ordenes',
+      'kyc',
+    ],
+  },
+  {
+    id: 'wrapped_token',
+    tone: 'ok',
+    term: { en: 'Wrapped token (wSOL)', es: 'Token envuelto (wSOL)' },
+    summary: {
+      en: 'A wrapped token stands for another coin 1:1. Wrapped SOL (wSOL) is SOL placed inside a token account so Solana apps can treat it like any other token.',
+      es: 'Un token envuelto representa otra moneda 1 a 1. El SOL envuelto (wSOL) es SOL puesto dentro de una cuenta de token para que las apps de Solana lo traten como cualquier otro token.',
+    },
+    how: {
+      en: 'SOL is the native coin, not an SPL token. To trade it in pools, apps move SOL into a token account of the native mint (So111…112); unwrapping gives the SOL back. Wallets and Jupiter usually do both steps for you inside the same transaction.',
+      es: 'SOL es la moneda nativa, no un token SPL. Para operarlo en pools, las apps pasan SOL a una cuenta de token del mint nativo (So111…112); al desenvolverlo recuperas el SOL. Las billeteras y Jupiter suelen hacer los dos pasos por ti dentro de la misma transacción.',
+    },
+    why: {
+      en: 'That is why the biggest wSOL holders are liquidity pools, exchanges and DeFi programs, not single people: pools hold the wSOL that every SOL trade uses. Most SOL is kept as plain native SOL and never shows up in that list.',
+      es: 'Por eso los mayores dueños de wSOL son pools de liquidez, exchanges y programas DeFi, no personas: los pools guardan el wSOL que usa cada operación con SOL. La mayoría del SOL se guarda como SOL nativo y nunca aparece en esa lista.',
+    },
+    redFlag: {
+      en: 'A token that calls itself «wrapped SOL» but has a mint other than So111…112. Check the mint, not the name.',
+      es: 'Un token que se llama «wrapped SOL» pero tiene un mint distinto de So111…112. Revisa el mint, no el nombre.',
+    },
+    url: 'https://solana.com/docs/tokens/basics/sync-native',
+    kw: ['wrapped token', 'token envuelto', 'wsol', 'wrapped sol', 'sol envuelto', 'wrap', 'envolver'],
+  },
+  {
+    id: 'staking',
+    tone: 'ok',
+    term: { en: 'Staking', es: 'Staking' },
+    summary: {
+      en: 'Staking means delegating your SOL to a validator, a computer that helps run and secure Solana. In return you earn rewards in new SOL: it is the payment for securing the network, not free money.',
+      es: 'Hacer staking es delegar tu SOL a un validador, una computadora que ayuda a operar y proteger Solana. A cambio ganas recompensas en SOL nuevo: es el pago por proteger la red, no dinero gratis.',
+    },
+    how: {
+      en: 'Native staking: your SOL stays yours but is locked in a stake account; unstaking finishes at the end of an epoch (about 2–3 days). Liquid staking: protocols like Jito or Marinade give you a token (JitoSOL, mSOL) that stands for your staked SOL and can be traded or used in DeFi.',
+      es: 'Staking nativo: tu SOL sigue siendo tuyo pero queda bloqueado en una cuenta de stake; retirarlo termina al final de una época (unos 2–3 días). Staking líquido: protocolos como Jito o Marinade te dan un token (JitoSOL, mSOL) que representa tu SOL en staking y se puede operar o usar en DeFi.',
+    },
+    why: {
+      en: 'Holding SOL or a liquid staking token means owning part of the coin that pays for and secures the network. A memecoin secures nothing: any «staking» it offers is a separate program, and its price comes only from people buying and selling.',
+      es: 'Tener SOL o un token de staking líquido es tener parte de la moneda que paga y protege la red. Un memecoin no protege nada: cualquier «staking» que ofrezca es un programa aparte, y su precio viene solo de la gente que compra y vende.',
+    },
+    redFlag: {
+      en: 'Fixed high returns promised for «staking» a token, or a site that needs your seed phrase to stake. Real SOL staking is signed in your own wallet and its rewards change over time.',
+      es: 'Ganancias altas y fijas prometidas por hacer «staking» de un token, o un sitio que necesita tu frase semilla para hacer staking. El staking real de SOL se firma en tu propia billetera y sus recompensas cambian con el tiempo.',
+    },
+    url: `${CG}solana-liquid-staking-top-liquid-staking-sol-platforms`,
+    kw: [
+      'staking',
+      'stake',
+      'validator',
+      'validador',
+      'liquid staking',
+      'staking liquido',
+      'jitosol',
+      'msol',
+      'epoch',
+      'epoca',
+    ],
+  },
+  {
+    id: 'concentrated_liquidity',
+    tone: 'ok',
+    term: { en: 'Concentrated liquidity (CLMM)', es: 'Liquidez concentrada (CLMM)' },
+    summary: {
+      en: 'A kind of pool where each provider puts their money in a price range they choose, instead of spreading it over every possible price.',
+      es: 'Un tipo de pool donde cada proveedor pone su dinero en un rango de precios que elige, en lugar de repartirlo en todos los precios posibles.',
+    },
+    how: {
+      en: 'Many Solana pools work this way, for example Orca Whirlpools, Raydium CLMM and Meteora DLMM. Money near the current price makes trades there cheaper; when the price leaves a range, that money stops helping trades.',
+      es: 'Muchos pools de Solana funcionan así, por ejemplo Orca Whirlpools, Raydium CLMM y Meteora DLMM. El dinero cerca del precio actual abarata las operaciones ahí; cuando el precio sale de un rango, ese dinero deja de ayudar.',
+    },
+    why: {
+      en: 'The same money can give lower slippage than a simple pool, but only near today’s price. That is why Gecko Learn’s $500 slippage estimate, made for a simple pool, can differ from a real quote.',
+      es: 'El mismo dinero puede dar menos slippage que un pool simple, pero solo cerca del precio de hoy. Por eso la estimación de slippage de $500 de Gecko Learn, hecha para un pool simple, puede diferir de una cotización real.',
+    },
+    redFlag: {
+      en: 'After a big price drop a pool can still show lots of money that sits outside the range and no longer helps you sell. Check the real quote in «Prepare sale».',
+      es: 'Después de una caída fuerte un pool puede seguir mostrando mucho dinero que está fuera del rango y ya no te ayuda a vender. Revisa la cotización real en «Preparar venta».',
+    },
+    url: `${CG}what-is-concentrated-liquidity`,
+    kw: [
+      'concentrated liquidity',
+      'liquidez concentrada',
+      'clmm',
+      'dlmm',
+      'whirlpool',
+      'price range',
+      'rango de precios',
+    ],
+  },
 ]
+
+// «Related lessons» chips at the bottom of the lesson sheet (Gemini 2026-12-14: no informational gaps). Each lesson
+// points to 2-3 others; tests/glossary.test.mjs checks every id exists and no lesson points to itself.
+const RELACIONADAS = {
+  memecoin: ['rugpull', 'liquidity_pool', 'dao_governance'],
+  liquidity_pool: ['slippage', 'dex_vs_cex', 'wrapped_token'],
+  slippage: ['liquidity_pool', 'concentrated_liquidity', 'feature_prepare_sale'],
+  rugpull: ['creator_wallet', 'mint_freeze', 'liquidity_pool'],
+  mint_freeze: ['token_2022', 'rugpull', 'mint_address'],
+  gt_score: ['liquidity', 'market_age', 'sell_pressure'],
+  ath: ['memecoin', 'sell_pressure', 'market_age'],
+  creator_wallet: ['rugpull', 'top_holders', 'feature_follow_wallet'],
+  top_holders: ['creator_wallet', 'liquidity_pool', 'wrapped_token'],
+  market_age: ['rugpull', 'gt_score', 'ath'],
+  sell_pressure: ['hacked_wallet', 'slippage', 'top_holders'],
+  onchain_memo: ['feature_my_rules', 'sol_gas', 'devnet'],
+  devnet: ['onchain_memo', 'feature_prepare_sale', 'sol_gas'],
+  dex: ['dex_vs_cex', 'liquidity_pool', 'slippage'],
+  liquidity: ['liquidity_pool', 'slippage', 'concentrated_liquidity'],
+  token_2022: ['mint_freeze', 'mint_address', 'feature_research'],
+  feature_book_lessons: ['how_gecko_learn_works', 'gecko_chameleon', 'solana'],
+  feature_research: ['token_2022', 'feature_watch', 'how_gecko_learn_works'],
+  feature_watch: ['feature_follow_wallet', 'feature_my_rules', 'gecko_chameleon'],
+  feature_follow_wallet: ['top_holders', 'creator_wallet', 'feature_watch'],
+  feature_my_rules: ['gecko_chameleon', 'onchain_memo', 'feature_watch'],
+  feature_prepare_sale: ['slippage', 'dex_vs_cex', 'wallet_seed'],
+  solana: ['sol_gas', 'staking', 'wrapped_token'],
+  sol_gas: ['solana', 'wallet_seed', 'staking'],
+  wallet_seed: ['hacked_wallet', 'dex_vs_cex', 'sol_gas'],
+  mint_address: ['token_2022', 'mint_freeze', 'memecoin'],
+  dao_governance: ['mint_freeze', 'memecoin', 'rugpull'],
+  hacked_wallet: ['wallet_seed', 'sell_pressure', 'feature_follow_wallet'],
+  gecko_chameleon: ['how_gecko_learn_works', 'feature_my_rules', 'feature_book_lessons'],
+  how_gecko_learn_works: ['gecko_chameleon', 'feature_research', 'solana'],
+  dex_vs_cex: ['dex', 'liquidity_pool', 'wallet_seed'],
+  wrapped_token: ['solana', 'liquidity_pool', 'top_holders'],
+  staking: ['solana', 'sol_gas', 'memecoin'],
+  concentrated_liquidity: ['liquidity_pool', 'slippage', 'dex'],
+}
+for (const g of GLOSARIO) g.related = RELACIONADAS[g.id] ?? []
 
 /** The lesson with this id, or null. */
 export function leccion(id) {

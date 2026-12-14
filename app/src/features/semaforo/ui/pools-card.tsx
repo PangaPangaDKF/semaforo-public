@@ -25,6 +25,7 @@ export function PoolsCard({ pools }: { pools: ProyectoPools | null | undefined }
   const guias = [
     { label: t.pools.learnMorePools, url: leccion('liquidity_pool')?.url },
     { label: t.pools.learnMoreSlippage, url: leccion('slippage')?.url },
+    { label: t.pools.learnMoreConcentrated, url: leccion('concentrated_liquidity')?.url },
   ].filter((g): g is { label: string; url: string } => typeof g.url === 'string')
 
   function abrir(url: string) {
@@ -127,7 +128,9 @@ export function PoolsCard({ pools }: { pools: ProyectoPools | null | undefined }
                       typeof p.compras24h === 'number' && typeof p.ventas24h === 'number'
                         ? t.pools.buysSells.replace('{b}', String(p.compras24h)).replace('{s}', String(p.ventas24h))
                         : null,
-                      typeof p.edadDias === 'number' ? t.pools.age.replace('{n}', String(p.edadDias)) : null,
+                      typeof p.edadDias === 'number'
+                        ? (p.edadMinima ? t.pools.ageMin : t.pools.age).replace('{n}', String(p.edadDias))
+                        : null,
                     ]
                       .filter(Boolean)
                       .join(' · ')}
@@ -141,7 +144,9 @@ export function PoolsCard({ pools }: { pools: ProyectoPools | null | undefined }
 
       {pools.sospechosos > 0 ? (
         <Text className="font-texto text-[12px] text-tinta-suave" maxFontSizeMultiplier={MAX_FONT}>
-          {t.pools.suspiciousCount.replace('{n}', String(pools.sospechosos))}
+          {pools.sospechosos === 1
+            ? t.pools.suspiciousCountOne
+            : t.pools.suspiciousCount.replace('{n}', String(pools.sospechosos))}
         </Text>
       ) : null}
 
@@ -162,11 +167,19 @@ export function PoolsCard({ pools }: { pools: ProyectoPools | null | undefined }
             {t.pools.learnPool}
           </Text>
           <Text className="font-texto text-[13.5px] leading-5 text-tinta" maxFontSizeMultiplier={MAX_FONT}>
+            {t.pools.learnWhyDeeper}
+          </Text>
+          <Text className="font-texto text-[13.5px] leading-5 text-tinta" maxFontSizeMultiplier={MAX_FONT}>
             {t.pools.learnSlippage}
           </Text>
-          <Text className="font-texto text-[12px] leading-[17px] text-tinta-suave" maxFontSizeMultiplier={MAX_FONT}>
-            {t.pools.learnEstimate}
-          </Text>
+          <LearnTerm className="self-start" id="concentrated_liquidity">
+            <Text
+              className="shrink font-texto text-[12px] leading-[17px] text-tinta-suave"
+              maxFontSizeMultiplier={MAX_FONT}
+            >
+              {t.pools.learnEstimate}
+            </Text>
+          </LearnTerm>
           {guias.map((g) => (
             <Pressable
               accessibilityRole="link"

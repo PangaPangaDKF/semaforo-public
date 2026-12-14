@@ -9,51 +9,69 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated'
-import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg'
+
+import { GECKO_FACE, GECKO_POSE, GECKO_STATE, type GeckoArt } from '@/features/tour/gecko-art'
 
 export type GeckoMood = 'happy' | 'wink' | 'alert' | 'think'
-/** Verdict tone: the gecko is a chameleon and takes the colour of the verdict (Gemini palette, 2026-12-13). */
+/** Verdict tone: the gecko is a chameleon and takes the colour of the verdict (brand guide: 4 states). */
 export type GeckoTone = 'ok' | 'ojo' | 'salir' | 'gris'
+/** The 5 teacher poses of the brand guide: one per feature. */
+export type GeckoPoseName = keyof typeof GECKO_POSE
 
-interface Paleta {
-  body: string
-  dark: string
-  belly: string
+/** Without a tone or a pose, the mood picks the picture: a thumbs-up, the professor, or the careful yellow gecko. */
+const POR_MOOD: Record<GeckoMood, GeckoArt> = {
+  alert: GECKO_STATE.ojo,
+  happy: GECKO_STATE.ok,
+  think: GECKO_POSE.professor,
+  wink: GECKO_STATE.ok,
 }
 
-const CLASICO: Paleta = { belly: '#D9F7A6', body: '#5BC236', dark: '#3C8A1F' }
-const TONOS: Record<GeckoTone, Paleta> = {
-  gris: { belly: '#CBD5E1', body: '#94A3B8', dark: '#334155' },
-  ojo: { belly: '#FEF08A', body: '#FACC15', dark: '#713F12' },
-  ok: { belly: '#86EFAC', body: '#22C55E', dark: '#14532D' },
-  salir: { belly: '#FCA5A5', body: '#EF4444', dark: '#7F1D1D' },
+/** Which picture to draw: a pose wins, then the round face, then the verdict tone, then the mood. */
+export function geckoArt({
+  face,
+  mood = 'happy',
+  pose,
+  tone,
+}: {
+  face?: boolean
+  mood?: GeckoMood
+  pose?: GeckoPoseName
+  tone?: GeckoTone
+}): GeckoArt {
+  if (pose) return GECKO_POSE[pose]
+  if (face) return tone ? GECKO_FACE[tone] : GECKO_FACE.logo
+  if (tone) return GECKO_STATE[tone]
+  return POR_MOOD[mood]
 }
-const EYE = '#FFD43B'
-const INK = '#10231A'
-const CHEEK = '#FF8FA8'
 
 /**
- * Gecko, Gecko Learn's guide: a small hand-drawn SVG (no image file, no new package). Gold gecko eyes with slit
- * pupils, sticky toe pads and a curled tail; the mood changes eyes and mouth per tour step. It bobs gently.
+ * Gecko, Gecko Learn's guide, drawn with the official brand art (owner's brand guide, 2026-12-14). `size` is the
+ * height; the width follows the picture. The tour guide bobs; a new colour springs, red gives a short shake.
+ * Decorative: screen readers skip it (the text next to it says everything).
  */
 export function GeckoMascot({
+  face,
   mood = 'happy',
+  pose,
   size = 64,
   still = false,
   tone,
 }: {
+  /** The round face (small places such as the assistant button). */
+  face?: boolean
   mood?: GeckoMood
+  pose?: GeckoPoseName
   size?: number
   /** Tips next to content stay still; only the tour guide bobs. */
   still?: boolean
-  /** Verdict colour; without it the gecko keeps its classic green. */
+  /** Verdict colour: green OK, yellow Watch, red Exit, grey No data. */
   tone?: GeckoTone
 }) {
   const bob = useSharedValue(0)
   const scale = useSharedValue(1)
   const shake = useSharedValue(0)
   const reduceMotion = useReducedMotion()
-  const { belly: BELLY, body: BODY, dark: BODY_DARK } = tone ? TONOS[tone] : CLASICO
+  const art = geckoArt({ face, mood, pose, tone })
 
   useEffect(() => {
     if (still || reduceMotion) return
@@ -87,103 +105,12 @@ export function GeckoMascot({
   }))
 
   return (
-    <Animated.View style={[{ height: size, width: size }, style]}>
-      <Svg height={size} viewBox="0 0 100 100" width={size}>
-        {/* tail */}
-        <Path
-          d="M68 82 C88 86 97 70 88 62 C82 57 74 62 79 68"
-          fill="none"
-          stroke={BODY_DARK}
-          strokeLinecap="round"
-          strokeWidth={7}
-        />
-        {/* back feet with toe pads */}
-        <Foot body={BODY} dark={BODY_DARK} x={31} y={90} />
-        <Foot body={BODY} dark={BODY_DARK} x={69} y={90} />
-        {/* body and belly */}
-        <Ellipse cx={50} cy={76} fill={BODY} rx={21} ry={15} />
-        <Ellipse cx={50} cy={79} fill={BELLY} rx={11} ry={9} />
-        {/* front arms */}
-        <Ellipse cx={31} cy={71} fill={BODY} rx={5} ry={8} transform="rotate(30 31 71)" />
-        <Ellipse cx={69} cy={71} fill={BODY} rx={5} ry={8} transform="rotate(-30 69 71)" />
-        {/* head */}
-        <Ellipse cx={50} cy={45} fill={BODY} rx={33} ry={25} />
-        <Circle cx={40} cy={25} fill={BODY_DARK} opacity={0.55} r={2.4} />
-        <Circle cx={58} cy={23} fill={BODY_DARK} opacity={0.55} r={2} />
-        <Circle cx={66} cy={31} fill={BODY_DARK} opacity={0.55} r={1.7} />
-        <Circle cx={33} cy={33} fill={BODY_DARK} opacity={0.55} r={1.5} />
-        {/* eyes */}
-        <Eye body={BODY} cx={32} cy={38} dark={BODY_DARK} mood={mood} side="left" />
-        <Eye body={BODY} cx={68} cy={38} dark={BODY_DARK} mood={mood} side="right" />
-        {/* cheeks and nostrils */}
-        <Ellipse cx={25} cy={53} fill={CHEEK} opacity={0.7} rx={4.5} ry={2.8} />
-        <Ellipse cx={75} cy={53} fill={CHEEK} opacity={0.7} rx={4.5} ry={2.8} />
-        <Circle cx={46} cy={48} fill={INK} opacity={0.6} r={1} />
-        <Circle cx={54} cy={48} fill={INK} opacity={0.6} r={1} />
-        <Mouth mood={mood} />
-      </Svg>
-    </Animated.View>
+    <Animated.Image
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+      resizeMode="contain"
+      source={art.src}
+      style={[{ height: size, width: Math.round(size * art.ratio) }, style]}
+    />
   )
-}
-
-function Foot({ body: BODY, dark: BODY_DARK, x, y }: { body: string; dark: string; x: number; y: number }) {
-  return (
-    <G>
-      <Ellipse cx={x} cy={y - 3} fill={BODY} rx={6} ry={5} />
-      <Circle cx={x - 5} cy={y + 1} fill={BODY_DARK} r={2.6} />
-      <Circle cx={x} cy={y + 2.5} fill={BODY_DARK} r={2.6} />
-      <Circle cx={x + 5} cy={y + 1} fill={BODY_DARK} r={2.6} />
-    </G>
-  )
-}
-
-function Eye({
-  body: BODY,
-  cx,
-  cy,
-  dark: BODY_DARK,
-  mood,
-  side,
-}: {
-  body: string
-  cx: number
-  cy: number
-  dark: string
-  mood: GeckoMood
-  side: 'left' | 'right'
-}) {
-  if (mood === 'wink' && side === 'right') {
-    return (
-      <G>
-        <Circle cx={cx} cy={cy} fill={BODY} r={12} />
-        <Path
-          d={`M${cx - 7} ${cy + 1} Q${cx} ${cy - 6} ${cx + 7} ${cy + 1}`}
-          fill="none"
-          stroke={INK}
-          strokeLinecap="round"
-          strokeWidth={2.6}
-        />
-      </G>
-    )
-  }
-  const pupilRx = mood === 'alert' ? 3.6 : 2.4
-  const pupilRy = mood === 'alert' ? 5.5 : 7.5
-  const lookX = mood === 'think' ? 2.5 : 0
-  const lookY = mood === 'think' ? -2 : 0
-  return (
-    <G>
-      <Circle cx={cx} cy={cy} fill={BODY} r={12.5} />
-      <Circle cx={cx} cy={cy} fill={EYE} r={9.5} stroke={BODY_DARK} strokeWidth={1.2} />
-      <Ellipse cx={cx + lookX} cy={cy + lookY} fill={INK} rx={pupilRx} ry={pupilRy} />
-      <Circle cx={cx + 3 + lookX / 2} cy={cy - 4} fill="#FFFFFF" r={2.2} />
-    </G>
-  )
-}
-
-function Mouth({ mood }: { mood: GeckoMood }) {
-  if (mood === 'alert') return <Ellipse cx={50} cy={58} fill={INK} rx={3.2} ry={3.8} />
-  if (mood === 'think') {
-    return <Path d="M42 58 Q50 60 58 55" fill="none" stroke={INK} strokeLinecap="round" strokeWidth={2.4} />
-  }
-  return <Path d="M37 54 Q50 65 63 54" fill="none" stroke={INK} strokeLinecap="round" strokeWidth={2.6} />
 }

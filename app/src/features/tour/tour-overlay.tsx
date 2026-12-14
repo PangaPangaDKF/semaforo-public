@@ -2,13 +2,12 @@ import { useStore } from '@nanostores/react'
 import { usePathname, useRouter, type Href } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native'
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Path, Rect } from 'react-native-svg'
 import { useCSSVariable } from 'uniwind'
 
-import { GeckoMascot } from '@/features/tour/gecko-mascot'
-import { posicionBurbuja } from '@/features/tour/tour-layout'
+import { GeckoMascot, type GeckoPoseName } from '@/features/tour/gecko-mascot'
+import { hayMasTexto, posicionBurbuja } from '@/features/tour/tour-layout'
 import {
   $targetsVersion,
   $tour,
@@ -20,6 +19,17 @@ import {
   type TourRect,
 } from '@/features/tour/tour-store'
 import { useI18n } from '@/i18n'
+
+/** The brand pose for each tour step (brand guide 2026-12-14): the guide changes pose with the feature it shows. */
+const POSE_DEL_PASO: Record<string, GeckoPoseName | undefined> = {
+  alert: 'watcher',
+  follow: 'watcher',
+  measure: 'professor',
+  profile: 'professor',
+  rules: 'signer',
+  search: 'researcher',
+  sell: 'signer',
+}
 
 const PAD = 6
 const RADIUS = 14
@@ -68,6 +78,10 @@ export function TourOverlay() {
   // Natural height of THIS step's bubble (only grows): when the bubble is squeezed to fit, its smaller measured height
   // must not be taken as natural, or it would grow back over the lit piece and loop.
   const [cardSize, setCardSize] = useState<{ h: number; step: number }>({ h: CARD_GUESS, step: -1 })
+  // Sizes of the bubble's text box, per step (a new step starts unscrolled).
+  const [scrollBox, setScrollBox] = useState({ content: 0, step: -1, view: 0, y: 0 })
+  const updateScroll = (part: Partial<{ content: number; view: number; y: number }>) =>
+    setScrollBox((b) => ({ ...(b.step === tour.index ? b : { content: 0, view: 0, y: 0 }), ...part, step: tour.index }))
 
   const step = TOUR_STEPS[tour.index]
   const cardHeight = cardSize.step === tour.index ? cardSize.h : CARD_GUESS
@@ -133,6 +147,24 @@ export function TourOverlay() {
         }
       })
     }, 140)
+    // A screen that is still settling (fonts, a late row, the header) can move or grow the piece after the first
+    // measure: step 6 lit only part of the «Check now» card (owner photo 2026-12-14). Measure once more and keep it.
+    const settle = setTimeout(() => {
+      if (pathname !== stepPath) return
+      void measureTourTarget(step.target).then((r) => {
+        if (!alive || !r) return
+        setMeasure((m) => {
+          const old = m?.key === measureKey ? m.rect : null
+          const moved =
+            !old ||
+            Math.abs(old.y - r.y) > 2 ||
+            Math.abs(old.height - r.height) > 2 ||
+            Math.abs(old.width - r.width) > 2
+          return moved ? { key: measureKey, rect: r } : m
+        })
+        measuredKeyRef.current = measureKey
+      })
+    }, 650)
     // Never block the user: if the target does not appear in time, the card shows centred.
     const giveUp = setTimeout(() => {
       if (alive) setMeasure((m) => (m?.key === measureKey ? m : { key: measureKey, rect: null }))
@@ -140,6 +172,7 @@ export function TourOverlay() {
     return () => {
       alive = false
       clearTimeout(timer)
+      clearTimeout(settle)
       clearTimeout(giveUp)
       clearTimeout(retry)
     }
@@ -204,7 +237,9 @@ export function TourOverlay() {
     safeBottom,
     safeTop,
   })
-  const { below, squeeze } = pos
+  const { squeeze } = pos
+  // A piece taller than the screen allows: only its top part is lit, the bubble sits right under it.
+  const lit = rect && pos.litHeight !== undefined ? { ...rect, height: pos.litHeight } : rect
   const cardPos = pos.top !== undefined ? { top: pos.top } : { bottom: pos.bottom }
 
   return (
@@ -224,25 +259,27 @@ export function TourOverlay() {
         style={{ flex: 1 }}
       >
         <Svg height={H} pointerEvents="none" style={{ left: 0, position: 'absolute', top: 0 }} width={W}>
-          <Path d={holePath(W, H, rect)} fill="rgba(5, 12, 9, 0.76)" fillRule="evenodd" />
-          {measured && rect ? (
+          <Path d={holePath(W, H, lit)} fill="rgba(5, 12, 9, 0.76)" fillRule="evenodd" />
+          {measured && lit ? (
             <Rect
               fill="none"
-              height={rect.height + PAD * 2}
+              height={lit.height + PAD * 2}
               rx={RADIUS}
               stroke={accent ?? '#4bcc00'}
               strokeOpacity={0.9}
               strokeWidth={2}
-              width={Math.min(W - Math.max(0, rect.x - PAD), rect.width + PAD * 2)}
-              x={Math.max(0, rect.x - PAD)}
-              y={Math.max(0, rect.y - PAD)}
+              width={Math.min(W - Math.max(0, lit.x - PAD), lit.width + PAD * 2)}
+              x={Math.max(0, lit.x - PAD)}
+              y={Math.max(0, lit.y - PAD)}
             />
           ) : null}
         </Svg>
 
         {measured ? (
-          <Animated.View
-            entering={below ? FadeInDown.duration(220) : FadeIn.duration(220)}
+          // No `entering` animation (L-209): on the emulator, step 8's bubble stayed at opacity 0 for minutes, so its
+          // «Got it» and «Skip tour» buttons were invisible and the user was trapped under the dark layer. The Modal
+          // already fades in; the bubble must be visible the moment it is laid out.
+          <View
             key={tour.index}
             onLayout={(e) => {
               const h = Math.ceil(e.nativeEvent.layout.height)
@@ -265,7 +302,12 @@ export function TourOverlay() {
             >
               {/* Gecko beside the step and title only; text and buttons use the full width (small phones, big fonts). */}
               <View className="flex-row items-start gap-3">
-                <GeckoMascot mood={step.mood} size={54} />
+                <GeckoMascot
+                  mood={step.mood}
+                  pose={POSE_DEL_PASO[step.id]}
+                  size={squeeze ? 40 : 54}
+                  tone={POSE_DEL_PASO[step.id] ? undefined : 'ok'}
+                />
                 <View className="min-w-0 flex-1 gap-1">
                   <View className="flex-row items-center justify-between gap-2">
                     <Text className="font-texto-fuerte text-[10.5px] text-tinta-suave" numberOfLines={1}>
@@ -286,11 +328,22 @@ export function TourOverlay() {
                       ))}
                     </View>
                   </View>
-                  <Text className="font-texto-semi text-[10.5px] text-dato">{t.tour.guideName}</Text>
+                  {squeeze ? null : <Text className="font-texto-semi text-[10.5px] text-dato">{t.tour.guideName}</Text>}
                   <Text className="font-titulo text-[17px] leading-6 text-tinta">{copy.title}</Text>
                 </View>
               </View>
-              <ScrollView bounces={false} style={{ flexGrow: 0, flexShrink: 1 }}>
+              <ScrollView
+                bounces={false}
+                onContentSizeChange={(_w, h) => updateScroll({ content: h })}
+                onLayout={(e) => updateScroll({ view: e.nativeEvent.layout.height })}
+                onScroll={(e) => {
+                  const y = e.nativeEvent.contentOffset.y
+                  if (Math.abs(scrollBox.y - y) > 4) updateScroll({ y })
+                }}
+                persistentScrollbar
+                scrollEventThrottle={64}
+                style={{ flexGrow: 0, flexShrink: 1 }}
+              >
                 {/* The full text sits invisible underneath so the bubble keeps its size while typing. */}
                 <View>
                   <Text className="font-texto text-[13.5px] leading-5 opacity-0">{full}</Text>
@@ -299,6 +352,12 @@ export function TourOverlay() {
                   </Text>
                 </View>
               </ScrollView>
+              {/* The text did not fit (small phone, big font): say so, the cut was read as a bug (owner photos 5-6). */}
+              {scrollBox.step === tour.index && hayMasTexto(scrollBox) ? (
+                <Text className="font-texto-semi text-[11.5px] text-dato" numberOfLines={1}>
+                  {t.tour.scrollMore}
+                </Text>
+              ) : null}
               <View className="mt-0.5 flex-row items-center justify-between gap-2">
                 <Pressable
                   accessibilityRole="button"
@@ -330,7 +389,7 @@ export function TourOverlay() {
                 </View>
               </View>
             </Pressable>
-          </Animated.View>
+          </View>
         ) : null}
       </View>
     </Modal>

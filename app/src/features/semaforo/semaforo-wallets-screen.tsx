@@ -58,7 +58,7 @@ export function SemaforoWalletsScreen() {
       </View>
 
       <View className="gap-3 rounded-2xl border border-linea bg-tarjeta p-4">
-        <Text className="font-titulo text-base text-tinta">{t.walletScreen.headerTitle}</Text>
+        <Text className="font-titulo text-base text-tinta">{t.carteras.lookupTitle}</Text>
         <Input
           autoCapitalize="none"
           autoCorrect={false}

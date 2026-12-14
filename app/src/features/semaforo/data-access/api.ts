@@ -197,6 +197,8 @@ export interface ProyectoPool {
   compras24h: number | null
   ventas24h: number | null
   edadDias: number | null
+  /** The source's earliest date (2026-05-01): the pool is at least `edadDias` old. */
+  edadMinima?: boolean
   partePct: number | null
   sospecha: 'mayor-que-valor' | 'pocos-operadores' | null
   sospechaTexto: string | null

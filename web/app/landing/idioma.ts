@@ -35,6 +35,7 @@ const EN = {
     tema: 'Theme',
     claro: 'Light',
     oscuro: 'Dark',
+    lema: 'The Solana Token Professor',
   },
   nav: {
     jueces: 'Judges',
@@ -52,6 +53,96 @@ const EN = {
       linea: 'Six health bars, the creator, the top wallets, phone alerts and a sale you sign.',
       apk: 'Download the Android APK',
       jueces: 'Judges: try it in 3 minutes',
+    },
+    insignias: {
+      etiqueta: 'Available in',
+      idiomas: 'English & Español',
+      idiomasNota: 'The app and this site speak English and Spanish.',
+      temas: 'Light & dark',
+      temasNota: 'Light and dark themes, in the app and on this site.',
+    },
+    camaleon: {
+      titulo: 'Meet the chameleon',
+      intro:
+        'The Gecko changes colour with your rules. Each colour always comes with a word, so colour is never the only signal.',
+      estados: {
+        verde: {
+          significa: 'No yellow or red signal under your rules',
+          frase: 'It does not mean risk-free: none of your rules raised a flag. Some areas can still be grey.',
+          alt: 'Green Gecko chameleon giving a thumbs up, with a backpack',
+        },
+        amarillo: {
+          significa: 'Something needs a closer look',
+          frase: 'An area crossed a line in your rules. Open it to read the real number behind the colour.',
+          alt: 'Yellow Gecko chameleon looking through a magnifier',
+        },
+        rojo: {
+          significa: 'A strong signal under your rules',
+          frase: 'A strong rule fired: for example, the creator sold or someone can still freeze your coins. You decide.',
+          alt: 'Red Gecko chameleon raising its hand to say stop',
+        },
+        gris: {
+          significa: 'Not enough data to judge',
+          frase: 'When a number is missing, the Gecko says so. Grey is never painted green.',
+          alt: 'Grey Gecko chameleon shrugging, with a magnifier and a question mark',
+        },
+      },
+      nota: 'Colours are computed by Gecko Learn from Coingecko data and your rules. Not financial advice.',
+    },
+    ensena: {
+      titulo: 'The Gecko teaches you',
+      intro: 'Five poses, five jobs. Each one opens a feature and teaches you what is behind it.',
+      aprendes: 'You learn',
+      poses: {
+        profesor: {
+          pose: 'Professor',
+          funcion: 'Gecko lessons',
+          texto: 'The book icon next to a number opens a short lesson in plain words.',
+          aprende: 'What each number means and why it matters, from liquidity pools to wrapped SOL.',
+          alt: 'The Gecko as a professor, with a graduation cap, glasses and an open book',
+        },
+        investigador: {
+          pose: 'Researcher',
+          funcion: '«Research this token»',
+          texto: 'Reads its Coingecko page, the Solana chain itself, news, guides and its X account.',
+          aprende: 'How to check a project yourself: who can mint or freeze it, and what has been reported about it.',
+          alt: 'The Gecko as a researcher, with a magnifier and charts',
+        },
+        asistente: {
+          pose: 'Assistant',
+          funcion: '«Ask the Gecko»',
+          texto: 'Ask about any feature in your own words. The answers live inside the app, not in an AI, and need no internet.',
+          aprende: 'Where each feature is and how to use it. It explains; it never gives financial advice.',
+          alt: 'The Gecko as an assistant with a headset and a speech bubble that says «Ask me anything!»',
+        },
+        firmante: {
+          pose: 'On-chain signer',
+          funcion: 'Your rules on Solana, a sale you sign',
+          texto:
+            'Save your rules on Solana with a Memo that carries their fingerprint. Prepare a sale with a Jupiter quote that you sign yourself.',
+          aprende: 'What a signature is: your wallet signs, Gecko Learn never holds your keys and never sells alone.',
+          alt: 'The Gecko as an on-chain signer, signing a scroll with the Solana mark using a pen',
+        },
+        vigia: {
+          pose: 'Watcher',
+          funcion: 'Watchlist and alerts',
+          texto:
+            'Watch tokens and follow wallets. The app re-checks them in the background and alerts your phone when one turns yellow or red.',
+          aprende: 'Which change matters to you: an alert fires only when one of your own rules does.',
+          alt: 'The Gecko as a watcher, looking through binoculars',
+        },
+      },
+    },
+    capturas: {
+      titulo: 'The real app',
+      intro: 'Screens from the Android app, in both languages and both themes.',
+      vistas: {
+        'en-claro': 'English · light',
+        'en-oscuro': 'English · dark',
+        'es-claro': 'Spanish · light',
+        'es-oscuro': 'Spanish · dark',
+      },
+      alt: 'Gecko Learn app screen',
     },
     fono: {
       proyecto: 'Project',
@@ -94,7 +185,7 @@ const EN = {
       top: 'The 5 biggest',
       seguir: 'Follow',
       push: 'The creator sold. Your rule says “Exit”.',
-      vender: 'Sell now (you sign)',
+      vender: 'Prepare the sale (you sign)',
       nota: 'Your agent never sells alone.',
     },
     franja: {
@@ -144,7 +235,7 @@ const EN = {
           'Only to save your rules on Solana: a Memo transaction you sign, with a network fee of ≈0.000005 SOL.',
       },
       {
-        titulo: 'Sell with Jupiter (mainnet)',
+        titulo: 'Prepare a sale with Jupiter (mainnet)',
         texto:
           'The quote and the unsigned swap come from Jupiter and your wallet signs. Start with a tiny amount: it is real money.',
       },
@@ -172,6 +263,7 @@ const EN = {
     honestidad:
       'This is a hackathon demo on mainnet: the money and the fees are real. Sell only tiny amounts, never more than you can lose. The agent never sells alone. Not financial advice.',
     pasoApkEnCamino: 'The APK is coming: the download button shows up on the home page as soon as it is published.',
+    mascotaAlt: 'The Gecko as a professor, ready to guide you step by step',
   },
   privacidad: {
     titulo: 'Privacy',
@@ -208,6 +300,7 @@ const EN = {
     enCaminoNota: 'Not published yet',
     verGuia: 'Read the judges guide',
     disponible: 'Redirecting to the APK download…',
+    mascotaAlt: 'The Gecko as a watcher, looking out for the APK through binoculars',
   },
 };
 
@@ -234,6 +327,7 @@ const ES: Textos = {
     tema: 'Tema',
     claro: 'Claro',
     oscuro: 'Oscuro',
+    lema: 'El profesor de tokens de Solana',
   },
   nav: {
     jueces: 'Jueces',
@@ -251,6 +345,96 @@ const ES: Textos = {
       linea: 'Seis barras, el creador, las mayores carteras, avisos y una venta que firmas tú.',
       apk: 'Descargar el APK de Android',
       jueces: 'Jueces: pruébalo en 3 minutos',
+    },
+    insignias: {
+      etiqueta: 'Disponible en',
+      idiomas: 'English y Español',
+      idiomasNota: 'La app y este sitio hablan inglés y español.',
+      temas: 'Claro y oscuro',
+      temasNota: 'Tema claro y oscuro, en la app y en este sitio.',
+    },
+    camaleon: {
+      titulo: 'Conoce al camaleón',
+      intro:
+        'El Gecko cambia de color con tus reglas. Cada color viene siempre con una palabra, así el color nunca es la única señal.',
+      estados: {
+        verde: {
+          significa: 'Sin señal amarilla ni roja con tus reglas',
+          frase: 'No significa «sin riesgo»: ninguna de tus reglas levantó una bandera. Algunas áreas pueden seguir en gris.',
+          alt: 'Camaleón Gecko verde con el pulgar arriba y una mochila',
+        },
+        amarillo: {
+          significa: 'Algo merece una mirada más de cerca',
+          frase: 'Un área cruzó una línea de tus reglas. Ábrela para leer el número real detrás del color.',
+          alt: 'Camaleón Gecko amarillo mirando con una lupa',
+        },
+        rojo: {
+          significa: 'Una señal fuerte según tus reglas',
+          frase: 'Saltó una regla fuerte: por ejemplo, el creador vendió o alguien todavía puede congelar tus monedas. Tú decides.',
+          alt: 'Camaleón Gecko rojo levantando la mano para decir alto',
+        },
+        gris: {
+          significa: 'Faltan datos para juzgar',
+          frase: 'Cuando falta un número, el Gecko lo dice. El gris nunca se pinta de verde.',
+          alt: 'Camaleón Gecko gris encogiéndose de hombros, con una lupa y un signo de pregunta',
+        },
+      },
+      nota: 'Los colores los calcula Gecko Learn con datos de Coingecko y tus reglas. No es consejo financiero.',
+    },
+    ensena: {
+      titulo: 'El Gecko te enseña',
+      intro: 'Cinco poses, cinco trabajos. Cada una abre una función y te enseña lo que hay detrás.',
+      aprendes: 'Aprendes',
+      poses: {
+        profesor: {
+          pose: 'Profesor',
+          funcion: 'Lecciones del Gecko',
+          texto: 'El icono del libro junto a un número abre una lección corta, en palabras simples.',
+          aprende: 'Qué significa cada número y por qué importa, desde los pools de liquidez hasta el SOL envuelto.',
+          alt: 'El Gecko de profesor, con birrete, lentes y un libro abierto',
+        },
+        investigador: {
+          pose: 'Investigador',
+          funcion: '«Investigar este token»',
+          texto: 'Lee su página de Coingecko, la propia cadena de Solana, noticias, guías y su cuenta de X.',
+          aprende: 'Cómo revisar un proyecto por tu cuenta: quién puede crear o congelar monedas, y qué se ha reportado de él.',
+          alt: 'El Gecko investigador, con una lupa y gráficas',
+        },
+        asistente: {
+          pose: 'Asistente',
+          funcion: '«Pregúntale al Gecko»',
+          texto: 'Pregunta por cualquier función con tus palabras. Las respuestas viven dentro de la app, no en una IA, y no necesitan internet.',
+          aprende: 'Dónde está cada función y cómo usarla. Explica; nunca da consejo financiero.',
+          alt: 'El Gecko asistente con auriculares y un globo que dice «Ask me anything!» (pregúntame lo que quieras)',
+        },
+        firmante: {
+          pose: 'Firmante en la cadena',
+          funcion: 'Tus reglas en Solana, una venta que firmas tú',
+          texto:
+            'Guarda tus reglas en Solana con un Memo que lleva su huella. Prepara una venta con una cotización de Jupiter que firmas tú.',
+          aprende: 'Qué es una firma: firma tu billetera; Gecko Learn nunca guarda tus llaves y nunca vende solo.',
+          alt: 'El Gecko firmante en la cadena, firmando con una pluma un pergamino con la marca de Solana',
+        },
+        vigia: {
+          pose: 'Vigía',
+          funcion: 'Vigilancias y avisos',
+          texto:
+            'Vigila tokens y sigue carteras. La app los revisa en segundo plano y avisa a tu teléfono cuando uno pasa a amarillo o rojo.',
+          aprende: 'Qué cambio te importa: el aviso solo salta cuando salta una de tus propias reglas.',
+          alt: 'El Gecko vigía, mirando con binoculares',
+        },
+      },
+    },
+    capturas: {
+      titulo: 'La app real',
+      intro: 'Pantallas de la app de Android, en los dos idiomas y los dos temas.',
+      vistas: {
+        'en-claro': 'Inglés · claro',
+        'en-oscuro': 'Inglés · oscuro',
+        'es-claro': 'Español · claro',
+        'es-oscuro': 'Español · oscuro',
+      },
+      alt: 'Pantalla de la app Gecko Learn',
     },
     fono: {
       proyecto: 'Proyecto',
@@ -293,7 +477,7 @@ const ES: Textos = {
       top: 'Los 5 más grandes',
       seguir: 'Seguir',
       push: 'El creador vendió. Tu regla dice «Salir».',
-      vender: 'Vender ahora (firmas tú)',
+      vender: 'Preparar la venta (firmas tú)',
       nota: 'Tu agente nunca vende solo.',
     },
     franja: {
@@ -344,7 +528,7 @@ const ES: Textos = {
           'Solo para guardar tus reglas en Solana: una transacción Memo que firmas tú, con comisión de red ≈0,000005 SOL.',
       },
       {
-        titulo: 'Vende con Jupiter (mainnet)',
+        titulo: 'Prepara una venta con Jupiter (mainnet)',
         texto:
           'La cotización y el cambio sin firmar vienen de Jupiter y tu billetera los firma. Empieza con un monto mínimo: es dinero real.',
       },
@@ -372,6 +556,7 @@ const ES: Textos = {
     honestidad:
       'Es una demo de hackatón en mainnet: el dinero y las comisiones son reales. Vende solo montos mínimos, nunca más de lo que puedes perder. El agente nunca vende solo. No es consejo financiero.',
     pasoApkEnCamino: 'El APK está en camino: el botón de descarga aparece en la página principal apenas lo publiquemos.',
+    mascotaAlt: 'El Gecko de profesor, listo para guiarte paso a paso',
   },
   privacidad: {
     titulo: 'Privacidad',
@@ -408,6 +593,7 @@ const ES: Textos = {
     enCaminoNota: 'Aún no está publicado',
     verGuia: 'Ver la guía para jueces',
     disponible: 'Te llevamos a la descarga del APK…',
+    mascotaAlt: 'El Gecko vigía, atento al APK con sus binoculares',
   },
 };
 

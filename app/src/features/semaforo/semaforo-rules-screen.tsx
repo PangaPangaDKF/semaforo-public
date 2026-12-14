@@ -1,8 +1,8 @@
-import { AppIcon } from '@/features/semaforo/ui/app-icon'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { Input } from 'heroui-native/input'
 import { cn } from 'heroui-native/utils'
-import { Check } from 'phosphor-react-native'
+import { useStore } from '@nanostores/react'
+import { CaretDown, CaretUp, Check } from 'phosphor-react-native'
 import { useEffect, useState } from 'react'
 import { Modal, Pressable, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native'
 
@@ -27,7 +27,9 @@ import {
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { useAuroraVariante } from '@/features/shell/data-access/use-aurora-variante'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
+import { $tour, TOUR_STEPS } from '@/features/tour/tour-store'
 import { TourTarget } from '@/features/tour/tour-target'
+import { GeckoPose } from '@/features/tour/gecko-pose'
 import { useI18n } from '@/i18n'
 import { LearnHow, LearnTerm } from '@/features/glossary/learn-term'
 
@@ -59,8 +61,13 @@ const LECCION_DE_REGLA: Partial<Record<string, string>> = {
 export function SemaforoRulesScreen() {
   useAuroraVariante(5)
   const { t } = useI18n()
-  const { tintColor } = useTheme()
+  const { mutedColor, tintColor } = useTheme()
   const wallet = useMobileWallet()
+  // The 8 numbers sit in a closed «Advanced» section (Gemini 2026-12-14: beginners see the profiles first). The
+  // gecko tour step «rules» points at the first number, so the section opens by itself while that step is shown.
+  const [avanzadoAbierto, setAvanzadoAbierto] = useState(false)
+  const tour = useStore($tour)
+  const tourEnReglas = tour.active && TOUR_STEPS[tour.index]?.id === 'rules'
   const { client, cluster } = useAppCluster()
   const { rules, updateRulesState } = useSemaforoRules()
   const { watch } = useSemaforoWatch()
@@ -212,76 +219,108 @@ export function SemaforoRulesScreen() {
             )
           })}
         </View>
+        <Text className="font-texto text-[12.5px] leading-[18px] text-tinta-media" maxFontSizeMultiplier={1.3}>
+          {t.rules.profileExplain[rules.selectedProfile]}
+        </Text>
       </View>
 
       <RulesImpactPanel />
 
       <View className="gap-4 rounded-2xl border border-linea bg-tarjeta p-4">
-        <View className="flex-row items-center justify-between border-b border-linea pb-3">
-          <Text className="font-cuerpo text-sm text-tinta-media">{t.rules.fixedCreatorSell}</Text>
-          <Text className="font-cuerpo-semi text-sm text-tinta">{t.rules.fixedYes}</Text>
-        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: avanzadoAbierto || tourEnReglas }}
+          className="min-h-11 flex-row items-center justify-between gap-2"
+          onPress={() => setAvanzadoAbierto((v) => !v)}
+        >
+          <View className="min-w-0 flex-1 gap-0.5">
+            <Text className="font-titulo-semi text-base text-tinta" maxFontSizeMultiplier={1.3}>
+              {t.rules.advancedTitle}
+            </Text>
+            <Text className="font-texto text-[11.5px] leading-4 text-tinta-suave" maxFontSizeMultiplier={1.3}>
+              {t.rules.advancedHint}
+            </Text>
+          </View>
+          {avanzadoAbierto || tourEnReglas ? (
+            <CaretUp color={mutedColor} size={18} weight="bold" />
+          ) : (
+            <CaretDown color={mutedColor} size={18} weight="bold" />
+          )}
+        </Pressable>
+        {avanzadoAbierto || tourEnReglas ? (
+          <>
+            <View className="flex-row items-center justify-between border-b border-linea pb-3">
+              <Text className="font-cuerpo text-sm text-tinta-media">{t.rules.fixedCreatorSell}</Text>
+              <Text className="font-cuerpo-semi text-sm text-tinta">{t.rules.fixedYes}</Text>
+            </View>
 
-        {ORDERED_RULE_FIELDS.map((fieldKey) => {
-          const errCode = fieldErrors[fieldKey] as keyof typeof t.rules.validation | undefined
-          const limits = PROFILE_FIELD_LIMITS[fieldKey]
-          const numericValue = Number(drafts[fieldKey])
-          const sliderValue = Number.isFinite(numericValue)
-            ? Math.max(limits.min, Math.min(limits.max, numericValue))
-            : limits.min
-          const isRedRule = fieldKey === 'top10Rojo' || fieldKey === 'liquidezRoja' || fieldKey === 'devMaxPct'
-          // Every rule says WHY it matters (Gemini review 2026-12-13: beginners did not know what 7 of 8 numbers meant).
-          const explain = t.rules.explain[fieldKey]
-          return (
-            <TourTarget
-              className="gap-1"
-              id={fieldKey === 'devMaxPct' ? 'rules-first' : `rules-${fieldKey}`}
-              key={fieldKey}
-            >
-              <View className="flex-row items-center gap-2">
-                {LECCION_DE_REGLA[fieldKey] ? (
-                  <LearnTerm className="min-w-0 flex-1" id={LECCION_DE_REGLA[fieldKey]}>
-                    <Text className="shrink font-texto text-[12.5px] text-tinta-media">{t.rules.fields[fieldKey]}</Text>
-                  </LearnTerm>
-                ) : (
-                  <Text className="flex-1 font-texto text-[12.5px] text-tinta-media">{t.rules.fields[fieldKey]}</Text>
-                )}
-                {/* Wider box: big fonts clipped «959200» on the left. */}
-                <View className="w-32">
-                  <Input
-                    keyboardType="numeric"
-                    onChangeText={(val) => handleChangeNumber(fieldKey, val)}
-                    value={drafts[fieldKey]}
-                  />
-                </View>
-              </View>
-              <RuleSlider
-                max={limits.max}
-                min={limits.min}
-                onChange={(next) => handleChangeNumber(fieldKey, String(next))}
-                value={sliderValue}
-              />
-              {explain ? (
-                <View className="flex-row items-start gap-1">
-                  <Text
-                    className={cn(
-                      'font-texto-fuerte text-[11px]',
-                      isRedRule ? 'text-veredicto-salir' : 'text-veredicto-ojo',
+            {ORDERED_RULE_FIELDS.map((fieldKey) => {
+              const errCode = fieldErrors[fieldKey] as keyof typeof t.rules.validation | undefined
+              const limits = PROFILE_FIELD_LIMITS[fieldKey]
+              const numericValue = Number(drafts[fieldKey])
+              const sliderValue = Number.isFinite(numericValue)
+                ? Math.max(limits.min, Math.min(limits.max, numericValue))
+                : limits.min
+              // devMaxPct: holding more is yellow on the server (a sale is red, but that is not this number).
+              const isRedRule = fieldKey === 'top10Rojo' || fieldKey === 'liquidezRoja'
+              // Every rule says WHY it matters (Gemini review 2026-12-13: beginners did not know what 7 of 8 numbers meant).
+              const explain = t.rules.explain[fieldKey]
+              return (
+                <TourTarget
+                  className="gap-1"
+                  id={fieldKey === 'devMaxPct' ? 'rules-first' : `rules-${fieldKey}`}
+                  key={fieldKey}
+                >
+                  <View className="flex-row items-center gap-2">
+                    {LECCION_DE_REGLA[fieldKey] ? (
+                      <LearnTerm className="min-w-0 flex-1" id={LECCION_DE_REGLA[fieldKey]}>
+                        <Text className="shrink font-texto text-[12.5px] text-tinta-media">
+                          {t.rules.fields[fieldKey]}
+                        </Text>
+                      </LearnTerm>
+                    ) : (
+                      <Text className="flex-1 font-texto text-[12.5px] text-tinta-media">
+                        {t.rules.fields[fieldKey]}
+                      </Text>
                     )}
-                  >
-                    {isRedRule ? '✕' : '!'}
-                  </Text>
-                  <Text className="flex-1 font-texto text-[11px] leading-4 text-tinta-suave">{explain}</Text>
-                </View>
-              ) : null}
-              {errCode ? (
-                <Text className="font-texto text-xs text-veredicto-salir">
-                  {t.rules.validation[errCode] ?? t.rules.validation.invalid_number}
-                </Text>
-              ) : null}
-            </TourTarget>
-          )
-        })}
+                    {/* Wider box: big fonts clipped «959200» on the left. */}
+                    <View className="w-32">
+                      <Input
+                        keyboardType="numeric"
+                        onChangeText={(val) => handleChangeNumber(fieldKey, val)}
+                        value={drafts[fieldKey]}
+                      />
+                    </View>
+                  </View>
+                  <RuleSlider
+                    max={limits.max}
+                    min={limits.min}
+                    onChange={(next) => handleChangeNumber(fieldKey, String(next))}
+                    value={sliderValue}
+                  />
+                  {explain ? (
+                    <View className="flex-row items-start gap-1">
+                      <Text
+                        className={cn(
+                          'font-texto-fuerte text-[11px]',
+                          isRedRule ? 'text-veredicto-salir' : 'text-veredicto-ojo',
+                        )}
+                      >
+                        {isRedRule ? '✕' : '!'}
+                      </Text>
+                      <Text className="flex-1 font-texto text-[11px] leading-4 text-tinta-suave">{explain}</Text>
+                    </View>
+                  ) : null}
+                  {errCode ? (
+                    <Text className="font-texto text-xs text-veredicto-salir">
+                      {t.rules.validation[errCode] ?? t.rules.validation.invalid_number}
+                    </Text>
+                  ) : null}
+                </TourTarget>
+              )
+            })}
+          </>
+        ) : null}
       </View>
 
       <View className="gap-3 rounded-2xl border border-linea bg-tarjeta p-4">
@@ -344,7 +383,7 @@ export function SemaforoRulesScreen() {
 
       <View className="gap-3 rounded-2xl border border-firma bg-tarjeta p-4">
         <View className="flex-row items-center gap-2">
-          <AppIcon color={tintColor} name="shield-checkmark-outline" size={20} />
+          <GeckoPose pose="signer" size={40} />
           <LearnTerm className="min-w-0 flex-1" id="onchain_memo">
             <Text className="shrink font-cuerpo-fuerte text-base text-tinta">{t.rules.saveOnchainBtn}</Text>
           </LearnTerm>
@@ -359,9 +398,12 @@ export function SemaforoRulesScreen() {
         <Text className="font-cuerpo text-xs text-tinta-suave">{t.rules.networkFeeHint}</Text>
 
         {memoPreview ? (
-          <Text className="font-mono text-xs text-tinta-suave" numberOfLines={2}>
-            {memoPreview}
-          </Text>
+          <View className="gap-1">
+            <Text className="font-cuerpo text-xs text-tinta-suave">{t.rules.memoWritten}</Text>
+            <Text className="font-mono text-xs text-tinta-suave" numberOfLines={2}>
+              {memoPreview}
+            </Text>
+          </View>
         ) : null}
 
         {chainFeedback ? <Text className="font-cuerpo text-xs text-veredicto-salir">{chainFeedback}</Text> : null}

@@ -80,7 +80,7 @@ describe('pools: credibility, slippage and search ranking', () => {
     const d = poolsDetalle([{ nombre: 'CAT / SOL', dexId: 'pumpswap', liquidezUsd: 8000, operadores24h: 40, capUsd: 50000 }], { lang: 'es' });
     assert.equal(d.slippage.nivel, 'rojo');
     assert.match(d.slippage.nota, /Pool delgado \(\$8K\).*11\.1%/);
-    assert.match(d.reparto, /UN solo pool/);
+    assert.match(d.reparto, /en un solo pool/);
     assert.equal(poolsDetalle([], {}).slippage.nivel, 'gris');
     assert.equal(poolsDetalle(null), null);
   });
@@ -99,4 +99,34 @@ it('stress matrix: HTML-escaped token names are decoded («Trump Media &amp; Tec
   assert.equal(decodificarHtml('Bob&#39;s &lt;cat&gt; &quot;X&quot;'), 'Bob\'s <cat> "X"');
   assert.equal(decodificarHtml('plain'), 'plain');
   assert.equal(decodificarHtml(null), null);
+});
+
+it('stress fix: a young pool with a big pot and too few traders is not counted (USOV/SOL, 2026-12-14)', () => {
+  const ahora = Date.parse('2026-12-14T12:00:00Z');
+  // Live shape: $120,289,224, created 2026-12-13, 117 unique traders, capUsd of wSOL $818M (so «mayor-que-valor» misses it).
+  const usov = { liquidezUsd: 120_289_224, creado: '2026-12-13T09:43:29Z', operadores24h: 117, capUsd: 818_831_377 };
+  assert.equal(motivoSospecha(usov, ahora), 'joven-sin-operadores');
+  // Real pools stay: Orca SOL/USDC (old, busy), a new but busy pool, and a small new pool.
+  assert.equal(motivoSospecha({ liquidezUsd: 14_207_350, creado: '2026-05-01T00:00:06Z', operadores24h: 6_703, capUsd: 807_014_110 }, ahora), null);
+  assert.equal(motivoSospecha({ liquidezUsd: 5_000_000, creado: '2026-12-12T00:00:00Z', operadores24h: 2_000 }, ahora), null);
+  assert.equal(motivoSospecha({ liquidezUsd: 600_000, creado: '2026-12-13T00:00:00Z', operadores24h: 12 }, ahora), null);
+  // Old pool with the same numbers: age is part of the rule (a 2-year stable pool may have few, big traders).
+  assert.equal(motivoSospecha({ ...usov, creado: '2024-12-01T00:00:00Z' }, ahora), null);
+  // Unknown traders or unknown age never make it suspicious on their own.
+  assert.equal(motivoSospecha({ ...usov, operadores24h: null }, ahora), null);
+  assert.equal(motivoSospecha({ ...usov, creado: null }, ahora), null);
+});
+
+describe('v30 review: GeckoTerminal floor date', () => {
+  it('a pool dated in the first minute of 2026-05-01 is «at least» that old', () => {
+  const ahora = AHORA;
+  const d = poolsDetalle([
+    { dexId: 'orca', liquidezUsd: 14_000_000, creado: '2026-05-01T00:00:06Z', operadores24h: 5000 },
+    { dexId: 'raydium', liquidezUsd: 2_000_000, creado: '2026-11-01T08:30:00Z', operadores24h: 900 },
+  ], { ahora, lang: 'en' });
+  const [viejo, nuevo] = d.lista;
+  assert.equal(viejo.edadMinima, true);
+  assert.equal(viejo.edadDias, 227);
+  assert.equal(nuevo.edadMinima, false);
+  });
 });

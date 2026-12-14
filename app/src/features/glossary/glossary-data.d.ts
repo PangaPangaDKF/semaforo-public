@@ -13,6 +13,8 @@ export interface GlossaryEntry {
   kw: string[]
   /** The question shown in Ask the Gecko when «What is …?» reads badly (feature lessons). */
   ask?: Record<GlossaryLang, string>
+  /** 2-3 lesson ids shown as «Related lessons» chips at the bottom of the lesson sheet. */
+  related: string[]
 }
 
 export const GLOSARIO: GlossaryEntry[]

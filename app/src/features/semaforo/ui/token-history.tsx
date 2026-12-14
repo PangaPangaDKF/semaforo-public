@@ -6,12 +6,14 @@ import { Alert, Pressable, Text, View } from 'react-native'
 import type { ProyectoAlertaRug, ProyectoHistoriaDetalle, ProyectoRed } from '@/features/semaforo/data-access/api'
 import { VerdictBadge } from '@/features/semaforo/ui/verdict-badge'
 import { formatUsd } from '@/features/semaforo/util/formatters'
+import { apilarFila } from '@/features/semaforo/util/presentacion'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { GeckoTip } from '@/features/tour/gecko-tip'
 import { useI18n } from '@/i18n'
 import { LearnTerm } from '@/features/glossary/learn-term'
 
 const NIVEL_COLOR = { amarillo: 'yellow', gris: 'grey', rojo: 'red' } as const
+const MAX_FONT = 1.3
 
 /**
  * Rug-pull / abandoned warning, shown at the top of the token page BEFORE anything else (owner 2026-12-12).
@@ -45,12 +47,19 @@ export function RugWarningBanner({ alerta }: { alerta: ProyectoAlertaRug | null 
           <Text className="min-w-0 flex-1 font-texto text-[12.5px] leading-[18px] text-tinta">{s.texto}</Text>
         </View>
       ))}
-      {alerta.nivel === 'rojo' ? <GeckoTip mood="alert" text={t.history.geckoTip} title={t.history.rugGecko} /> : null}
+      {alerta.nivel === 'rojo' ? (
+        <GeckoTip mood="alert" text={t.history.geckoTip} title={t.history.rugGecko} tone="salir" />
+      ) : null}
     </View>
   )
 }
 
-const RED_LABEL: Record<ProyectoRed['tipo'], string> = { discord: 'Discord', telegram: 'Telegram', web: 'Web', x: 'X' }
+const RED_LABEL: Record<ProyectoRed['tipo'], string> = {
+  discord: 'Discord',
+  telegram: 'Telegram',
+  web: 'Web',
+  x: 'X (Twitter)',
+}
 
 const MESES = {
   en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
@@ -77,11 +86,43 @@ export function etiquetaRed(red: ProyectoRed, repetido: boolean): string {
 }
 
 function Fila({ label, leccionId, value, warn }: { label: string; leccionId?: string; value: string; warn?: boolean }) {
+  const apilada = apilarFila(label, value)
   const etiqueta = (
-    <Text className="min-w-0 shrink font-texto text-sm text-tinta-media" numberOfLines={2}>
+    <Text
+      className="min-w-0 shrink font-texto text-sm text-tinta-media"
+      maxFontSizeMultiplier={MAX_FONT}
+      numberOfLines={apilada ? undefined : 2}
+    >
       {label}
     </Text>
   )
+  const valor = (
+    <Text
+      className={cn(
+        'font-texto-semi text-sm tabular-nums',
+        apilada ? '' : 'shrink-0',
+        warn ? 'text-veredicto-salir' : 'text-tinta',
+      )}
+      maxFontSizeMultiplier={MAX_FONT}
+      numberOfLines={apilada ? 2 : 1}
+    >
+      {value}
+    </Text>
+  )
+  if (apilada)
+    // Wide value: label on top, value below, so no word is ever cut in half.
+    return (
+      <View className="gap-0.5 border-b border-linea py-1.5 last:border-b-0">
+        {leccionId ? (
+          <LearnTerm className="self-start" id={leccionId}>
+            {etiqueta}
+          </LearnTerm>
+        ) : (
+          etiqueta
+        )}
+        {valor}
+      </View>
+    )
   return (
     <View className="flex-row items-center justify-between gap-3 border-b border-linea py-1.5 last:border-b-0">
       {leccionId ? (
@@ -91,12 +132,7 @@ function Fila({ label, leccionId, value, warn }: { label: string; leccionId?: st
       ) : (
         <View className="min-w-0 flex-1">{etiqueta}</View>
       )}
-      <Text
-        className={cn('shrink-0 font-texto-semi text-sm tabular-nums', warn ? 'text-veredicto-salir' : 'text-tinta')}
-        numberOfLines={1}
-      >
-        {value}
-      </Text>
+      {valor}
     </View>
   )
 }

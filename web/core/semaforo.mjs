@@ -6,14 +6,16 @@
 // Every human string lives in MENSAJES and is chosen by `lang` ('en' default, 'es'). The Spanish text is frozen: it is
 // what the seeded tests assert.
 
-import { motivoSospecha } from './pools.mjs';
+import { esFechaPiso, motivoSospecha } from './pools.mjs';
 import { ajustarAreasNativo, ajustarReglasEmisor, textosNativo } from './nativo.mjs';
 import { descargaDeUnaCartera } from './descarga.mjs';
 
 const yes = (v) => v === true || v === 'yes';
 const DIA = 86_400_000;
 const peor = (a, b) => (['rojo', 'amarillo', 'gris', 'verde'].indexOf(a) <= ['rojo', 'amarillo', 'gris', 'verde'].indexOf(b) ? a : b);
-const miles = (n, lang) => Number(n).toLocaleString(lang === 'es' ? 'es-CO' : 'en-US');
+// One number format in both languages (emulator review 2026-12-14: Spanish screens mixed «671.985 USD» from here with
+// «$671,985» and «$10,000» from the app). The app writes 1,234 everywhere, so the server does too.
+const miles = (n, _lang) => Number(n).toLocaleString('en-US');
 
 // Health bars (contract v3): puntos 0-100 per area, band-consistent with its color.
 const BANDA = { verde: [70, 100], amarillo: [40, 69], rojo: [0, 39] };
@@ -71,7 +73,7 @@ export class ErrorPerfil extends Error {
 /** Every human string, per language. Parameterised ones are functions so the numbers are formatted per language. */
 export const MENSAJES = {
   en: {
-    titulos: { reglas: 'Token rules', creador: 'The developer', duenos: 'Who holds it', mercado: 'Market', actividad: 'Activity', vida: 'History and vitals' },
+    titulos: { reglas: 'Token rules', creador: 'The creator', duenos: 'Who holds it', mercado: 'Market', actividad: 'Activity', vida: 'History and vitals' },
     acciones: { rojo: 'EXIT / DO NOT ENTER', amarillo: 'WATCH', verde: 'OK', gris: 'WAIT' },
     sinFicha: 'No token data right now; try again.',
     si: 'yes',
@@ -82,24 +84,26 @@ export const MENSAJES = {
     reglasCrear: 'they can mint more coins',
     reglasBien: 'nobody can freeze or mint more',
     reglasDetalle: (congelar, crear) => `freeze: ${congelar} · mint: ${crear}`,
-    creadorLimite: (pct, max) => `the developer still holds ${pct}% (your limit: ${max}%)`,
-    creadorVendio: (n, usd) => `the developer SOLD ${n} time(s) (${usd} USD)`,
-    creadorNoVendio: 'the developer has not sold in his latest trades',
-    creadorSinTrades: 'I could not see the developer trades',
-    creadorTiene: (pct) => `the developer holds ${pct}%`,
+    creadorLimite: (pct, max) => `the creator still holds ${pct}% (your limit: ${max}%)`,
+    creadorVendio: (n, usd) => `the creator SOLD ${n} ${Number(n) === 1 ? 'time' : 'times'} (${usd} USD)`,
+    creadorNoVendio: 'the creator has not sold in their latest trades',
+    creadorSinTrades: "I could not see the creator's trades",
+    creadorTiene: (pct) => `the creator holds ${pct}%`,
     creadorDesconocido: 'Coingecko does not show who created it',
-    creadorDetalle: (pct, max, ventas) => `the developer holds ${pct}% · your limit ${max}% · ${ventas} sale(s)`,
+    creadorDetalle: (pct, max, ventas) => `the creator holds ${pct}% · your limit ${max}% · ${ventas} ${Number(ventas) === 1 ? 'sale' : 'sales'}`,
     duenosTop: (top10, n) => `10 wallets hold ${top10}%${n != null ? ` · ${n} owners` : ''}`,
     duenosSinDatos: 'no holder data',
     duenosDetalle: (top10, n) => `10 wallets hold ${top10}%${n != null ? ` · ${n} owners` : ''} · may include liquidity reserves or exchanges; Coingecko does not mark them`,
-    mercadoLiquidez: (liq) => `liquidity ${liq} USD`,
+    mercadoLiquidez: (liq) => `main pool liquidity ${liq} USD`,
     mercadoEdad: (dias, min) => `its market is ${dias < 1 ? 'less than 1 day' : `${dias} days`} old (your minimum: ${min})`,
     mercadoSinDatos: 'market data is missing',
     mercadoLaunchpad: (pct) => `still on a launchpad (${pct}% to graduate)`,
     mercadoReportes: (n) => `${n} suspicious-pool reports on GeckoTerminal`,
-    mercadoIgnorados: (n) => `Unverified pool liquidity ignored: ${n} pool(s) with impossible numbers`,
-    mercadoNoVerificada: (n) => `Pool liquidity could not be verified: its ${n} pool(s) show impossible numbers`,
-    mercadoDetalle: (liq, dias, lp) => `liquidity ${liq} USD${dias != null ? ` · market ${dias} days` : ''}${lp != null ? ` · launchpad ${lp}%` : ''}`,
+    mercadoReporteUno: '1 suspicious-pool report on GeckoTerminal: a single report is not a signal',
+    mercadoReportesPocos: (n, op) => `${n} suspicious-pool reports on GeckoTerminal: few next to ${op} traders today, not a signal`,
+    mercadoIgnorados: (n) => `Unverified pool liquidity ignored: ${n} ${Number(n) === 1 ? 'pool' : 'pools'} with impossible numbers`,
+    mercadoNoVerificada: (n) => `Pool liquidity could not be verified: ${Number(n) === 1 ? 'its only pool shows' : `its ${n} pools show`} impossible numbers`,
+    mercadoDetalle: (liq, dias, lp, rep) => `main pool ${liq} USD${dias != null ? ` · oldest pool ${dias} days` : ''}${lp != null ? ` · launchpad ${lp}%` : ''}${rep != null ? ` · ${rep} ${Number(rep) === 1 ? 'user report' : 'user reports'} on GeckoTerminal (suspicious pool)` : ''}`,
     actividadVentas: (pct) => `${pct}% of the latest volume were sells`,
     actividadDescarga: (cartera, usd, pctPool, pctVentas) => `One wallet (${cartera}) sold ${usd} USD in the last hour: ${pctPool != null ? `${pctPool}% of the best pool` : `${pctVentas}% of all sells`}`,
     actividadGt: (gt) => `GT Score (GeckoTerminal) ${gt}/100`,
@@ -115,7 +119,7 @@ export const MENSAJES = {
     duenosCambio: (d0, d1, cambio, desde) => `holders: ${d0} → ${d1} (${cambio >= 0 ? '+' : ''}${cambio}% since ${desde})`,
     volumenAno: (vol, c) => `daily volume ${vol} USD (${c >= 0 ? '+' : ''}${c}% in a year)`,
     nadieOpera: (dias) => `nobody has traded it for ${dias} days`,
-    ultimaOperacion: (dias) => `last trade ${dias} days ago`,
+    ultimaOperacion: (dias) => (Number(dias) === 0 ? 'last trade today' : `last trade ${dias} ${Number(dias) === 1 ? 'day' : 'days'} ago`),
     circula: (pct, falta) => `${pct}% of all its coins circulate${falta >= 1 ? ` (${falta.toFixed(0)}% still to come out)` : ''}`,
     historia: (athFecha, caida, atlFecha) => `Its highest price was on ${athFecha}; today it is ${Math.abs(caida).toFixed(1)}% ${caida < 0 ? 'below' : 'above'}.${atlFecha ? ` Its lowest price was on ${atlFecha}.` : ''}`,
     historiaSinDatos: 'Coingecko has no price history.',
@@ -123,7 +127,7 @@ export const MENSAJES = {
     vidaDuenos: (d0, d1) => `holders ${d0} → ${d1}`,
     vidaVolumen: (v) => `volume ${v} USD`,
     vidaCircula: (pct) => `${pct}% circulating`,
-    vidaPrecio: (caida) => `price ${caida}% from its high`,
+    vidaPrecio: (caida) => `price ${caida}% below its high`,
     carteraNota: 'It may include liquidity pools or exchanges: Coingecko does not mark them.',
     carteraNotaSinDatos: 'I could not read the biggest holders right now.',
     // v6: why an area has no data (contract v6). causa is decided by the caller: a failed call or an answer without the field.
@@ -168,32 +172,33 @@ export const MENSAJES = {
       textoSi: (senales) => `Looks like a memecoin (${senales}). Memecoins move on hype: read the dangers below.`,
       textoNo: 'No memecoin signal in the Coingecko data.',
       textoNull: 'No coin page or token info: I cannot tell if it is a memecoin.',
-      senal: { 'categoria-meme': 'meme category', 'pump-fun': 'made on pump.fun', launchpad: 'from a launchpad' },
+      senal: { 'categoria-meme': 'meme category', 'pump-fun': 'made on pump.fun', launchpad: 'launched on a launchpad' },
       noVe: 'We do not see snipers, bundlers or whether liquidity is locked; the GT Score does include them.',
       peligro: {
-        autoridadesRojo: 'Someone can freeze your coins or mint more.',
+        autoridadesRojo: 'Someone can freeze your coins.',
+        autoridadesMint: 'Someone can still mint more coins: more supply can push the price down.',
         autoridadesVerde: 'Nobody can freeze or mint more coins.',
         autoridadesGris: 'No data: I do not know if someone can freeze or mint.',
-        creadorVendio: (n) => `The creator sold ${n} time(s).`,
+        creadorVendio: (n) => `The creator sold ${n} ${Number(n) === 1 ? 'time' : 'times'}.`,
         creadorTiene: (pct, max) => `The creator still holds ${pct}% (your limit: ${max}%).`,
         creadorVerde: 'The creator has not sold and holds little.',
         creadorGris: 'No data: I do not know if the creator sold.',
         concentracion: (pct, max) => `The top 10 hold ${pct}% without LP (your yellow line: ${max}%).`,
         concentracionVerde: (pct) => `The top 10 hold ${pct}% without LP.`,
         concentracionGris: 'No data: I do not know how concentrated it is.',
-        liquidez: (usd, min) => `Liquidity ${usd} USD (your line: ${min} USD).`,
-        liquidezVerde: (usd) => `Liquidity ${usd} USD.`,
+        liquidez: (usd, min) => `Main pool liquidity ${usd} USD (your line: ${min} USD).`,
+        liquidezVerde: (usd) => `Main pool liquidity ${usd} USD.`,
         liquidezGris: 'No data: I do not know its liquidity.',
         edad: (dias) => `Its market is ${dias} ${Number(dias) === 1 ? 'day' : 'days'} old.`,
         edadVerde: (dias) => `Its market is ${dias} days old.`,
         edadGris: 'No data: I do not know its age.',
         launchpad: (pct) => `Still on a launchpad (${pct}% to graduate).`,
-        launchpadVerde: 'It is not on a launchpad.',
+        launchpadVerde: 'It is no longer on a launchpad (graduated, or never on one).',
         launchpadGris: 'No data: I do not know if it is on a launchpad.',
         reportes: (n) => `${n} suspicious-pool reports.`,
         reportesVerde: 'No suspicious-pool reports.',
         reportesGris: 'No data: I do not know its reports.',
-        gt: (gt) => `GT Score ${gt}/100 is low.`,
+        gt: (gt, min) => `GT Score ${gt}/100 is below your minimum (${min}).`,
         gtVerde: (gt) => `GT Score ${gt}/100.`,
         gtGris: 'No data: no GT Score.',
       },
@@ -204,8 +209,8 @@ export const MENSAJES = {
         noVe: 'We do not see the token code, or whether the authority is a human wallet: only what Coingecko publishes. Nor DAO governance votes or treasury proposals: a token with clean rules can still lose its treasury to a governance attack (lesson «DAO and governance attack»).',
       },
       creador: {
-        texto: 'It checks how much the developer holds and whether he sold in his latest trades.',
-        noVe: 'We do not see related wallets of the developer: he may have sold from another account.',
+        texto: 'It checks how much the creator holds and whether they sold in their latest trades.',
+        noVe: "We do not see the creator's related wallets: they may have sold from another account.",
       },
       duenos: {
         texto: 'It checks how much of the token sits in the 10 biggest wallets.',
@@ -236,25 +241,27 @@ export const MENSAJES = {
     reglasCongelar: 'alguien puede CONGELAR tus monedas',
     reglasCrear: 'pueden crear más monedas',
     reglasBien: 'nadie puede congelar ni crear más',
-    reglasDetalle: (congelar, crear) => `congelar: ${congelar} · crear: ${crear}`,
+    reglasDetalle: (congelar, crear) => `congelar: ${congelar} · crear más monedas: ${crear}`,
     creadorLimite: (pct, max) => `el creador aún tiene el ${pct}% (tu límite: ${max}%)`,
-    creadorVendio: (n, usd) => `el creador VENDIÓ ${n} vez/veces (${usd} USD)`,
+    creadorVendio: (n, usd) => `el creador VENDIÓ ${n} ${Number(n) === 1 ? 'vez' : 'veces'} (${usd} USD)`,
     creadorNoVendio: 'el creador no ha vendido en sus últimas operaciones',
     creadorSinTrades: 'no pude ver las operaciones del creador',
     creadorTiene: (pct) => `el creador tiene el ${pct}%`,
     creadorDesconocido: 'Coingecko no muestra quién lo creó',
-    creadorDetalle: (pct, max, ventas) => `el creador tiene ${pct}% · tu límite ${max}% · ${ventas} venta(s)`,
+    creadorDetalle: (pct, max, ventas) => `el creador tiene ${pct}% · tu límite ${max}% · ${ventas} ${Number(ventas) === 1 ? 'venta' : 'ventas'}`,
     duenosTop: (top10, n) => `10 billeteras tienen el ${top10}%${n != null ? ` · ${n} dueños` : ''}`,
     duenosSinDatos: 'sin datos de dueños',
     duenosDetalle: (top10, n) => `10 billeteras tienen el ${top10}%${n != null ? ` · ${n} dueños` : ''} · puede incluir reservas de liquidez o exchanges; Coingecko no las marca`,
-    mercadoLiquidez: (liq) => `liquidez ${liq} USD`,
+    mercadoLiquidez: (liq) => `liquidez del pool principal ${liq} USD`,
     mercadoEdad: (dias, min) => `su mercado tiene ${dias < 1 ? 'menos de 1 día' : `${dias} días`} (tu mínimo: ${min})`,
     mercadoSinDatos: 'faltan los datos de mercado',
     mercadoLaunchpad: (pct) => `todavía en launchpad (${pct}% para graduarse)`,
     mercadoReportes: (n) => `${n} reportes de pool sospechoso en GeckoTerminal`,
-    mercadoIgnorados: (n) => `Liquidez no verificable ignorada: ${n} pool(s) con números imposibles`,
-    mercadoNoVerificada: (n) => `No se pudo verificar la liquidez: sus ${n} pool(s) muestran números imposibles`,
-    mercadoDetalle: (liq, dias, lp) => `liquidez ${liq} USD${dias != null ? ` · mercado ${dias} días` : ''}${lp != null ? ` · launchpad ${lp}%` : ''}`,
+    mercadoReporteUno: '1 reporte de pool sospechoso en GeckoTerminal: un solo reporte no es una señal',
+    mercadoReportesPocos: (n, op) => `${n} reportes de pool sospechoso en GeckoTerminal: pocos al lado de ${op} operadores hoy, no es señal`,
+    mercadoIgnorados: (n) => `Liquidez no verificable ignorada: ${n} ${Number(n) === 1 ? 'pool' : 'pools'} con números imposibles`,
+    mercadoNoVerificada: (n) => `No se pudo verificar la liquidez: ${Number(n) === 1 ? 'su único pool muestra' : `sus ${n} pools muestran`} números imposibles`,
+    mercadoDetalle: (liq, dias, lp, rep) => `pool principal ${liq} USD${dias != null ? ` · pool más antiguo ${dias} días` : ''}${lp != null ? ` · launchpad ${lp}%` : ''}${rep != null ? ` · ${rep} ${Number(rep) === 1 ? 'reporte de usuarios' : 'reportes de usuarios'} en GeckoTerminal (pool sospechoso)` : ''}`,
     actividadVentas: (pct) => `${pct}% de lo último operado fueron ventas`,
     actividadDescarga: (cartera, usd, pctPool, pctVentas) => `Una billetera (${cartera}) vendió ${usd} USD en la última hora: ${pctPool != null ? `${pctPool}% del mejor pool` : `${pctVentas}% de todas las ventas`}`,
     actividadGt: (gt) => `GT Score (GeckoTerminal) ${gt}/100`,
@@ -270,7 +277,7 @@ export const MENSAJES = {
     duenosCambio: (d0, d1, cambio, desde) => `dueños: ${d0} → ${d1} (${cambio >= 0 ? '+' : ''}${cambio}% desde ${desde})`,
     volumenAno: (vol, c) => `volumen diario ${vol} USD (${c >= 0 ? '+' : ''}${c}% en un año)`,
     nadieOpera: (dias) => `nadie lo opera hace ${dias} días`,
-    ultimaOperacion: (dias) => `última operación hace ${dias} días`,
+    ultimaOperacion: (dias) => (Number(dias) === 0 ? 'última operación hoy' : `última operación hace ${dias} ${Number(dias) === 1 ? 'día' : 'días'}`),
     circula: (pct, falta) => `circula el ${pct}% de todas sus monedas${falta >= 1 ? ` (falta salir el ${falta.toFixed(0)}%)` : ''}`,
     historia: (athFecha, caida, atlFecha) => `Su precio más alto fue el ${athFecha}; hoy está ${Math.abs(caida).toFixed(1)}% ${caida < 0 ? 'por debajo' : 'por encima'}.${atlFecha ? ` Su precio más bajo fue el ${atlFecha}.` : ''}`,
     historiaSinDatos: 'Coingecko no tiene su historia de precio.',
@@ -278,7 +285,7 @@ export const MENSAJES = {
     vidaDuenos: (d0, d1) => `dueños ${d0} → ${d1}`,
     vidaVolumen: (v) => `volumen ${v} USD`,
     vidaCircula: (pct) => `circula ${pct}%`,
-    vidaPrecio: (caida) => `precio ${caida}% del máximo`,
+    vidaPrecio: (caida) => `precio ${caida}% bajo su máximo`,
     carteraNota: 'Puede incluir reservas de liquidez (pools) o exchanges: Coingecko no las marca.',
     carteraNotaSinDatos: 'No pude leer los mayores dueños ahora.',
     falta: {
@@ -319,35 +326,36 @@ export const MENSAJES = {
       fallo: 'No pude leer sus operaciones ahora: no sabemos si opera.',
     },
     memecoin: {
-      textoSi: (senales) => `Parece una memecoin (${senales}). Las memecoin suben y bajan por moda: mira los peligros de abajo.`,
+      textoSi: (senales) => `Parece una memecoin (${senales}). Las memecoins suben y bajan por moda: mira los peligros de abajo.`,
       textoNo: 'Ninguna señal de memecoin en los datos de Coingecko.',
       textoNull: 'No hay ficha ni información del token: no puedo decir si es una memecoin.',
-      senal: { 'categoria-meme': 'categoría meme', 'pump-fun': 'creada en pump.fun', launchpad: 'salió de una launchpad' },
+      senal: { 'categoria-meme': 'categoría meme', 'pump-fun': 'creada en pump.fun', launchpad: 'lanzada en una launchpad' },
       noVe: 'No vemos snipers, bundlers ni si la liquidez está bloqueada; el GT Score sí los incluye.',
       peligro: {
-        autoridadesRojo: 'Alguien puede congelar tus monedas o crear más.',
+        autoridadesRojo: 'Alguien puede congelar tus monedas.',
+        autoridadesMint: 'Alguien todavía puede crear más monedas: más oferta puede bajar el precio.',
         autoridadesVerde: 'Nadie puede congelar ni crear más monedas.',
         autoridadesGris: 'Sin dato: no sé si alguien puede congelar o crear.',
-        creadorVendio: (n) => `El creador vendió ${n} vez/veces.`,
+        creadorVendio: (n) => `El creador vendió ${n} ${Number(n) === 1 ? 'vez' : 'veces'}.`,
         creadorTiene: (pct, max) => `El creador aún tiene ${pct}% (tu límite: ${max}%).`,
         creadorVerde: 'El creador no ha vendido y tiene poco.',
         creadorGris: 'Sin dato: no sé si el creador vendió.',
         concentracion: (pct, max) => `Las 10 mayores tienen ${pct}% sin LP (tu línea amarilla: ${max}%).`,
         concentracionVerde: (pct) => `Las 10 mayores tienen ${pct}% sin LP.`,
         concentracionGris: 'Sin dato: no sé qué tan concentrado está.',
-        liquidez: (usd, min) => `Liquidez ${usd} USD (tu línea: ${min} USD).`,
-        liquidezVerde: (usd) => `Liquidez ${usd} USD.`,
+        liquidez: (usd, min) => `Liquidez del pool principal ${usd} USD (tu línea: ${min} USD).`,
+        liquidezVerde: (usd) => `Liquidez del pool principal ${usd} USD.`,
         liquidezGris: 'Sin dato: no sé su liquidez.',
         edad: (dias) => `Su mercado tiene ${dias} ${Number(dias) === 1 ? 'día' : 'días'}.`,
         edadVerde: (dias) => `Su mercado tiene ${dias} días.`,
         edadGris: 'Sin dato: no sé su edad.',
         launchpad: (pct) => `Todavía en launchpad (${pct}% para graduarse).`,
-        launchpadVerde: 'No está en una launchpad.',
+        launchpadVerde: 'Ya no está en una launchpad (se graduó o nunca estuvo en una).',
         launchpadGris: 'Sin dato: no sé si está en una launchpad.',
         reportes: (n) => `${n} reportes de pool sospechoso.`,
         reportesVerde: 'Sin reportes de pool sospechoso.',
         reportesGris: 'Sin dato: no sé sus reportes.',
-        gt: (gt) => `GT Score ${gt}/100 es bajo.`,
+        gt: (gt, min) => `GT Score ${gt}/100 está bajo tu mínimo (${min}).`,
         gtVerde: (gt) => `GT Score ${gt}/100.`,
         gtGris: 'Sin dato: no hay GT Score.',
       },
@@ -475,7 +483,9 @@ export function memecoinDe({ coin = null, info = null, pools = null, creador = n
     // 1. authorities: can someone freeze or mint?
     const freeze = info?.freeze_authority, mint = info?.mint_authority;
     if (!info || (freeze == null && mint == null)) peligros.push({ id: 'autoridades', color: 'gris', texto: p.autoridadesGris });
-    else if (yes(freeze) || yes(mint)) peligros.push({ id: 'autoridades', color: 'rojo', texto: p.autoridadesRojo });
+    // Same colours as the «Token rules» area (subq review 2026-12-14): freeze is red, mint alone is yellow.
+    else if (yes(freeze)) peligros.push({ id: 'autoridades', color: 'rojo', texto: p.autoridadesRojo });
+    else if (yes(mint)) peligros.push({ id: 'autoridades', color: 'amarillo', texto: p.autoridadesMint });
     else if (freeze == null || mint == null) peligros.push({ id: 'autoridades', color: 'gris', texto: p.autoridadesGris });
     else peligros.push({ id: 'autoridades', color: 'verde', texto: p.autoridadesVerde });
     // 2. the creator: did he sell, does he still hold a lot?
@@ -499,11 +509,14 @@ export function memecoinDe({ coin = null, info = null, pools = null, creador = n
     else if (liq < perfil.liquidezRoja) peligros.push({ id: 'liquidez', color: 'rojo', texto: p.liquidez(miles(Math.round(liq), lang), miles(perfil.liquidezRoja, lang)) });
     else if (liq < perfil.liquidezAmarilla) peligros.push({ id: 'liquidez', color: 'amarillo', texto: p.liquidez(miles(Math.round(liq), lang), miles(perfil.liquidezAmarilla, lang)) });
     else peligros.push({ id: 'liquidez', color: 'verde', texto: p.liquidezVerde(miles(Math.round(liq), lang)) });
-    // 5. age of the market
-    const dias = mejor?.creado && Number.isFinite(Date.parse(mejor.creado)) ? (ahora - Date.parse(mejor.creado)) / DIA : null;
+    // 5. age of the market: the same oldest serious pool as the «Market» area (v30 review: BONK read «oldest pool 1439
+    // days» there and «Its market is 227 days old» here, from the main pool). Falls back to the main pool.
+    const seriosM = (creiblesM ?? []).filter((x) => x.liquidezUsd >= perfil.liquidezRoja && x.creado).map((x) => Date.parse(x.creado)).filter(Number.isFinite);
+    const desdeM = seriosM.length ? Math.min(...seriosM) : mejor?.creado ? Date.parse(mejor.creado) : NaN;
+    const dias = Number.isFinite(desdeM) ? (ahora - desdeM) / DIA : null;
     if (dias == null) peligros.push({ id: 'edad', color: 'gris', texto: p.edadGris });
     else if (dias < 7) peligros.push({ id: 'edad', color: 'amarillo', texto: p.edad(Math.floor(dias)) });
-    else peligros.push({ id: 'edad', color: 'verde', texto: p.edadVerde(Math.floor(dias)) });
+    else peligros.push({ id: 'edad', color: 'verde', texto: p.edadVerde(`${Math.floor(dias)}${esFechaPiso(desdeM) ? '+' : ''}`) });
     // 6. launchpad: still not graduated
     const lp = info?.launchpad_details;
     if (!info) peligros.push({ id: 'launchpad', color: 'gris', texto: p.launchpadGris });
@@ -517,7 +530,7 @@ export function memecoinDe({ coin = null, info = null, pools = null, creador = n
     // 8. the second opinion
     const gt = numeroONulo(info?.gt_score);
     if (gt == null) peligros.push({ id: 'gtScore', color: 'gris', texto: p.gtGris });
-    else if (gt < 50) peligros.push({ id: 'gtScore', color: 'amarillo', texto: p.gt(gt.toFixed(0)) });
+    else if (gt < perfil.gtMin) peligros.push({ id: 'gtScore', color: 'amarillo', texto: p.gt(gt.toFixed(0), perfil.gtMin) });
     else peligros.push({ id: 'gtScore', color: 'verde', texto: p.gtVerde(gt.toFixed(0)) });
   }
   return { es, senales, texto, peligros, noVe: m.noVe };
@@ -526,6 +539,11 @@ export function memecoinDe({ coin = null, info = null, pools = null, creador = n
 const nombrePerfil = (perfil, lang) => (lang === 'es' ? (perfil.nombre ?? 'Personalizado') : (perfil.nombreEn ?? perfil.nombre ?? 'Custom'));
 
 /** «Tu agente»: a profile = your thresholds. Three ready ones; the owner of the phone can change any number. */
+/** Market: community reports on the main pool turn it yellow from 1 report per this many unique traders today. */
+export const REPORTES_POR_OPERADOR = 200;
+/** One lifetime report is one anonymous click, not a signal (JUP: 1 report turned a top-100 token yellow, v29 review). */
+export const REPORTES_MINIMOS = 2;
+
 export const PERFILES = {
   prudente: { nombre: 'Prudente', nombreEn: 'Cautious', top10Rojo: 50, top10Amarillo: 30, liquidezRoja: 50_000, liquidezAmarilla: 250_000, edadMinDias: 30, devMaxPct: 5, gtMin: 70, ventaMaxPct: 60 },
   normal: { nombre: 'Normal', nombreEn: 'Normal', top10Rojo: 80, top10Amarillo: 50, liquidezRoja: 10_000, liquidezAmarilla: 100_000, edadMinDias: 7, devMaxPct: 15, gtMin: 50, ventaMaxPct: 70 },
@@ -680,7 +698,7 @@ export function informeProyecto({ mint, info, pools = null, trades = null, trade
 
   // 4. Market: real liquidity and age of the oldest serious pool; graduation from a launchpad.
   let c4 = 'gris'; const r4 = [];
-  let liq = null, dias = null, mejor = null;
+  let liq = null, dias = null, diasPiso = false, mejor = null, reportesQueCuentan = null;
   if (Array.isArray(pools)) {
     // Only CREDIBLE pools count (web/core/pools.mjs, 2026-12-14): a pool claiming more than the token is worth, or a
     // big pot with almost no traders, is ignored. Only impossible pools = unverifiable: yellow, never green.
@@ -698,17 +716,26 @@ export function informeProyecto({ mint, info, pools = null, trades = null, trade
     }
     const serios = creibles.filter((p) => p.liquidezUsd >= perfil.liquidezRoja && p.creado).map((p) => Date.parse(p.creado)).filter(Number.isFinite);
     dias = serios.length ? (ahora - Math.min(...serios)) / DIA : null;
+    diasPiso = serios.length > 0 && esFechaPiso(Math.min(...serios));
     if (dias != null && dias < perfil.edadMinDias) { c4 = peor(c4, 'amarillo'); r4.push(t.mercadoEdad(dias < 1 ? 0 : Math.floor(dias), perfil.edadMinDias)); }
-    // Contract v5: the community's suspicious-pool reports on the main pool are a yellow reason.
+    // Contract v5: the community's suspicious-pool reports on the main pool are a yellow reason — unless the pool is so
+    // busy that they are noise. PROVEN live 2026-12-14 on 11 tokens: the count is lifetime and common on real pools
+    // (Orca SOL/USDC 13 reports with 6,609 traders today; JUP 1/160, WIF 10/89, POPCAT 11/126, HAWKTUAH 3/8). Yellow
+    // from 1 report per REPORTES_POR_OPERADOR traders today; unknown traders keep the old rule (any report = yellow).
     const reportes = Number(mejor?.reportes);
-    if (Number.isFinite(reportes) && reportes > 0) { c4 = peor(c4, 'amarillo'); r4.push(t.mercadoReportes(reportes)); }
+    const opMejor = Number(mejor?.operadores24h);
+    if (Number.isFinite(reportes) && reportes > 0) {
+      const ruido = reportes < REPORTES_MINIMOS || (Number.isFinite(opMejor) && opMejor > 0 && reportes * REPORTES_POR_OPERADOR < opMejor);
+      if (ruido) r4.push(reportes < REPORTES_MINIMOS ? t.mercadoReporteUno : t.mercadoReportesPocos(reportes, miles(opMejor, lang)));
+      else { c4 = peor(c4, 'amarillo'); r4.push(t.mercadoReportes(reportes)); reportesQueCuentan = reportes; }
+    }
   } else r4.push(t.mercadoSinDatos);
   const lp = info.launchpad_details;
   const lpPct = lp && lp.completed === false ? Number(lp.graduation_percentage ?? 0) : null;
   if (lpPct != null) { c4 = peor(c4, 'amarillo'); r4.push(t.mercadoLaunchpad(lpPct.toFixed(0))); }
   area('mercado', t.titulos.mercado, c4, r4, {
     puntos: liq == null ? puntosDeColor(c4) : puntosMercado(liq, perfil, c4),
-    detalle: liq == null && lpPct == null ? t.mercadoSinDatos : t.mercadoDetalle(liq == null ? t.sinDato : miles(Math.round(liq), lang), dias != null ? Math.floor(dias) : null, lpPct != null ? lpPct.toFixed(0) : null),
+    detalle: liq == null && lpPct == null ? t.mercadoSinDatos : t.mercadoDetalle(liq == null ? t.sinDato : miles(Math.round(liq), lang), dias != null ? `${Math.floor(dias)}${diasPiso ? '+' : ''}` : null, lpPct != null ? lpPct.toFixed(0) : null, reportesQueCuentan),
     faltantes: Array.isArray(pools) ? [] : ['pools'],
   });
 
@@ -725,14 +752,14 @@ export function informeProyecto({ mint, info, pools = null, trades = null, trade
     c5 = peor(c5, descarga.nivel);
     r5.unshift(t.actividadDescarga(`${descarga.cartera.slice(0, 4)}…${descarga.cartera.slice(-4)}`, miles(Math.round(descarga.usd), lang), descarga.pctPool != null ? descarga.pctPool.toFixed(0) : null, descarga.pctVentas.toFixed(0)));
   }
-  const gt = numeroONulo(info.gt_score);
-  if (gt != null) r5.push(t.actividadGt(gt.toFixed(0)));
+  // The GT Score is NOT an «Activity» reason: it has its own chip and caps the global colour (segundaOpinionDe). Shown
+  // here, a green Activity row said «GT Score 40/100» under a header that called that score too low (v29 review).
   const compradores = numeroONulo(mejor?.compradores24h);
   const vendedores = numeroONulo(mejor?.vendedores24h);
   if (compradores != null && vendedores != null) r5.push(t.actividadTraders(miles(compradores, lang), miles(vendedores, lang)));
   if (!r5.length) r5.push(t.actividadSinDatos);
   area('actividad', t.titulos.actividad, c5, r5, {
-    detalle: `${descarga ? `${r5[0]} · ` : ''}${pv == null && gt == null ? t.actividadSinDatos : t.actividadDetalle(pv != null ? pv.toFixed(0) : null, gt != null ? gt.toFixed(0) : null)}`,
+    detalle: `${descarga ? `${r5[0]} · ` : ''}${pv == null ? t.actividadSinDatos : t.actividadDetalle(pv.toFixed(0), null)}`,
     faltantes: pv == null ? ['trades'] : [],
   });
 

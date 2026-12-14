@@ -8,7 +8,7 @@ Both workers build against THIS file. Change it only through the director.
 ## Principles (decided)
 1. **The CoinGecko key lives only on the server** (`web/`, env `COINGECKO_PRO_KEY`). The APK only knows the server URL
    (`EXPO_PUBLIC_API_URL`). Never a key in `EXPO_PUBLIC_*`: that variable is bundled inside the APK.
-2. **Stateless server, no database.** Rules and watchlists live on the phone (AsyncStorage), optionally anchored on
+2. **Stateless server, no database.** Rules and watchlists live on the phone (react-native-mmkv), optionally anchored on
    Solana by a Memo transaction the user signs (on the app's cluster; mainnet by default). The server only caches CoinGecko data and computes (v7: it verifies no signatures; the wallet signs on the phone).
 3. **One semáforo implementation** (`web/core/semaforo.mjs`, tested). The phone sends ITS rules; the server answers
    the verdict of the user's agent. Same code for the screen and for the alerts.
@@ -187,7 +187,7 @@ reported as «nothing found»; `sobreEste` = the headline names the token (round
   `liquidezUsd, volumen24hUsd, compras24h, ventas24h, precioUsd, cambio24h, capUsd, dex, edadDias, pools`; `imagen`
   is the onchain `image_url` (https only) or the coin thumb. Max 15 rows.
 - v9 pools: `POST /api/proyecto` adds `pools: null | { lista: [{ dex, par, direccion, reservaUsd, volumen24hUsd,
-  compras24h, ventas24h, edadDias, partePct, sospecha: null|"mayor-que-valor"|"pocos-operadores", sospechaTexto }] (max 5),
+  compras24h, ventas24h, edadDias, partePct, sospecha: null|"mayor-que-valor"|"pocos-operadores"|"joven-sin-operadores", sospechaTexto }] (max 5),
   totalCreibleUsd, mejorUsd, slippage: { nivel: "rojo"|"amarillo"|"verde"|"gris", impactoPct, ventaUsd, nota }, reparto,
   sospechosos }` from the SAME pools call (now with `include=dex`). Tier from the best credible pool: < $10,000 red,
   < $50,000 yellow, else green; no credible pool = grey (never green). `impactoPct` = estimated price move of a $500
@@ -248,3 +248,21 @@ liquidezAmarilla, edadMinDias, devMaxPct, gtMin, ventaMaxPct` (each validated: a
   notifications with `expo-notifications`. No Firebase, no server-side push in v1. The notification opens the project with
   the «Sell» button.
 - **Seeker bonus:** detect the Seeker Genesis Token / `.skr` name when connected; show a badge. Not required.
+- v10 young pools (2026-12-14, owner screenshot of SOL): a pool created under 30 days ago, holding $1,000,000 or more
+  and over $50,000 per unique trader today is not credible (`joven-sin-operadores`, `web/core/pools.mjs` POOL_JOVEN).
+  PROVEN live: «USOV / SOL» ($120.3M, 1 day old, 117 traders) was 71% of SOL's credible liquidity; «MONERO / USDC»
+  ($802M, 5 days) was 98% of USDC's. Checked on 9 tokens: no pool of JUP, BONK, WIF, ANSEM, POPCAT or HAWKTUAH changes.
+  Same response shape; only which pools count changes.
+- v10 reports vs traffic (2026-12-14): on the main credible pool, `community_sus_report > 0` is an amarillo reason only
+  when reports × 200 ≥ that pool's unique traders today (`REPORTES_POR_OPERADOR`, `web/core/semaforo.mjs`); a busier
+  pool shows the count as information («… few next to N traders today, not a signal»). Unknown traders keep the v5 rule.
+  PROVEN live on 11 tokens: the count is lifetime and common on real pools (Orca SOL/USDC 13 with 6,609 traders; JUP
+  1/160; WIF 10/89; POPCAT 11/126; TRUMP 10/355). Only SOL changes (market back to green); the memecoin checklist in
+  `memecoin.peligros` keeps «any report = amarillo».
+- v10 review of the v29 screenshots (2026-12-14): one lifetime report is never a signal (`REPORTES_MINIMOS` = 2: JUP
+  1 report / 160 traders had turned a top-100 token yellow); reports that do colour «Market» are named in its `detalle`.
+  The «Market» number is the main credible pool's liquidity and its texts now say so («main pool …»). The GT Score is
+  no longer an «Activity» reason or part of its `detalle` (that area's colour never used it; it has its own
+  `segundaOpinion` chip and caps the global colour). In `memecoin.peligros` the GT line is yellow below the profile's
+  own `gtMin` (was a fixed 50), like the header note. Same response shape.
+

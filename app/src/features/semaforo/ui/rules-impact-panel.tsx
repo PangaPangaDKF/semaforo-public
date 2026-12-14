@@ -8,7 +8,7 @@ import { $ruleImpact } from '@/features/semaforo/data-access/watch-sync'
 import { HealthBar } from '@/features/semaforo/ui/health-bar'
 import { TokenAvatar } from '@/features/semaforo/ui/token-avatar'
 import { VerdictBadge } from '@/features/semaforo/ui/verdict-badge'
-import { conteoAreas } from '@/features/semaforo/util/presentacion'
+import { conteoAreas, rellenoConteo } from '@/features/semaforo/util/presentacion'
 import { resolveApiPerfil } from '@/features/semaforo/util/rules'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { useI18n } from '@/i18n'
@@ -69,7 +69,7 @@ export function RulesImpactPanel() {
             ) : null}
           </View>
           <View className="flex-row items-center gap-2">
-            <HealthBar className="flex-1" color={informe?.global} size="mini" value={salud} />
+            <HealthBar className="flex-1" color={informe?.global} size="mini" value={rellenoConteo(conteo) ?? salud} />
             <Text className="min-w-12 text-right font-texto-semi text-xs text-tinta tabular-nums">
               {conteo.total
                 ? t.project.checksCompact.replace('{ok}', String(conteo.ok)).replace('{total}', String(conteo.total))

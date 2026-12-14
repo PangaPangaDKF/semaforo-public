@@ -23,6 +23,7 @@ import { useAuroraVariante } from '@/features/shell/data-access/use-aurora-varia
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { TourTarget } from '@/features/tour/tour-target'
 import { LearnHow } from '@/features/glossary/learn-term'
+import { GeckoPose } from '@/features/tour/gecko-pose'
 import { useI18n } from '@/i18n'
 
 export function SemaforoWatchScreen() {
@@ -104,9 +105,7 @@ export function SemaforoWatchScreen() {
         </Text>
         {watch.projects.length === 0 ? (
           <View className="items-center gap-2 rounded-2xl border border-linea bg-tarjeta px-4 py-6">
-            <View className="h-16 w-16 items-center justify-center rounded-full border-2 border-dashed border-linea-fuerte">
-              <AppIcon color={tintColor} name="eye-outline" size={30} />
-            </View>
+            <GeckoPose pose="watcher" size={80} />
             <Text className="font-titulo text-[17px] text-tinta">{t.watch.emptyTitle}</Text>
             <Text className="text-center font-texto text-[13px] leading-5 text-tinta-suave">{t.watch.emptyBody}</Text>
             <DataButton

@@ -9,7 +9,10 @@ import {
   formatImpacto,
   inicialesToken,
   conteoAreas,
+  listaNatural,
+  rellenoConteo,
   motivoVeredicto,
+  apilarFila,
   nivelImpacto,
   parteCompras,
   resolverPreferenciaIdioma,
@@ -146,7 +149,7 @@ describe('«X of 6 checks OK» instead of /100 (Gemini clarity pass 2026-12-14)'
     assert.deepEqual(motivoVeredicto({ areas: A('rojo', 'verde'), global: 'rojo', rugRojo: true }).tipo, 'rug')
     assert.deepEqual(motivoVeredicto({ areas: A('rojo', 'amarillo', 'rojo', 'rojo'), global: 'rojo' }), {
       n: 3,
-      nombres: ['A0', 'A2'],
+      nombres: ['A0', 'A2', 'A3'],
       tipo: 'rojo',
     })
     assert.deepEqual(motivoVeredicto({ areas: A('verde', 'verde'), global: 'amarillo', gtBajo: true }), {
@@ -160,5 +163,50 @@ describe('«X of 6 checks OK» instead of /100 (Gemini clarity pass 2026-12-14)'
     )
     assert.deepEqual(motivoVeredicto({ areas: A('gris', 'gris'), global: 'gris' }).tipo, 'gris')
     assert.deepEqual(motivoVeredicto({}).tipo, 'gris')
+  })
+})
+
+describe('token history rows never cut a label in half (Gemini 2026-12-14)', () => {
+  it('a wide value goes under its label; short pairs stay on one line', () => {
+    assert.equal(apilarFila('Holders since Oct 2024', '723,460 → 3,929,129'), true)
+    assert.equal(apilarFila('Dueños desde oct 2024', '723,460 → 3,929,129'), true)
+    assert.equal(apilarFila('From its all-time high', '-87.3%'), false)
+    assert.equal(apilarFila('Last trade', '12 days ago'), false)
+    assert.equal(apilarFila('Desde su máximo histórico', '-99.9%'), false)
+    assert.equal(apilarFila(null, undefined), false)
+  })
+})
+
+describe('verdict reason names every area (emulator review 2026-12-14)', () => {
+  const A = (...cs) => cs.map((color, i) => ({ color, titulo: `A${i}` }))
+  it('a yellow verdict names all its yellow areas, not only two', () => {
+    const m = motivoVeredicto({ areas: A('amarillo', 'verde', 'amarillo', 'amarillo', 'amarillo'), global: 'amarillo' })
+    assert.deepEqual(m, { n: 4, nombres: ['A0', 'A2', 'A3', 'A4'], tipo: 'amarillo' })
+  })
+  it('a green verdict with grey checks says which ones had no data (SOL: developer and holders)', () => {
+    assert.deepEqual(motivoVeredicto({ areas: A('verde', 'gris', 'gris', 'verde'), global: 'verde' }), {
+      n: 2,
+      nombres: ['A1', 'A2'],
+      tipo: 'verdeGris',
+    })
+    assert.equal(motivoVeredicto({ areas: A('verde', 'verde'), global: 'verde' }), null)
+  })
+})
+
+describe('listaNatural', () => {
+  it('joins names the way a person says them, in both languages', () => {
+    assert.equal(listaNatural([], 'es'), '')
+    assert.equal(listaNatural(['A'], 'es'), 'A')
+    assert.equal(listaNatural(['El creador', 'Quién lo tiene'], 'es'), 'El creador y Quién lo tiene')
+    assert.equal(listaNatural(['A', 'B', 'C'], 'en'), 'A, B and C')
+  })
+})
+
+describe('rellenoConteo (v29 review: the bar must agree with «X/6 OK»)', () => {
+  it('fills by the share of OK checks, more OK never fills less', () => {
+    assert.equal(rellenoConteo({ ok: 5, total: 6 }), 83)
+    assert.equal(rellenoConteo({ ok: 3, total: 6 }), 50)
+    assert.ok(rellenoConteo({ ok: 5, total: 6 }) > rellenoConteo({ ok: 4, total: 6 }))
+    assert.equal(rellenoConteo({ ok: 0, total: 0 }), null)
   })
 })

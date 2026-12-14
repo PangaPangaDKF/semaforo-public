@@ -30,6 +30,7 @@ import {
 } from '@/features/semaforo/util/formatters'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { useAuroraVariante } from '@/features/shell/data-access/use-aurora-variante'
+import { LearningPathCard } from '@/features/glossary/learning-path-card'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { parteCompras, usdCompacto } from '@/features/semaforo/util/presentacion'
 import { useI18n } from '@/i18n'
@@ -71,7 +72,8 @@ export function SemaforoSearchScreen() {
   })
 
   return (
-    <ShellUiPage>
+    // A new query starts at the top, so result #1 (e.g. «ansem» -> The Black Bull) is visible above the keyboard.
+    <ShellUiPage scrollTopKey={debouncedQuery}>
       <BrandHeader />
 
       <View className="gap-1.5">
@@ -124,6 +126,8 @@ export function SemaforoSearchScreen() {
           </View>
         ) : null}
       </View>
+
+      {debouncedQuery.length < 2 ? <LearningPathCard /> : null}
 
       {debouncedQuery.length < 2 ? (
         <TourTarget id="trending">

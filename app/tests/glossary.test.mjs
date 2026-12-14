@@ -33,6 +33,10 @@ const REQUIRED = [
   'hacked_wallet',
   'gecko_chameleon',
   'how_gecko_learn_works',
+  'dex_vs_cex',
+  'wrapped_token',
+  'staking',
+  'concentrated_liquidity',
 ]
 const TEXT_FIELDS = ['term', 'summary', 'how', 'why', 'redFlag']
 const ADVICE = /\b(buy now|sell now|you should (buy|sell)|guaranteed|garantizad[oa]|compra ya|vende ya|to the moon)\b/i
@@ -180,5 +184,56 @@ describe('research agent topics', () => {
     const { TEMA_DE_AREA, TEMAS_FIJOS } = await import('../../web/core/investigar.mjs')
     for (const id of [...Object.values(TEMA_DE_AREA), ...TEMAS_FIJOS, 'g-token_2022', 'g-solana', 'g-sol_gas'])
       assert.ok(entradaPorId(id), `missing KB topic ${id}`)
+  })
+
+  it('interconnected lessons: 2-3 related chips each, all real, never itself, no repeats (Gemini 2026-12-14)', () => {
+    for (const g of GLOSARIO) {
+      assert.ok(Array.isArray(g.related) && g.related.length >= 2 && g.related.length <= 3, `${g.id} related`)
+      assert.equal(new Set(g.related).size, g.related.length, `${g.id} repeats a related lesson`)
+      for (const r of g.related) {
+        assert.ok(leccion(r), `${g.id} -> missing ${r}`)
+        assert.notEqual(r, g.id, `${g.id} points to itself`)
+      }
+    }
+    // Every lesson is reachable from at least one other lesson (no dead ends in the web of lessons).
+    const alcanzadas = new Set(GLOSARIO.flatMap((g) => g.related))
+    for (const g of GLOSARIO) assert.ok(alcanzadas.has(g.id), `${g.id} is never offered as a related lesson`)
+    assert.deepEqual(leccion('liquidity_pool').related, ['slippage', 'dex_vs_cex', 'wrapped_token'])
+  })
+
+  it('new beginner lessons (DEX vs CEX, wSOL, staking, CLMM) answer typed questions, EN and ES', () => {
+    const casos = [
+      ['what is a cex', 'dex_vs_cex'],
+      ['dex vs cex', 'dex_vs_cex'],
+      ['what is kyc', 'dex_vs_cex'],
+      ['what is wsol', 'wrapped_token'],
+      ['que es wsol', 'wrapped_token'],
+      ['que es un token envuelto', 'wrapped_token'],
+      ['what is staking', 'staking'],
+      ['que es el staking', 'staking'],
+      ['what is liquid staking', 'staking'],
+      ['what is a validator', 'staking'],
+      ['what is concentrated liquidity', 'concentrated_liquidity'],
+      ['what is a clmm', 'concentrated_liquidity'],
+      // the older lessons keep their questions
+      ['what is a dex', 'dex'],
+      ['what is sol', 'solana'],
+    ]
+    for (const [q, id] of casos) assert.equal(buscarRespuesta(q)?.leccion, id, q)
+    assert.equal(entradaPorId('g-dex_vs_cex').q.en, 'What is the difference between a DEX and a CEX?')
+  })
+
+  it('guides of the new lessons point to the verified pages (web search 2026-12-14)', () => {
+    assert.equal(leccion('liquidity_pool').url, 'https://www.coingecko.com/learn/liquidity-pools-crypto-defi')
+    assert.equal(leccion('dex_vs_cex').url, 'https://www.coingecko.com/learn/cexs-dexs-which-one-is-right')
+    assert.equal(leccion('wrapped_token').url, 'https://solana.com/docs/tokens/basics/sync-native')
+    assert.equal(
+      leccion('staking').url,
+      'https://www.coingecko.com/learn/solana-liquid-staking-top-liquid-staking-sol-platforms',
+    )
+    assert.equal(
+      leccion('concentrated_liquidity').url,
+      'https://www.coingecko.com/learn/what-is-concentrated-liquidity',
+    )
   })
 })

@@ -3,6 +3,7 @@ import { Text, View } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { useCSSVariable } from 'uniwind'
 
+import { AssistantFaceButton } from '@/features/assistant/gecko-assistant'
 import { GeckoMascot } from '@/features/tour/gecko-mascot'
 import { useI18n } from '@/i18n'
 
@@ -42,7 +43,7 @@ export function BrandHairline({ className }: { className?: string }) {
 function GeckoMark() {
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <GeckoMascot size={30} still />
+      <GeckoMascot face size={32} still />
     </View>
   )
 }
@@ -54,7 +55,10 @@ export function BrandHeader({ subtitle, title }: { subtitle?: string; title?: st
     <View className="gap-2 pt-2">
       <View className="flex-row items-center gap-2">
         <GeckoMark />
-        <Text className="font-titulo text-[26px] leading-8 text-tinta">{title ?? t.brand.name}</Text>
+        <Text className="shrink font-titulo text-[26px] leading-8 text-tinta">{title ?? t.brand.name}</Text>
+        <View className="ml-auto">
+          <AssistantFaceButton size={44} />
+        </View>
       </View>
       <BrandHairline />
       {subtitle ? <Text className="font-texto text-sm text-tinta-media">{subtitle}</Text> : null}

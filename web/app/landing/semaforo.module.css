@@ -218,7 +218,8 @@
   gap: 12px;
 }
 
-.marca {
+/* The header brand link. Own class: `.marca` is the verdict icon (it set display: inline-block on the link). */
+.marcaSitio {
   display: inline-flex;
   align-items: center;
   gap: 9px;
@@ -229,10 +230,6 @@
   text-decoration: none;
   color: var(--texto);
   white-space: nowrap;
-}
-
-.luces {
-  flex: none;
 }
 
 .nav {
@@ -2085,7 +2082,9 @@
 /* ---------------- inner pages: judges, privacy, apk ---------------- */
 
 .seccionPagina {
-  padding: 34px 0 64px;
+  /* Vertical only: a `padding` shorthand here used to wipe the 18px side padding of .contenedor on phones. */
+  padding-top: 34px;
+  padding-bottom: 64px;
 }
 
 .tituloPagina {
@@ -2231,7 +2230,8 @@
 
 .centrado {
   text-align: center;
-  padding: 60px 0;
+  padding-top: 60px;
+  padding-bottom: 60px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2474,4 +2474,420 @@
   margin: 0;
   font-size: 0.92rem;
   color: var(--texto2);
+}
+
+/* ---------------- brand (owner's guide, 2026-12-14): logo, tagline, badges, chameleon states, teacher poses, screenshots ---------------- */
+
+.logoGecko {
+  flex: none;
+  display: block;
+  object-fit: contain;
+}
+
+/* Text for screen readers only. */
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.heroLema {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px 4px 5px;
+  border-radius: 999px;
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  color: var(--geckoTexto);
+  font-weight: 700;
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+
+.insignias {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.insignia {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  color: var(--texto2);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.insignia svg {
+  flex: none;
+  color: var(--solTexto);
+}
+
+.marcaSeccion {
+  padding: 40px 0 12px;
+  border-top: 1px solid var(--borde);
+}
+
+@media (min-width: 720px) {
+  .marcaSeccion {
+    padding-top: 56px;
+  }
+}
+
+.marcaCabeza {
+  max-width: 720px;
+}
+
+.marcaCabeza .seccionIntro {
+  margin-bottom: 24px;
+}
+
+.estadosGrid,
+.posesGrid,
+.capturasGrid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+/* The stage behind each mascot: a soft disc of its own colour, so the transparent PNG reads on light and dark. */
+.escena {
+  --tono: #4bcc00;
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(closest-side, color-mix(in srgb, var(--tono) 30%, transparent) 0%, color-mix(in srgb, var(--tono) 8%, transparent) 70%, transparent 100%),
+    var(--superficie2);
+  overflow: hidden;
+}
+
+.escena img {
+  width: 90%;
+  height: 90%;
+  object-fit: contain;
+}
+
+/* A brand pose stage: Gecko green on one side, Solana purple on the other (the 50/50 fusion of the landing). */
+.escenaPose {
+  aspect-ratio: 4 / 3;
+  background:
+    radial-gradient(70% 70% at 30% 35%, rgba(75, 204, 0, 0.22), transparent 70%),
+    radial-gradient(70% 70% at 75% 70%, rgba(153, 69, 255, 0.16), transparent 70%),
+    var(--superficie2);
+}
+
+/* Most poses are busts cut flat at the bottom: seat them on the bottom edge of the stage, so the cut is the frame. */
+.escenaPose {
+  place-items: end center;
+}
+
+.escenaPose img {
+  width: 94%;
+  height: 94%;
+  object-position: 50% 100%;
+  margin-bottom: -2%;
+}
+
+.estadoCard {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-content: start;
+  gap: 12px 14px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid var(--borde);
+  border-left: 4px solid var(--tono);
+  border-radius: var(--radio);
+  background: var(--superficie);
+  -webkit-backdrop-filter: var(--cristal);
+  backdrop-filter: var(--cristal);
+}
+
+.estadoCard .escena {
+  --tono: inherit;
+}
+
+/* Card layout on phones: image + heading side by side, the longer text full width below (grid areas). */
+.estadoCard,
+.poseCard {
+  grid-template-areas:
+    'escena cabeza'
+    'cuerpo cuerpo';
+}
+
+.estadoCard > .escena,
+.poseCard > .escena {
+  grid-area: escena;
+}
+
+.tarjetaCabeza,
+.tarjetaCuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tarjetaCabeza {
+  grid-area: cabeza;
+}
+
+.tarjetaCuerpo {
+  grid-area: cuerpo;
+  gap: 10px;
+}
+
+.estadoCabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.estadoHex {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--fuente-mono), ui-monospace, monospace;
+  font-size: 12px;
+  color: var(--tenue);
+}
+
+.estadoMuestra {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--tono);
+  box-shadow: inset 0 0 0 1px rgba(13, 18, 23, 0.14);
+}
+
+.estadoSignifica,
+.poseFuncion {
+  font-family: var(--fuente-display), system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--texto);
+}
+
+.estadoFrase,
+.poseLinea {
+  color: var(--texto2);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+.marcaNota {
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--tenue);
+}
+
+.poseCard {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  align-content: start;
+  gap: 12px 14px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+  -webkit-backdrop-filter: var(--cristal);
+  backdrop-filter: var(--cristal);
+}
+
+.posePapel {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--geckoTexto);
+}
+
+.poseAprende {
+  margin-top: 4px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border-left: 3px solid var(--sol);
+  background: var(--superficie2);
+  color: var(--texto2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.poseAprende b {
+  display: block;
+  font-size: 12.5px;
+  color: var(--solTexto);
+}
+
+@media (min-width: 560px) {
+  .estadosGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .estadoCard {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'escena'
+      'cabeza'
+      'cuerpo';
+    align-items: start;
+    border-left-width: 1px;
+    border-top: 4px solid var(--tono);
+  }
+
+  .estadoCard .escena {
+    aspect-ratio: 16 / 10;
+  }
+}
+
+@media (min-width: 1060px) {
+  .estadosGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .estadoCard .escena {
+    aspect-ratio: 1;
+  }
+}
+
+/* Poses: 1 column with the image at the side on phones; 2 + 2 + 1 centred on tablets; 3 + 2 centred on desktop. */
+@media (min-width: 640px) {
+  .poseCard {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'escena'
+      'cabeza'
+      'cuerpo';
+    align-items: start;
+  }
+
+  .escenaPose {
+    aspect-ratio: 16 / 10;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1059px) {
+  .posesGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .poseCard {
+    grid-column: span 2;
+  }
+
+  .poseCard:last-child {
+    grid-column: 2 / span 2;
+  }
+}
+
+@media (min-width: 1060px) {
+  .posesGrid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .poseCard {
+    grid-column: span 2;
+  }
+
+  .poseCard:nth-child(4) {
+    grid-column: 2 / span 2;
+  }
+}
+
+/* Real app screenshots (CAPTURAS_APP in capturas.ts). */
+.capturasGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 720px) {
+  .capturasGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.capturaMarco {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.capturaMarco img {
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+  border-radius: 22px;
+  border: 5px solid #0d1217;
+  background: #0d1217;
+}
+
+.capturaPie {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tenue);
+}
+
+/* Footer brand */
+.pieLogo {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.pieLogo > span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.pieLema {
+  font-size: 12px;
+  color: var(--tenue);
+}
+
+/* Inner pages (judges, APK): a brand pose beside or above the title. */
+.tituloConMascota {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.mascotaPagina {
+  flex: none;
+  width: 92px;
+  height: 92px;
+  object-fit: contain;
+}
+
+@media (min-width: 720px) {
+  .mascotaPagina {
+    width: 132px;
+    height: 132px;
+  }
 }

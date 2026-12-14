@@ -1,7 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import * as Linking from 'expo-linking'
 import { useRouter, type Href } from 'expo-router'
-import { Input } from 'heroui-native/input'
 import { Info, Heart, TrendUp } from 'phosphor-react-native'
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
@@ -11,25 +10,21 @@ import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { semaforoApi } from '@/features/semaforo/data-access/api'
 import { useSemaforoRules, useSemaforoWatch } from '@/features/semaforo/data-access/semaforo-store'
 import { SemaforoProjectWallets } from '@/features/semaforo/semaforo-project-wallets'
-import { AppIcon } from '@/features/semaforo/ui/app-icon'
-import { DataButton, NeutralButton, SignatureButton } from '@/features/semaforo/ui/app-buttons'
+import { DataButton, SignatureButton } from '@/features/semaforo/ui/app-buttons'
 import { AreaIcon } from '@/features/semaforo/ui/area-icon'
 import { BrandHairline } from '@/features/semaforo/ui/brand-header'
 import { ProviderErrorState } from '@/features/semaforo/ui/error-state'
 import { HealthBar } from '@/features/semaforo/ui/health-bar'
 import { staggerDelay } from '@/features/semaforo/ui/motion'
-import { QrScannerModal } from '@/features/semaforo/ui/qr-scanner-modal'
 import { QueMideSheet } from '@/features/semaforo/ui/que-mide-sheet'
 import { SemaforoFooter } from '@/features/semaforo/ui/semaforo-footer'
 import { ProfileSwitcher } from '@/features/semaforo/ui/profile-switcher'
 import { RugWarningBanner, TokenHistoryCard } from '@/features/semaforo/ui/token-history'
-import { followWallet } from '@/features/semaforo/data-access/watch-sync'
 import { ProjectSkeleton } from '@/features/semaforo/ui/skeleton'
 import { TourTarget } from '@/features/tour/tour-target'
 import { TokenAvatar } from '@/features/semaforo/ui/token-avatar'
 import { VerdictBadge, verdictTone, type VerdictTone } from '@/features/semaforo/ui/verdict-badge'
 import {
-  formatCreatorSales,
   formatPct,
   formatStoryLine,
   formatUpdatedAgo,
@@ -78,9 +73,9 @@ function SourceLine({ areaId }: { areaId: string }) {
         void Linking.openURL(COINGECKO_API_URL).catch(() => {})
       }}
     >
-      <Text className="font-texto text-[10.5px] text-tinta-suave">{t.project.whereFrom}</Text>
-      <Text className="font-texto-semi text-[10.5px] text-dato underline">{source.endpoint}</Text>
-      <Text className="font-mono text-[10px] text-tinta-suave">{source.code}</Text>
+      <Text className="font-texto text-[11px] text-tinta-media">{t.project.whereFrom}</Text>
+      <Text className="font-texto-semi text-[11.5px] text-dato underline">{source.endpoint}</Text>
+      <Text className="font-mono text-[10.5px] text-tinta-media">{source.code}</Text>
     </Pressable>
   )
 }
@@ -101,11 +96,7 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
   const { removeWatchedProject, syncCachedProjectVerdict, upsertWatchedProject, watch } = useSemaforoWatch()
 
   const [expandedAreas, setExpandedAreas] = useState<Record<string, boolean>>({})
-  const [followOpen, setFollowOpen] = useState(false)
-  const [walletDir, setWalletDir] = useState('')
-  const [walletLabel, setWalletLabel] = useState('')
   const [watchFeedback, setWatchFeedback] = useState<string | null>(null)
-  const [qrOpen, setQrOpen] = useState(false)
   const [queMide, setQueMide] = useState<QueMidePreparado | null>(null)
 
   const perfil = resolveApiPerfil(rules.selectedProfile, rules.customNumbers)
@@ -197,31 +188,10 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
     }
   }
 
-  function handleSaveFollowedWallet() {
-    setWatchFeedback(null)
-    const res = followWallet(
-      {
-        dir: walletDir,
-        nombre: walletLabel,
-        projectMint: mint.trim(),
-      },
-      lang,
-    )
-    if (!res.ok) {
-      if (res.reason === 'invalid_address') setWatchFeedback(t.watch.invalidAddress)
-      else if (res.reason === 'limit_max_wallets') setWatchFeedback(t.watch.limitMaxWallets)
-      return
-    }
-    setWalletDir('')
-    setWalletLabel('')
-    setFollowOpen(false)
-  }
-
   const globalColor = normalizeTrafficColor(data?.informe?.global)
   const globalTone = verdictTone(data?.informe?.global)
   const verdictColor =
     globalTone === 'ok' ? okColor : globalTone === 'ojo' ? ojoColor : globalTone === 'salir' ? salirColor : grisColor
-  const creatorSales = formatCreatorSales(data?.creador?.ventas)
   const storyLine = formatStoryLine(data?.historia)
   const sellHref = `/vender/${encodeURIComponent(mint.trim())}${
     data?.simbolo ? `?symbol=${encodeURIComponent(data.simbolo)}` : ''
@@ -358,7 +328,8 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
           </TourTarget>
 
           <View className="gap-1 rounded-2xl bg-tarjeta px-3 py-2">
-            {(data.informe?.areas ?? []).map((area, idx) => {
+            {(data.informe?.areas ?? []).map((area, idx, all) => {
+              const firstMeasureIdx = all.findIndex((a) => prepararQueMide(a.queMide) !== null)
               const areaColor = normalizeTrafficColor(area.color)
               const reasons = Array.isArray(area.razones) ? area.razones : []
               const firstLine = reasons[0] ?? t.project.noReasons
@@ -411,16 +382,20 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
                   </Text>
                   <SourceLine areaId={area.id} />
                   {queMideArea ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      className="min-h-9 flex-row items-center gap-1 self-start"
-                      onPress={() => setQueMide(queMideArea)}
+                    // A clear learning pill (was faint underlined text); the first one is the tour's «measure» step.
+                    <TourTarget
+                      className="self-start"
+                      id={idx === firstMeasureIdx ? 'project-measure' : `project-measure-${idx}`}
                     >
-                      <Info color={mutedColor} size={13} />
-                      <Text className="font-texto-semi text-[11px] text-dato underline">
-                        {t.project.whatDoesItMeasure}
-                      </Text>
-                    </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        className="min-h-9 flex-row items-center gap-1.5 rounded-full border border-dato-borde bg-dato-suave px-3"
+                        onPress={() => setQueMide(queMideArea)}
+                      >
+                        <Info color={tintColor} size={14} weight="bold" />
+                        <Text className="font-texto-semi text-xs text-dato">{t.project.whatDoesItMeasure}</Text>
+                      </Pressable>
+                    </TourTarget>
                   ) : null}
                   {isExpanded ? (
                     <View className="gap-1">
@@ -457,43 +432,6 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
             </View>
           ) : null}
 
-          <View className="gap-2 rounded-2xl bg-tarjeta p-4">
-            <Text className="font-texto-semi text-xs text-tinta-suave">{t.project.creatorTitle}</Text>
-            {data.creador?.direccion ? (
-              <View className="gap-2">
-                <View className="flex-row items-center gap-2">
-                  <Text className="font-mono text-sm text-tinta">{shortAddress(data.creador.direccion, 5)}</Text>
-                  <Text className="font-texto text-xs text-tinta-suave">
-                    · {t.project.creatorHeld} {formatPct(data.creador.pct)}
-                  </Text>
-                </View>
-                <Text className="font-texto text-xs text-tinta-media">
-                  {creatorSales.status === 'sold'
-                    ? `${creatorSales.count ? `${creatorSales.count}× ` : ''}${t.project.creatorSoldCount}`
-                    : creatorSales.status === 'none'
-                      ? t.project.creatorNoSales
-                      : t.project.creatorSalesUnknown}
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  className="min-h-11 flex-row items-center gap-1.5 self-start"
-                  onPress={() => {
-                    setWalletDir(data.creador?.direccion ?? '')
-                    setWalletLabel(`${t.project.creatorWalletName} ${data.simbolo || data.nombre}`)
-                    setFollowOpen(true)
-                  }}
-                >
-                  <Text className="font-texto-semi text-sm text-dato">{t.project.followCreatorQuick}</Text>
-                </Pressable>
-              </View>
-            ) : (
-              <View className="flex-row items-center gap-2">
-                <VerdictBadge color="grey" size="sm" />
-                <Text className="flex-1 font-texto text-xs text-tinta-suave">{t.project.creatorUnknown}</Text>
-              </View>
-            )}
-          </View>
-
           <TokenHistoryCard
             alerta={data.alertaRug}
             detalle={data.historiaDetalle}
@@ -505,7 +443,12 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
             <Text className="font-texto text-[11px] text-tinta-suave">{formatUpdatedAgo(data.actualizado, lang)}</Text>
           ) : null}
 
-          <SemaforoProjectWallets carteras={data.carteras} mint={mint.trim()} />
+          {/* The creator lives only here (it was shown twice); adding any wallet is the input inside this block. */}
+          <SemaforoProjectWallets
+            carteras={data.carteras}
+            creatorLabel={`${t.project.creatorWalletName} ${data.simbolo || data.nombre}`}
+            mint={mint.trim()}
+          />
 
           <TourTarget className="gap-3" id="project-follow">
             <DataButton
@@ -514,41 +457,9 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
               onPress={handleToggleWatchProject}
             />
             {fromAlert ? null : sellAction}
-            <NeutralButton
-              icon="person-add-outline"
-              label={t.project.followWalletBtn}
-              onPress={() => setFollowOpen((v) => !v)}
-            />
           </TourTarget>
 
           {watchFeedback ? <Text className="font-texto text-xs text-veredicto-ojo">{watchFeedback}</Text> : null}
-
-          {followOpen ? (
-            <View className="gap-3 rounded-2xl bg-tarjeta p-4">
-              <Text className="font-texto-semi text-sm text-tinta">{t.watch.addWalletTitle}</Text>
-              <View className="flex-row items-center gap-2">
-                <View className="flex-1">
-                  <Input
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    onChangeText={setWalletDir}
-                    placeholder={t.watch.walletAddressPlaceholder}
-                    value={walletDir}
-                  />
-                </View>
-                <Pressable
-                  accessibilityLabel={t.search.scanQr}
-                  accessibilityRole="button"
-                  className="h-12 items-center justify-center rounded-xl border border-dato-borde bg-dato-suave px-3"
-                  onPress={() => setQrOpen(true)}
-                >
-                  <AppIcon color={tintColor} name="qr-code-outline" size={20} />
-                </Pressable>
-              </View>
-              <Input onChangeText={setWalletLabel} placeholder={t.watch.walletNamePlaceholder} value={walletLabel} />
-              <DataButton icon="add-outline" label={t.watch.addWalletBtn} onPress={handleSaveFollowedWallet} />
-            </View>
-          ) : null}
 
           <SemaforoFooter
             atribucion={data.atribucion}
@@ -557,13 +468,6 @@ export function SemaforoProjectScreen({ fromAlert = false, mint }: { fromAlert?:
           />
         </>
       ) : null}
-      <QrScannerModal
-        onClose={() => setQrOpen(false)}
-        onScanned={(parsed) => {
-          setWalletDir(parsed.address ?? parsed.query)
-        }}
-        visible={qrOpen}
-      />
       <QueMideSheet data={queMide} onClose={() => setQueMide(null)} />
     </ShellUiPage>
   )

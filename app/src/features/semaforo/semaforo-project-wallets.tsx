@@ -40,10 +40,13 @@ function MiniPill({ label, tone }: { label: string; tone: keyof typeof SALES_CHI
  * wallets you already follow. Data bars are neutral: they are data, not a verdict. No wallet connection anywhere. */
 export function SemaforoProjectWallets({
   carteras,
+  creatorLabel = null,
   mint,
   showOpenAll = true,
 }: {
   carteras?: ProyectoCarteras | null
+  /** Name given to the creator wallet when followed (e.g. «Creator of JUP»). */
+  creatorLabel?: string | null
   mint: string
   showOpenAll?: boolean
 }) {
@@ -148,6 +151,19 @@ export function SemaforoProjectWallets({
               </Text>
             </View>
           </View>
+          <Pressable
+            accessibilityRole="button"
+            className={`min-h-11 items-center justify-center rounded-xl border px-3 ${
+              sigue(creador.direccion) ? 'border-linea bg-transparent' : 'border-dato-borde bg-dato-suave'
+            }`}
+            onPress={() => seguir(creador.direccion, creatorLabel)}
+          >
+            <Text
+              className={`font-texto-semi text-[13px] ${sigue(creador.direccion) ? 'text-tinta-suave' : 'text-dato'}`}
+            >
+              {sigue(creador.direccion) ? t.carteras.followingBtn : t.project.followCreatorQuick}
+            </Text>
+          </Pressable>
         </Pressable>
       ) : (
         <View className="flex-row items-center gap-2 rounded-2xl border border-linea bg-tarjeta p-3">

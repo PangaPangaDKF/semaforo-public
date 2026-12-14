@@ -113,7 +113,20 @@ export const es: Translations = {
     },
     explain: {
       devMaxPct: 'Amarillo si el creador tiene más; si vende, siempre rojo',
+      top10Amarillo:
+        'Parte que tienen las 10 billeteras más grandes. Si la supera: amarillo. Si pocas manos tienen casi todo, una sola venta hunde el precio',
+      top10Rojo: 'Si la supera: rojo. Algunas de esas billeteras pueden ser pools o exchanges, no personas',
+      liquidezAmarilla: 'Dinero real en los pools para comprar y vender. Si baja de esto: amarillo',
+      liquidezRoja: 'Si baja de esto: rojo. Con poca liquidez, vender cuesta mucho o no se puede',
+      edadMinDias:
+        'Edad del pool real más antiguo. Si es más nuevo: como mucho amarillo; los tokens nuevos se abandonan más',
+      gtMin:
+        'La nota propia de GeckoTerminal, una segunda opinión. Si baja de esto, el veredicto nunca puede ser verde',
+      ventaMaxPct: 'Parte del volumen reciente (USD) que fueron ventas. Si la supera: amarillo, mucha presión de venta',
     },
+    alertExplain: 'Amarillo es cuidado; rojo es peligro claro. Elige cuándo puede interrumpirte el teléfono.',
+    memoExplain:
+      'Opcional. Escribe en Solana solo una huella (hash) de tus reglas, como prueba pública de tu criterio. Tus números se quedan en tu teléfono.',
     validation: {
       invalid_number: 'Escribe un número válido.',
       out_of_range: 'Valor fuera del rango permitido.',
@@ -378,6 +391,10 @@ export const es: Translations = {
         title: 'Lee el semáforo',
         body: 'Coingecko pone los datos; TUS reglas deciden el color. Seis revisiones, una nota. Sin datos queda gris o amarillo, nunca verde.',
       },
+      measure: {
+        title: 'Aprende qué revisa cada barra',
+        body: 'Toca «¿Qué mide?» debajo de cualquier barra: te dice qué revisa, de dónde sale el dato y qué no puede ver.',
+      },
       profile: {
         title: 'Cambia de reglas con un toque',
         body: 'Prueba Prudente, Normal o Arriesgado aquí. El veredicto cambia al instante y ves cómo unas reglas más estrictas cambian el color.',
@@ -389,6 +406,10 @@ export const es: Translations = {
       alert: {
         title: 'Aquí viven tus alertas',
         body: 'Todo lo que vigilas está en esta pestaña. Toca «Revisar avisos ahora» para ver si un token se puso amarillo o rojo con tus reglas.',
+      },
+      rules: {
+        title: 'Tus reglas, tu agente',
+        body: 'Estos 8 números son tu agente. Mueve uno y todos los veredictos cambian con él. Debajo de cada uno dice qué revisa.',
       },
       sell: {
         title: 'Vende solo cuando firmas',

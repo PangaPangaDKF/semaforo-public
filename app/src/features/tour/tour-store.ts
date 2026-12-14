@@ -10,22 +10,25 @@ export interface TourRect {
   height: number
 }
 
-export type TourStepId = 'search' | 'verdict' | 'profile' | 'follow' | 'alert' | 'sell'
+export type TourStepId = 'search' | 'verdict' | 'measure' | 'profile' | 'follow' | 'alert' | 'rules' | 'sell'
 
 /** A real, stable token for the demo steps (Jupiter); the tour only looks, it never buys, follows or signs. */
 export const TOUR_DEMO_MINT = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN'
 
 /**
- * The natural path (owner 2026-12-12, Gemini review): search a token -> read its verdict -> switch profile ->
- * watch it / follow its wallets -> check alerts -> sell. `route` is the screen the step lives on: the overlay
+ * The natural path (owner 2026-12-12, Gemini review; 2026-12-13 + «What does it measure?» and My rules): search a
+ * token -> read its verdict -> learn what a bar measures -> switch profile -> watch it / follow its wallets -> check
+ * alerts -> your 8 rules -> sell. `route` is the screen the step lives on: the overlay
  * opens it and waits for the <TourTarget id> to appear (the token page loads its data first).
  */
 export const TOUR_STEPS: readonly { id: TourStepId; target: string; mood: GeckoMood; route: string }[] = [
   { id: 'search', mood: 'happy', route: '/', target: 'search' },
   { id: 'verdict', mood: 'think', route: `/proyecto/${TOUR_DEMO_MINT}`, target: 'project-health' },
+  { id: 'measure', mood: 'wink', route: `/proyecto/${TOUR_DEMO_MINT}`, target: 'project-measure' },
   { id: 'profile', mood: 'think', route: `/proyecto/${TOUR_DEMO_MINT}`, target: 'project-profile' },
   { id: 'follow', mood: 'happy', route: `/proyecto/${TOUR_DEMO_MINT}`, target: 'project-follow' },
   { id: 'alert', mood: 'alert', route: '/watch', target: 'watch-check-now' },
+  { id: 'rules', mood: 'think', route: '/rules', target: 'rules-first' },
   { id: 'sell', mood: 'wink', route: `/vender/${TOUR_DEMO_MINT}?symbol=JUP`, target: 'sell-quote-area' },
 ]
 

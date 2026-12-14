@@ -110,7 +110,19 @@ export const en = {
     },
     explain: {
       devMaxPct: 'Yellow if the creator holds more; if the creator sells, always red',
+      top10Amarillo:
+        'Share held by the 10 biggest wallets. Above this: yellow. When few hands hold most, one sale can sink the price',
+      top10Rojo: 'Above this: red. Some of those wallets can be pools or exchanges, not people',
+      liquidezAmarilla: 'Real money in the pools to buy and sell. Below this: yellow',
+      liquidezRoja: 'Below this: red. With little liquidity, selling costs a lot or cannot be done',
+      edadMinDias:
+        'Age of the oldest real pool. Younger than this: at most yellow; new tokens are abandoned more often',
+      gtMin: "GeckoTerminal's own score, a second opinion. Below this, the verdict can never be green",
+      ventaMaxPct: 'Share of recent trade volume (USD) that was selling. Above this: yellow, strong selling pressure',
     },
+    alertExplain: 'Yellow means caution, red means clear danger. Choose when your phone may interrupt you.',
+    memoExplain:
+      'Optional. It writes only a fingerprint (hash) of your rules on Solana, as public proof of your criteria. Your numbers stay on your phone.',
     validation: {
       invalid_number: 'Enter a valid number.',
       out_of_range: 'Value is outside the allowed range.',
@@ -374,6 +386,10 @@ export const en = {
         title: 'Read the traffic light',
         body: 'Coingecko gives the data; YOUR rules decide the colour. Six checks, one score. Missing data stays grey or yellow, never green.',
       },
+      measure: {
+        title: 'Learn what each bar checks',
+        body: 'Tap «What does it measure?» under any bar: it tells you what it checks, where the data comes from and what it cannot see.',
+      },
       profile: {
         title: 'Switch rules in one tap',
         body: 'Try Cautious, Normal or Risky here. The verdict updates right away, so you see how strict rules change the colour.',
@@ -385,6 +401,10 @@ export const en = {
       alert: {
         title: 'Your alerts live here',
         body: 'Everything you watch is on this tab. Tap «Check alerts now» to see if a token turned yellow or red under your rules.',
+      },
+      rules: {
+        title: 'Your rules, your agent',
+        body: 'These 8 numbers are your agent. Move one and every verdict changes with it. Each one says below what it checks.',
       },
       sell: {
         title: 'Sell only when you sign',

@@ -27,6 +27,7 @@ import {
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { useAuroraVariante } from '@/features/shell/data-access/use-aurora-variante'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
+import { TourTarget } from '@/features/tour/tour-target'
 import { useI18n } from '@/i18n'
 
 const PROFILE_TABS: readonly RuleProfileId[] = ['prudente', 'normal', 'arriesgado', 'mio']
@@ -215,13 +216,18 @@ export function SemaforoRulesScreen() {
             ? Math.max(limits.min, Math.min(limits.max, numericValue))
             : limits.min
           const isRedRule = fieldKey === 'top10Rojo' || fieldKey === 'liquidezRoja' || fieldKey === 'devMaxPct'
-          // Only explanations that add something beyond the label are shown (the rest repeated it).
-          const explain = fieldKey === 'devMaxPct' ? t.rules.explain.devMaxPct : null
+          // Every rule says WHY it matters (Gemini review 2026-12-13: beginners did not know what 7 of 8 numbers meant).
+          const explain = t.rules.explain[fieldKey]
           return (
-            <View className="gap-1" key={fieldKey}>
+            <TourTarget
+              className="gap-1"
+              id={fieldKey === 'devMaxPct' ? 'rules-first' : `rules-${fieldKey}`}
+              key={fieldKey}
+            >
               <View className="flex-row items-center gap-2">
                 <Text className="flex-1 font-texto text-[12.5px] text-tinta-media">{t.rules.fields[fieldKey]}</Text>
-                <View className="w-24">
+                {/* Wider box: big fonts clipped «959200» on the left. */}
+                <View className="w-32">
                   <Input
                     keyboardType="numeric"
                     onChangeText={(val) => handleChangeNumber(fieldKey, val)}
@@ -253,13 +259,14 @@ export function SemaforoRulesScreen() {
                   {t.rules.validation[errCode] ?? t.rules.validation.invalid_number}
                 </Text>
               ) : null}
-            </View>
+            </TourTarget>
           )
         })}
       </View>
 
       <View className="gap-3 rounded-2xl border border-linea bg-tarjeta p-4">
         <Text className="font-cuerpo-semi text-sm text-tinta">{t.rules.alertTurnLabel}</Text>
+        <Text className="font-texto text-[11px] leading-4 text-tinta-suave">{t.rules.alertExplain}</Text>
         <View className="flex-row flex-wrap gap-2">
           <Pressable
             accessibilityRole="button"
@@ -320,6 +327,8 @@ export function SemaforoRulesScreen() {
           <AppIcon color={tintColor} name="shield-checkmark-outline" size={20} />
           <Text className="flex-1 font-cuerpo-fuerte text-base text-tinta">{t.rules.saveOnchainBtn}</Text>
         </View>
+
+        <Text className="font-texto text-[11px] leading-4 text-tinta-suave">{t.rules.memoExplain}</Text>
 
         {!wallet.account ? (
           <Text className="font-cuerpo text-xs text-tinta-suave">{t.rules.connectToSaveHint}</Text>

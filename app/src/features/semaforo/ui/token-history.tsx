@@ -47,14 +47,43 @@ export function RugWarningBanner({ alerta }: { alerta: ProyectoAlertaRug | null 
   )
 }
 
+const RED_LABEL: Record<ProyectoRed['tipo'], string> = { discord: 'Discord', telegram: 'Telegram', web: 'Web', x: 'X' }
+
+const MESES = {
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
+} as const
+
+/** «2026-02-14» -> «Feb 2026» / «feb 2026» (big fonts cut the full date); anything else is shown as it came. */
+export function mesAnio(fecha: string | null | undefined, lang: string): string {
+  const m = typeof fecha === 'string' ? /^(\d{4})-(\d{2})/.exec(fecha) : null
+  if (!m) return fecha ?? '…'
+  const mes = MESES[lang === 'es' ? 'es' : 'en'][Number(m[2]) - 1]
+  return mes ? `${mes} ${m[1]}` : (fecha ?? '…')
+}
+
+/** Short label for an official link; when two links share a type, the domain or handle tells them apart. */
+export function etiquetaRed(red: ProyectoRed, repetido: boolean): string {
+  const base = RED_LABEL[red.tipo] ?? RED_LABEL.web
+  if (!repetido) return base
+  const m = /^[a-z]+:\/\/(?:www\.)?([^/?#]+)(\/[^?#]*)?/i.exec(red.url)
+  if (!m) return base
+  const ruta = (m[2] ?? '').split('/').filter(Boolean)
+  if (red.tipo === 'web') return m[1]
+  return ruta.length > 0 ? `${base} @${ruta[ruta.length - 1]}` : `${base} ${m[1]}`
+}
+
 function Fila({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
   return (
     <View className="flex-row items-center justify-between gap-3 border-b border-linea py-1.5 last:border-b-0">
-      <Text className="min-w-0 flex-1 font-texto text-[12.5px] text-tinta-media" numberOfLines={1}>
+      <Text className="min-w-0 flex-1 font-texto text-[12.5px] text-tinta-media" numberOfLines={2}>
         {label}
       </Text>
       <Text
-        className={cn('font-texto-semi text-[12.5px] tabular-nums', warn ? 'text-veredicto-salir' : 'text-tinta')}
+        className={cn(
+          'shrink-0 font-texto-semi text-[12.5px] tabular-nums',
+          warn ? 'text-veredicto-salir' : 'text-tinta',
+        )}
         numberOfLines={1}
       >
         {value}
@@ -62,8 +91,6 @@ function Fila({ label, value, warn }: { label: string; value: string; warn?: boo
     </View>
   )
 }
-
-const RED_LABEL: Record<ProyectoRed['tipo'], string> = { discord: 'Discord', telegram: 'Telegram', web: 'Web', x: 'X' }
 
 /** «Token history» numbers + the story line + official links (opened only after a caution prompt). */
 export function TokenHistoryCard({
@@ -77,10 +104,12 @@ export function TokenHistoryCard({
   redes: ProyectoRed[] | null | undefined
   storyLine: string | null
 }) {
-  const { t } = useI18n()
-  const { mutedColor } = useTheme()
+  const { lang, t } = useI18n()
+  const { tintColor } = useTheme()
   const d = detalle
   const links = Array.isArray(redes) ? redes : null
+  const porTipo = new Map<string, number>()
+  for (const red of links ?? []) porTipo.set(red.tipo, (porTipo.get(red.tipo) ?? 0) + 1)
 
   function abrir(red: ProyectoRed) {
     Alert.alert(t.history.openTitle, alerta?.nivel === 'rojo' ? t.history.openBodyRug : t.history.openBody, [
@@ -108,7 +137,7 @@ export function TokenHistoryCard({
           />
           {d.duenosAntes != null && d.duenosAhora != null ? (
             <Fila
-              label={t.history.holders.replace('{date}', d.duenosDesde ?? '…')}
+              label={t.history.holders.replace('{date}', mesAnio(d.duenosDesde, lang))}
               value={`${Math.round(d.duenosAntes).toLocaleString()} → ${Math.round(d.duenosAhora).toLocaleString()}`}
               warn={d.duenosCambioPct != null && d.duenosCambioPct <= -50}
             />
@@ -153,12 +182,14 @@ export function TokenHistoryCard({
               {links.map((red) => (
                 <Pressable
                   accessibilityRole="link"
-                  className="min-h-9 flex-row items-center gap-1.5 rounded-full border border-linea bg-tarjeta-alta px-3"
+                  className="min-h-10 flex-row items-center gap-1.5 rounded-full border border-dato-borde bg-dato-suave px-3.5"
                   key={red.url}
                   onPress={() => abrir(red)}
                 >
-                  <RedIcon color={mutedColor} tipo={red.tipo} />
-                  <Text className="font-texto-semi text-xs text-tinta">{RED_LABEL[red.tipo] ?? RED_LABEL.web}</Text>
+                  <RedIcon color={tintColor} tipo={red.tipo} />
+                  <Text className="font-texto-semi text-[12.5px] text-dato" numberOfLines={1}>
+                    {etiquetaRed(red, (porTipo.get(red.tipo) ?? 0) > 1)}
+                  </Text>
                 </Pressable>
               ))}
             </View>

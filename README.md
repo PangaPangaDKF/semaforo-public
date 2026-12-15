@@ -5,7 +5,7 @@ term, with live Coingecko data. Search a token, see six health areas in green, y
 and tap the book next to any number to learn what it means.
 
 - **Landing and judges guide:** https://semaforo-solana.vercel.app (judges: https://semaforo-solana.vercel.app/judges)
-- **Android APK:** <!-- APK_URL: set when the GitHub release exists --> APK coming · Not published yet.
+- **Android APK:** [gecko-learn-v35.apk](https://github.com/PangaPangaDKF/semaforo-public/releases/download/v35/gecko-learn-v35.apk) (release `v35`, `sha256=5c7cd2af371eddd2a759bacc2756d26bdb72965708d5902a0c94fae98e099801`).
 - **Demo video (up to 3 min):** <!-- VIDEO_URL --> not published yet.
 
 **Status (2026-12-15):** the public server at semaforo-solana.vercel.app runs API contract v10, the same as the code in
@@ -27,8 +27,9 @@ Built during the Long Tail hackathon (1–15 Dec 2026). It is a new project: the
   quiz. It says what every feature needs you to know first, and keeps your progress on the phone only.
 - **Tap to learn.** A book icon next to a number opens the lesson for that number, in plain words: how it works, why it
   matters and what the red flag looks like in the app.
-- **Crypto dictionary.** 77 terms from A to Z with a search box: the 34 lessons plus 43 short definitions (stablecoin,
-  market cap, FDV, honeypot, pump and dump, bonding curve…), including how a memecoin differs from a utility token.
+- **Crypto dictionary.** 69 crypto terms from A to Z with a search box: 26 lessons plus 43 short definitions
+  (stablecoin, market cap, FDV, honeypot, pump and dump, bonding curve…), including how a memecoin differs from a
+  utility token. The other 8 lessons explain the app itself.
 - **Research this token.** The Gecko reads the token's Coingecko page, the Solana chain, and Coingecko news and guides,
   and points to the lessons that explain what it found.
 - **English and Spanish**, light and dark. Never financial advice.
@@ -195,7 +196,7 @@ web/app/api/                 salud, buscar, tendencias, proyecto, cartera/[dir],
 web/core/precios.mjs         the only Coingecko client: key from env, cache, call cap, 429 retry
 web/core/semaforo.mjs        the verdict, computed with the rules the phone sends
 web/lib/                     project assembly, alerts, Jupiter quote, per-IP limit
-docs/                        API contract (CONTRATO_API.md), architecture, reports
+docs/CONTRATO_API.md         the API contract between the app and the server
 ```
 
 The server keeps no database and no session: rules and watches live on the phone.

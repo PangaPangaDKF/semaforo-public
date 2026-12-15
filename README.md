@@ -6,7 +6,7 @@ and tap the book next to any number to learn what it means.
 
 - **Landing and judges guide:** https://semaforo-solana.vercel.app (judges: https://semaforo-solana.vercel.app/judges)
 - **Android APK:** [gecko-learn-v35.apk](https://github.com/PangaPangaDKF/semaforo-public/releases/download/v35/gecko-learn-v35.apk) (release `v35`, `sha256=5c7cd2af371eddd2a759bacc2756d26bdb72965708d5902a0c94fae98e099801`).
-- **Demo video (up to 3 min):** <!-- VIDEO_URL --> not published yet.
+- **Demo video (1 min 46 s):** https://youtu.be/bO2zPMe8gIY
 
 **Status (2026-12-15):** the public server at semaforo-solana.vercel.app runs API contract v10, the same as the code in
 this repo. The project started as «Semáforo» (traffic light) and was renamed Gecko Learn during the hackathon; some

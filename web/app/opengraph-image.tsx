@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 
-export const alt = 'Gecko Learn, the Solana Token Professor: know if a Solana token is healthy, with your rules';
+export const alt = 'Gecko Learn, the Solana Token Professor: learn to read any Solana token, with your rules';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -98,7 +98,7 @@ export default async function OpengraphImage() {
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', fontSize: 44, lineHeight: 1.15, color: '#BECBDA' }}>
-            Know if a Solana token is healthy, with your own rules.
+            Learn to read any Solana token, with your own rules.
           </div>
 
           <div style={{ display: 'flex', gap: 26, marginTop: 4 }}>

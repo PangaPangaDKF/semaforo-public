@@ -49,8 +49,9 @@ const EN = {
   },
   inicio: {
     hero: {
-      titulo: 'Know if a Solana token is healthy',
-      linea: 'Six health bars, the creator, the top wallets, phone alerts and a sale you sign.',
+      titulo: 'Learn to read any Solana token',
+      linea:
+        'Gecko Learn does not just tell you if a token looks healthy: it teaches you why. Learn what a rug pull is, how a memecoin differs from a utility token and what every term means, on live data.',
       apk: 'Download the Android APK',
       jueces: 'Judges: try it in 3 minutes',
     },
@@ -97,7 +98,8 @@ const EN = {
         profesor: {
           pose: 'Professor',
           funcion: 'Gecko lessons',
-          texto: 'The book icon next to a number opens a short lesson in plain words.',
+          texto:
+            'The book icon next to a number opens a short lesson in plain words, and the crypto dictionary lists every term from A to Z.',
           aprende: 'What each number means and why it matters, from liquidity pools to wrapped SOL.',
           alt: 'The Gecko as a professor, with a graduation cap, glasses and an open book',
         },
@@ -341,8 +343,9 @@ const ES: Textos = {
   },
   inicio: {
     hero: {
-      titulo: 'Sabe si un token de Solana está sano',
-      linea: 'Seis barras, el creador, las mayores carteras, avisos y una venta que firmas tú.',
+      titulo: 'Aprende a leer cualquier token de Solana',
+      linea:
+        'Gecko Learn no solo te dice si un token se ve sano: te enseña por qué. Aprende qué es un rug pull, en qué se diferencia una memecoin de un token de utilidad y qué significa cada término, con datos en vivo.',
       apk: 'Descargar el APK de Android',
       jueces: 'Jueces: pruébalo en 3 minutos',
     },
@@ -389,7 +392,8 @@ const ES: Textos = {
         profesor: {
           pose: 'Profesor',
           funcion: 'Lecciones del Gecko',
-          texto: 'El icono del libro junto a un número abre una lección corta, en palabras simples.',
+          texto:
+            'El icono del libro junto a un número abre una lección corta, en palabras simples, y el diccionario cripto reúne todos los términos de la A a la Z.',
           aprende: 'Qué significa cada número y por qué importa, desde los pools de liquidez hasta el SOL envuelto.',
           alt: 'El Gecko de profesor, con birrete, lentes y un libro abierto',
         },

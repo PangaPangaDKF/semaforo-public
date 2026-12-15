@@ -24,9 +24,9 @@ const mono = JetBrains_Mono({
   display: 'swap',
 });
 
-const titulo = 'Gecko Learn: know if a Solana token is healthy';
+const titulo = 'Gecko Learn: learn to read any Solana token';
 const descripcion =
-  'Search any Solana token, read 6 health bars, decide with your own agent rules, follow the creator and the top wallets, get alerts and sell with Jupiter. You sign; we never hold keys. Free, no subscription.';
+  'Learn what the numbers behind a Solana token mean. Search any token, read 6 health bars, decide with your own agent rules, follow the creator and the top wallets, get alerts and sell with Jupiter. You sign; we never hold keys. Free, no subscription.';
 
 const TEMA_INICIAL = `(function(){try{var t=localStorage.getItem('semaforo-tema');var d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.tema=(t==='oscuro'||t==='claro')?t:(d?'oscuro':'claro');}catch(e){}})();`;
 

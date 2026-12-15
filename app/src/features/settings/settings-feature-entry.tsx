@@ -157,6 +157,8 @@ export function SettingsFeatureEntry() {
 
         <DataButton icon="school-outline" label={t.learn.open} onPress={() => router.push('/aprender' as Href)} />
 
+        <DataButton icon="book-outline" label={t.dictionary.open} onPress={() => router.push('/diccionario' as Href)} />
+
         <DataButton
           icon="hand-left-outline"
           label={t.settings.replayTour}

@@ -5,6 +5,7 @@ import {
   ArrowSquareOut,
   ArrowClockwise,
   Bell,
+  BookOpenText,
   Camera,
   CaretDown,
   CaretRight,
@@ -49,6 +50,7 @@ import {
  */
 const ICONS = {
   'add-outline': Plus,
+  'book-outline': BookOpenText,
   'camera-outline': Camera,
   'cash-outline': Money,
   'checkmark-circle': CheckCircle,

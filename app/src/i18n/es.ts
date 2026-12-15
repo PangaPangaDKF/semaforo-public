@@ -660,6 +660,20 @@ export const es: Translations = {
     openLesson: 'Abrir la lección',
     passed: 'Comprobado ✓',
   },
+  dictionary: {
+    title: 'Diccionario cripto',
+    intro:
+      'Aprende las palabras de cripto que más vas a oír, de la A a la Z. Las que llevan un libro abren una lección corta del gecko.',
+    placeholder: 'Busca un término: rug pull, liquidez, gas…',
+    clear: 'Borrar la búsqueda',
+    cryptoTitle: 'Términos cripto · {n}',
+    appTitle: 'Sobre Gecko Learn · {n}',
+    results: '{n} resultados',
+    resultsOne: '1 resultado',
+    empty: 'Ningún término coincide con «{q}». Prueba con otra palabra.',
+    open: 'Diccionario cripto A–Z',
+    homeLink: 'Aprende los términos: diccionario cripto A–Z',
+  },
   glossary: {
     hint: 'Abre una lección corta del gecko',
     lessonLabel: 'Lección del gecko',

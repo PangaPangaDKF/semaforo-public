@@ -1,29 +1,46 @@
-# Semáforo
+# Gecko Learn — The Solana Token Professor
 
-Search any Solana token and see six health areas in green, yellow or red, judged by your own rules, with Coingecko data.
+Learn to read any Solana token. Gecko Learn does not just tell you if a token looks healthy: it teaches you why, term by
+term, with live Coingecko data. Search a token, see six health areas in green, yellow or red judged by your own rules,
+and tap the book next to any number to learn what it means.
 
 - **Landing and judges guide:** https://semaforo-solana.vercel.app (judges: https://semaforo-solana.vercel.app/judges)
 - **Android APK:** <!-- APK_URL: set when the GitHub release exists --> APK coming · Not published yet.
 - **Demo video (up to 3 min):** <!-- VIDEO_URL --> not published yet.
 
-**Status (2026-12-11):** the code, the server and the APK in this repo are v7. The public server at
-semaforo-solana.vercel.app still runs v4 until v7 is deployed; until then the app hides the blocks that server does not
-send.
+**Status (2026-12-15):** the public server at semaforo-solana.vercel.app runs API contract v10, the same as the code in
+this repo. The project started as «Semáforo» (traffic light) and was renamed Gecko Learn during the hackathon; some
+file and package names keep the old name.
 
-Semáforo is a native Android app (Expo, React Native) plus a small Next.js server. The app opens on the search screen
-with no wallet. For each token it shows a health score and 6 areas (token rules, the developer, who holds it, market,
-activity, history), each from 0 to 100 with the numbers behind it. The verdict comes from your rules: three ready
-profiles or your own numbers. You can follow the creator or the biggest holders, get a phone alert when a rule fires,
-and sell with Jupiter in a transaction your wallet signs. Everything is free: no accounts, no payments.
+Gecko Learn is a native Android app (Expo, React Native) plus a small Next.js server. It is made for someone in their
+first week on Solana, who does not yet know what a rug pull, a liquidity pool or a mint authority is. The app opens on
+the search screen with no wallet. For each token it shows a health score and 6 areas (token rules, the developer, who
+holds it, market, activity, history), each from 0 to 100 with the numbers behind it. The verdict comes from your rules:
+three ready profiles or your own numbers. You can follow the creator or the biggest holders, get a phone alert when a
+rule fires, and sell with Jupiter in a transaction your wallet signs. Everything is free: no accounts, no payments.
 
 Built during the Long Tail hackathon (1–15 Dec 2026). It is a new project: the first commit is from 2026-12-07.
 
+## What you learn
+
+- **Learning path.** 34 short lessons in 3 levels (the basics, reading a token, advanced), each level with a 3-question
+  quiz. It says what every feature needs you to know first, and keeps your progress on the phone only.
+- **Tap to learn.** A book icon next to a number opens the lesson for that number, in plain words: how it works, why it
+  matters and what the red flag looks like in the app.
+- **Crypto dictionary.** 77 terms from A to Z with a search box: the 34 lessons plus 43 short definitions (stablecoin,
+  market cap, FDV, honeypot, pump and dump, bonding curve…), including how a memecoin differs from a utility token.
+- **Research this token.** The Gecko reads the token's Coingecko page, the Solana chain, and Coingecko news and guides,
+  and points to the lessons that explain what it found.
+- **English and Spanish**, light and dark. Never financial advice.
+
 ## Try it (judges)
 
-1. Install the APK on an Android phone or emulator (`npx solana-mobile@latest device install ./semaforo-v7.apk`, or
+1. Install the APK on an Android phone or emulator (`npx solana-mobile@latest device install ./gecko-learn.apk`, or
    open the file on the phone). On an emulator, install the Fake Wallet: `npx solana-mobile@latest device install fakewallet`.
-2. Search `JUP` with no wallet and open the project: the health score, the 6 areas and «Powered by Coingecko API».
-3. Open My rules, change a number, go back: the areas and the score change.
+2. On the home screen open «Learn Solana from zero» (the learning path) and «Crypto dictionary A–Z»; search `rug`.
+3. Search `JUP` with no wallet and open the project: the health score, the 6 areas and «Powered by Coingecko API». Tap
+   a book icon next to a number to open its lesson. Then open My rules, change a number, go back: the areas and the
+   score change.
 4. In Project wallets, tap Follow on the creator or a big holder (no wallet needed).
 5. Connect a wallet with Mobile Wallet Adapter and tap «Save my rules on Solana»: the wallet signs a Memo transaction.
 6. Sell: the server returns a Jupiter quote and an unsigned swap; your wallet signs it. Mainnet only, real money: use a
@@ -35,15 +52,14 @@ simulation and sends nothing.
 
 ## Screenshots
 
-These must be real captures from the phone running the v7 APK (not landing images, not mock-ups). They are not taken
-yet; the paths below are where they go.
+Real captures of the release APK running on an Android emulator (not mock-ups): English and Spanish, light and dark.
 
-<!-- Uncomment each line once the file exists.
-![Search](docs/capturas/telefono/01-buscar.png)
-![Project: health score and the 6 areas](docs/capturas/telefono/02-proyecto.png)
-![My rules](docs/capturas/telefono/03-reglas.png)
-![Wallet signing the Memo or the sale](docs/capturas/telefono/04-firma.png)
--->
+<p>
+  <img src="web/public/capturas/en-claro.png" alt="Gecko Learn in English, light theme" width="200">
+  <img src="web/public/capturas/en-oscuro.png" alt="Gecko Learn in English, dark theme" width="200">
+  <img src="web/public/capturas/es-claro.png" alt="Gecko Learn in Spanish, light theme" width="200">
+  <img src="web/public/capturas/es-oscuro.png" alt="Gecko Learn in Spanish, dark theme" width="200">
+</p>
 
 ## How Coingecko API is used
 
@@ -65,6 +81,11 @@ Coingecko. It calls our server (`web/`), and the only Coingecko client is `web/c
 | `/onchain/networks/solana/wallets/{address}/trades` | Did the creator sell? New trades of a wallet you follow | 10 min |
 | `/onchain/wallets/{address}/balances?networks=solana` | What a wallet you follow holds | 30 min |
 | `/onchain/networks/solana/trending_pools` | «Trending on Solana» on the home screen | 10 min |
+| `/onchain/search/pools?query=&network=solana` | Search: Solana pools that match a name or ticker | 10 min |
+| `/onchain/simple/networks/solana/token_price/{mints}` | USD price of Solana mints | 10 min |
+| `/simple/price?ids=` | USD price of coins by id | 10 min |
+| `/onchain/wallets/{address}/pnl?networks=solana` | Profit and loss of a wallet you follow | 30 min |
+| `/news?coin_id=&type=news` and `type=guides` | «Research this token»: news and guides about the coin | 30 min |
 
 - **Key on the server only.** The server reads `COINGECKO_PRO_KEY` (or `COINGECKO_API_KEY`) from its environment and
   sends it as a request header. Error answers never repeat Coingecko's response body. The APK only knows the server URL.
@@ -78,10 +99,10 @@ Coingecko. It calls our server (`web/`), and the only Coingecko client is `web/c
   GeckoTerminal` when it uses on-chain data). The app shows that line, linked to https://www.coingecko.com/en/api, at
   the foot of every screen with Coingecko data (search, project, project wallets, followed wallets, watches), and the
   landing shows it too.
-- **Our logic is labelled as ours.** The score, colours and labels are computed by Semáforo (`web/core/semaforo.mjs`)
+- **Our logic is labelled as ours.** The score, colours and labels are computed by Gecko Learn (`web/core/semaforo.mjs`)
   with your rules, not by Coingecko. Missing data is grey or yellow, never green.
-- With no key the server falls back to the public Coingecko API; wallet balances, wallet trades and holder history
-  need the paid key.
+- With no key the server falls back to the public Coingecko API; wallet balances, wallet trades, holder history, news
+  and guides need the paid key.
 
 ## How Solana Mobile is used
 
@@ -100,7 +121,7 @@ Coingecko. It calls our server (`web/`), and the only Coingecko client is `web/c
   cluster, and shows them in Settings. Any Android phone works without them.
 - **Things a phone does.** Background checks of your watches (`expo-background-task`, at least every 15 min) with local
   notifications that open the project and its Sell button, and a QR scanner for token addresses.
-- **No key in the APK.** The app reads only `EXPO_PUBLIC_API_URL` (the server URL, public by design). The v7 APK
+- **No key in the APK.** The app reads only `EXPO_PUBLIC_API_URL` (the server URL, public by design). The released APK
   passed our `apk-no-secrets` check with exit 0: it scans every file in the built APK for known key shapes and for the
   exact server key value, without printing it. That script is part of our build tooling, not of this repo.
 
@@ -164,6 +185,9 @@ set in `JAVA_HOME` and `ANDROID_HOME`, the build takes about 20–30 minutes on 
 ```
 app/src/features/semaforo/   screens (search, project, wallets, watches, rules, sell), api.ts (the one API client),
                              solana-actions.ts (Memo and swap signing through MWA)
+app/src/features/glossary/   the 34 lessons, the learning path, the quiz and the crypto dictionary
+app/src/features/assistant/  «Ask the Gecko» and «Research this token»
+app/src/features/tour/       the Gecko mascot and the first-launch tour
 app/src/features/wallet/     MWA connect, Seeker Genesis Token and .skr reads
 app/src/features/cluster/    mainnet by default, devnet switch
 app/plugins/                 Android build fixes (R8 keep rules, crash catcher)
@@ -185,8 +209,8 @@ The server keeps no database and no session: rules and watches live on the phone
 - The cache is per server instance, so the same token can cost more than one Coingecko call when several instances run.
 - Alerts depend on Android's background scheduler: at least 15 minutes apart, sometimes later. They are local
   notifications; the server sends no push.
-- The scores are Semáforo's own judgement from Coingecko data, not a Coingecko rating. A token can look healthy and
-  still fail.
+- The scores are Gecko Learn's own judgement from Coingecko data, not a Coingecko rating. A token can look healthy and
+  still fail. The lessons and the dictionary explain terms; they never tell you what to buy or sell.
 - The app uses Mobile Wallet Adapter, not the Seeker Connect SDK. It does not run on iPhone, where Mobile Wallet
   Adapter does not exist.
 

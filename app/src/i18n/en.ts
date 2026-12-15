@@ -658,6 +658,20 @@ export const en = {
     openLesson: 'Open the lesson',
     passed: 'Checked ✓',
   },
+  dictionary: {
+    title: 'Crypto dictionary',
+    intro:
+      'Learn the crypto words you will hear most, from A to Z. The ones with a book open a short lesson from the Gecko.',
+    placeholder: 'Search a term: rug pull, liquidity, gas…',
+    clear: 'Clear the search',
+    cryptoTitle: 'Crypto terms · {n}',
+    appTitle: 'About Gecko Learn · {n}',
+    results: '{n} results',
+    resultsOne: '1 result',
+    empty: 'No term matches “{q}”. Try another word.',
+    open: 'Crypto dictionary A–Z',
+    homeLink: 'Learn the terms: crypto dictionary A–Z',
+  },
   glossary: {
     hint: 'Opens a short lesson from the Gecko',
     lessonLabel: 'Gecko lesson',

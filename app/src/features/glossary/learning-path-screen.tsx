@@ -1,7 +1,9 @@
 import { useStore } from '@nanostores/react'
 import { BookOpenText, CheckCircle, CircleIcon } from 'phosphor-react-native'
+import { useRouter, type Href } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
+import { cn } from 'heroui-native/utils'
 
 import { leccion } from '@/features/glossary/glossary-data'
 import { openLesson } from '@/features/glossary/glossary-store'
@@ -22,6 +24,7 @@ const MAX_FONT = 1.3
  */
 export function LearningPathScreen() {
   const { lang, t } = useI18n()
+  const router = useRouter()
   const seen = useStore($lessonsSeen)
   const quizOk = useStore($quizPassed)
   const [quizNivel, setQuizNivel] = useState<Nivel | null>(null)
@@ -68,6 +71,8 @@ export function LearningPathScreen() {
           </Text>
         )}
       </View>
+
+      <DataButton icon="book-outline" label={t.dictionary.open} onPress={() => router.push('/diccionario' as Href)} />
 
       {RUTA.map((r) => {
         const info = t.learn.levels[r.nivel]
@@ -147,7 +152,19 @@ export function LearningPathScreen() {
   )
 }
 
-function LessonRow({ id, lang, seen }: { id: string; lang: 'en' | 'es'; seen: boolean }) {
+/** One lesson in a list, with a tick when it was read. Also used by the crypto dictionary. */
+export function LessonRow({
+  id,
+  lang,
+  seen,
+  ultimo,
+}: {
+  id: string
+  lang: 'en' | 'es'
+  seen: boolean
+  /** Last row of its card: no line under it (the dictionary's letter cards end on a row). */
+  ultimo?: boolean
+}) {
   const { t } = useI18n()
   const { tintColor } = useTheme()
   const g = leccion(id)
@@ -156,7 +173,7 @@ function LessonRow({ id, lang, seen }: { id: string; lang: 'en' | 'es'; seen: bo
     <Pressable
       accessibilityHint={seen ? t.learn.seen : t.learn.notSeen}
       accessibilityRole="button"
-      className="min-h-12 flex-row items-center gap-3 border-b border-linea py-2 last:border-b-0"
+      className={cn('min-h-12 flex-row items-center gap-3 py-2', ultimo ? undefined : 'border-b border-linea')}
       onPress={() => openLesson(id)}
     >
       {seen ? <CheckCircle color={tintColor} size={20} weight="fill" /> : <CircleIcon color={tintColor} size={20} />}

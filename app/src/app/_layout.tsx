@@ -138,6 +138,20 @@ function RootStack() {
           }}
         />
         <Stack.Screen
+          name="diccionario"
+          options={{
+            headerTitle: () => (
+              <ShellUiHeaderTitle
+                foregroundColor={foregroundColor}
+                icon="book-outline"
+                tintColor={tintColor}
+                title={t.dictionary.title}
+              />
+            ),
+            title: t.dictionary.title,
+          }}
+        />
+        <Stack.Screen
           name="vender/[mint]"
           options={{
             headerTitle: () => (
